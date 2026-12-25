@@ -38,7 +38,7 @@ export function buildTransit(){
   const isIn=(x,z)=>0;
   for(const k of[-1,1]){const E=X0+k*3.95,Wl=X0+k*13.2,a=Math.min(E,Wl),b=Math.max(E,Wl);
    for(let q=0;q<14;q++){const u=lerp(z0,z1,q/14),v=lerp(z0,z1,(q+1)/14);B.quad([a,y,v],[b,y,v],[b,y,u],[a,y,u],fl,2);const g=k>0?[Wl,u,v]:[Wl,v,u];B.quad([Wl,y,g[1]],[Wl,y,g[2]],[Wl,c,g[2]],[Wl,c,g[1]],tile,3);const wx=Wl-k*.03,gy=[y+2.5,y+2.95];B.quad([wx,gy[0],g[1]],[wx,gy[0],g[2]],[wx,gy[1],g[2]],[wx,gy[1],g[1]],band,3)}
-   k>0?B.quad([E,ry,z0],[E,ry,z1],[E,y,z1],[E,y,z0],con,10):B.quad([E,ry,z1],[E,ry,z0],[E,y,z0],[E,y,z1],con,10);
+   k>0?B.quad([E,ry-.25,z0],[E,ry-.25,z1],[E,y,z1],[E,y,z0],con,10):B.quad([E,ry-.25,z1],[E,ry-.25,z0],[E,y,z0],[E,y,z1],con,10);
    w(Math.min(E,E+k*.6),y,z0,Math.max(E,E+k*.6),y+.012,z1,C('#d9a514'),2);solid({x0:a,y0:ry-1,z0,x1:b,y1:y,z1});box(k>0?Wl:Wl-1,y-1,z0,k>0?Wl+1:Wl,c+1,z1);
    for(const [zz,d] of[[z0,1],[z1,-1]]){const A=Math.min(X0+k*4.9,Wl),Q=Math.max(X0+k*4.9,Wl);d>0?B.quad([A,y,zz],[Q,y,zz],[Q,c,zz],[A,c,zz],tile,3):B.quad([Q,y,zz],[A,y,zz],[A,c,zz],[Q,c,zz],tile,3);box(a,y-1,d>0?zz-1:zz,b,c+1,d>0?zz:zz+1)}
    for(let q=-7;q<=7;q++){const zz=s.z+q*5.4;if(Math.abs(zz-s.z)<40){const x=X0+k*5.6;w(x-.16,y,zz-.2,x+.16,c,zz+.2,C('#1d5a4c'),5);w(x-.24,y,zz-.03,x+.24,c,zz+.03,C('#1d5a4c'),5);w(x-.2,c-.3,zz-.25,x+.2,c,zz+.25,C('#1d5a4c'),5);box(x-.24,y,zz-.2,x+.24,c,zz+.2)}}
@@ -67,7 +67,7 @@ export function buildTransit(){
  }
  // running tunnels
  {const L=subLine,n=Math.floor(L.L/5),h=2.35;const inSt=z=>sub.some(s=>Math.abs(z-s.z)<HL-.01);let prev=null;for(let i=0;i<=n;i++){const s=i/n*L.L,p=L.at(s,[]),q=L.at(s+1,[]),d=[q[0]-p[0],q[2]-p[2]],l=Math.hypot(...d),r=[-d[1]/l,d[0]/l];const st=inSt(p[2])&&Math.abs(p[0]-X0)<2.6;const cur={p,r,st,s};
-   if(prev&&!(st&&prev.st)){let a=prev,b=cur;const A=(o,x,y)=>[o.p[0]+o.r[0]*x,o.p[1]+y,o.p[2]+o.r[1]*x];const Q=(x0,y0,x1,y1,c,m)=>{const k=B.p.length/3;B.quad(A(a,x0,y0),A(b,x0,y0),A(b,x1,y1),A(a,x1,y1),c,m);const u0=a.s/14,u1=b.s/14,li=k*3;for(const [j,o,x,y] of[[0,u0,x0,y0],[1,u1,x0,y0],[2,u1,x1,y1],[3,u0,x1,y1]]){B.l[li+j*3]=(x+h)/8;B.l[li+j*3+1]=3.9-y;B.l[li+j*3+2]=o}};
+   if(prev&&!(st&&prev.st)){let a=prev,b=cur;const A=(o,x,y)=>[o.p[0]+o.r[0]*x,o.p[1]+y,o.p[2]+o.r[1]*x];const Q=(x1,y1,x0,y0,c,m)=>{const k=B.p.length/3;B.quad(A(a,x0,y0),A(b,x0,y0),A(b,x1,y1),A(a,x1,y1),c,m);const u0=a.s/14,u1=b.s/14,li=k*3;for(const [j,o,x,y] of[[0,u0,x0,y0],[1,u1,x0,y0],[2,u1,x1,y1],[3,u0,x1,y1]]){B.l[li+j*3]=(x+h)/8;B.l[li+j*3+1]=3.9-y;B.l[li+j*3+2]=o}};
      Q(-h,-.2,h,-.2,C('#37342f'),10);Q(h,-.2,h,3.9,C('#5f5b54'),10);Q(h,3.9,-h,3.9,C('#4a4742'),10);Q(-h,3.9,-h,-.2,C('#5f5b54'),10);Q(h-.02,1.5,h-.02,1.62,C('#8a4a2a'),5);Q(h-.02,1.8,h-.02,1.86,C('#222'),5);
      if(Math.floor(a.s/14)!==Math.floor(b.s/14)){const e=A(b,h-.1,3);w(e[0]-.12,e[1]-.12,e[2]-.12,e[0]+.12,e[1]+.12,e[2]+.12,C('#fff0cf'),6,2.4,'')}}
    if(prev)for(const x of[-.72,.72]){const a=prev,b=cur;B.beam([a.p[0]+a.r[0]*x,a.p[1]-.06,a.p[2]+a.r[1]*x],[b.p[0]+b.r[0]*x,b.p[1]-.06,b.p[2]+b.r[1]*x],.12,C('#a59d92'),5)}prev=cur}}

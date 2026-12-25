@@ -1,0 +1,51 @@
+// Picture finishing: contact shadows, wet reflections, bloom, film response. Also the city-wide sun shadow map.
+import * as T from 'three';
+import {Pass,FullScreenQuad} from '../lib/pp/Pass.js';
+import {U,pool,water,paneMat} from './shaders.js';
+// film curve: AgX with a little more contrast and colour; used with and without the finishing passes
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping(vec3 color){color=AgXToneMapping(color);float l=dot(color,vec3(.2126,.7152,.0722));color=max(mix(vec3(l),color,1.32),0.);color=pow(color,vec3(1.14))*1.1;return clamp(color,0.,1.);}`);
+const V='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const D=`varying vec2 vUv;uniform sampler2D tD;uniform mat4 uPI;uniform vec2 uE;
+vec3 at(vec2 u){vec4 c=uPI*vec4(u*2.-1.,texture2D(tD,u).r*2.-1.,1.);return c.xyz/c.w;}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}`;
+const mat=(f,u)=>new T.ShaderMaterial({vertexShader:V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending});
+export class ScenePass extends Pass{
+  constructor(scene,cam){super();this.scene=scene;this.cam=cam;this.needsSwap=true;this.rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)});
+    const o={type:T.HalfFloatType,depthBuffer:false};this.a=new T.WebGLRenderTarget(4,4,o);this.b=new T.WebGLRenderTarget(4,4,o);const u=()=>({tD:{value:this.rt.depthTexture},uPI:{value:cam.projectionMatrixInverse},uE:{value:new T.Vector2()}});
+    this.ao=mat(D+`uniform float uS;void main(){vec3 p=at(vUv);float z=-p.z;if(z>420.){gl_FragColor=vec4(1.,z,0.,1.);return;}
+      vec3 r=at(vUv+vec2(uE.x,0.))-p,l=p-at(vUv-vec2(uE.x,0.)),t=at(vUv+vec2(0.,uE.y))-p,b=p-at(vUv-vec2(0.,uE.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
+      float R=1.1+z*.022,sc=min(R*uS/z,.16);float an=ign(gl_FragCoord.xy)*6.283,j=ign(gl_FragCoord.yx+7.),o=0.;vec2 as=vec2(uE.x/uE.y,1.);
+      for(int i=0;i<12;i++){float k=(float(i)+j)/12.;float a=an+float(i)*2.39996;vec2 q=vUv+vec2(cos(a),sin(a))*k*sc*as;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;vec3 d=at(q)-p;float d2=dot(d,d);o+=max(0.,dot(d,n)-.02-z*.0016)/(d2+.02*R)*(1.-smoothstep(R*R*.6,R*R*1.6,d2));}
+      gl_FragColor=vec4(clamp(1.-o*R*mix(.075,.13,smoothstep(3.,14.,z)),0.,1.),z,0.,1.);}`,{...u(),uS:{value:1}});
+    this.bl=mat(`varying vec2 vUv;uniform sampler2D tA;uniform vec2 uDir;void main(){vec2 c=texture2D(tA,vUv).rg;float s=c.r,w=1.;for(int i=-3;i<=3;i++){if(i==0)continue;vec2 q=texture2D(tA,vUv+uDir*float(i)).rg;float k=exp(-abs(q.g-c.g)/(c.g*.02+.05));s+=q.r*k;w+=k;}gl_FragColor=vec4(s/w,c.g,0.,1.);}`,{tA:{value:null},uDir:{value:new T.Vector2()}});
+    this.mx=mat(D+`uniform sampler2D tC,tA;uniform mat4 uPM,uCW;uniform float uSSR,uTime;
+      float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+      void main(){vec4 s=texture2D(tC,vUv);vec3 c=s.rgb;float a=texture2D(tA,vUv).r;float lum=dot(c,vec3(.3,.6,.1));c*=mix(a,1.,smoothstep(.7,2.2,lum)*.8)*vec3(1.);
+      float k=1.-s.a;if(uSSR>.5&&k>.03){vec3 p=at(vUv);if(-p.z<1500.){vec3 w=(uCW*vec4(p,1.)).xyz;bool wat=k>.93;vec2 g=wat?vec2(vn(w.xz*.5+uTime*.5)-.5,vn(w.zx*.5-uTime*.4)-.5)*.05:vec2(vn(w.xz*3.1)-.5,vn(w.zx*3.1+9.)-.5)*.022;
+        vec3 n=normalize((vec4(g.x,1.,g.y,0.)*uCW).xyz),v=normalize(p),r=reflect(v,n);float F=.035+.965*pow(clamp(1.+dot(v,n),0.,1.),wat?4.:3.6);
+        float t=.12+(-p.z)*.012,j=ign(gl_FragCoord.xy),hit=0.;vec2 hu=vec2(0.);float pt=0.;t*=1.+j*.35;
+        for(int i=0;i<30;i++){vec3 q=p+r*t;if(q.z>-.1)break;vec4 e=uPM*vec4(q,1.);vec2 u=e.xy/e.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float dz=at(u).z-q.z;
+          if(dz>0.&&dz<t*.32+.35){float lo=pt,hi=t;for(int m=0;m<5;m++){float md=(lo+hi)*.5;vec3 y=p+r*md;vec4 e2=uPM*vec4(y,1.);vec2 u2=e2.xy/e2.w*.5+.5;if(at(u2).z>y.z)hi=md;else lo=md;}vec3 y=p+r*hi;vec4 e3=uPM*vec4(y,1.);hu=e3.xy/e3.w*.5+.5;hit=1.;break;}
+          pt=t;t*=1.24;}
+        if(hit>.5){vec2 ed=smoothstep(vec2(0.),vec2(.08),hu)*(1.-smoothstep(vec2(.92),vec2(1.),hu));vec3 rc=min(texture2D(tC,hu).rgb,vec3(5.));float bl=wat?.004:.0025+.0012*t*.1;rc=(rc+min(texture2D(tC,hu+vec2(0.,bl)).rgb,vec3(5.))+min(texture2D(tC,hu-vec2(0.,bl*.8)).rgb,vec3(5.)))/3.;c=mix(c,rc,clamp(F*k*ed.x*ed.y,0.,.92));}}}
+      gl_FragColor=vec4(c,1.);}`,{...u(),tC:{value:this.rt.texture},tA:{value:null},uPM:{value:cam.projectionMatrix},uCW:{value:cam.matrixWorld},uSSR:{value:1},uTime:U.uTime});
+    this.q=new FullScreenQuad()}
+  setSize(w,h){this.rt.setSize(w,h);const a=Math.ceil(w/2),b=Math.ceil(h/2);this.a.setSize(a,b);this.b.setSize(a,b);this.w=a;this.h=b;this.ao.uniforms.uE.value.set(1/w,1/h);this.mx.uniforms.uE.value.set(1/w,1/h)}
+  draw(R,m,t){this.q.material=m;R.setRenderTarget(t);this.q.render(R)}
+  render(R,w){R.setRenderTarget(this.rt);R.render(this.scene,this.cam);this.info={calls:R.info.render.calls,tris:R.info.render.triangles};this.ao.uniforms.uS.value=this.cam.projectionMatrix.elements[5]*.5;
+    this.draw(R,this.ao,this.a);const B=this.bl.uniforms;B.tA.value=this.a.texture;B.uDir.value.set(1/this.w,0);this.draw(R,this.bl,this.b);B.tA.value=this.b.texture;B.uDir.value.set(0,1/this.h);this.draw(R,this.bl,this.a);
+    this.mx.uniforms.tA.value=this.a.texture;this.draw(R,this.mx,w)}}
+export class FilmPass extends Pass{
+  constructor(){super();this.m=mat(`#include <common>
+    #include <tonemapping_pars_fragment>
+    varying vec2 vUv;uniform sampler2D tC;uniform float uTime;void main(){vec3 c=texture2D(tC,vUv).rgb;vec2 q=vUv-.5;c*=1.-.34*smoothstep(.18,.62,dot(q,q)*1.25);c=CustomToneMapping(c);c=sRGBTransferOETF(vec4(c,1.)).rgb;
+    float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.014;gl_FragColor=vec4(c,1.);}`,{tC:{value:null},toneMappingExposure:{value:1},uTime:U.uTime});this.q=new FullScreenQuad(this.m)}
+  render(R,w,r){this.m.uniforms.tC.value=r.texture;this.m.uniforms.toneMappingExposure.value=R.toneMappingExposure;R.setRenderTarget(this.renderToScreen?null:w);this.q.render(R)}}
+// ---- one shadow map for the whole island, redrawn only when the sun moves ----
+let ft,fc,fm;
+export function farShadow(R,world,hide){const S=4096;if(!ft){ft=new T.WebGLRenderTarget(S,S,{depthTexture:new T.DepthTexture(S,S,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter});fc=new T.OrthographicCamera();fm=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})}
+  const s=U.uSun.value,c=new T.Vector3(0,0,0);fc.position.copy(c).addScaledVector(s,3200);fc.up.set(0,1,0);fc.lookAt(c);fc.updateMatrixWorld();const v=new T.Vector3(),b=new T.Box3();for(const x of[-560,560])for(const z of[-1030,1020])for(const y of[-2,330])b.expandByPoint(v.set(x,y,z).applyMatrix4(fc.matrixWorldInverse));
+  Object.assign(fc,{left:b.min.x,right:b.max.x,bottom:b.min.y,top:b.max.y,near:Math.max(1,-b.max.z-600),far:-b.min.z+50});fc.updateProjectionMatrix();
+  const off=[];world.traverse(o=>{if(o.isMesh&&(o.material===pool||o.material===water||o.material===paneMat||o.material.transparent||hide.has(o)))off.push([o,o.visible]),o.visible=false;else if(o.isMesh&&!o.visible&&!o.userData.far){off.push([o,false]);o.visible=true}});
+  const sc=new T.Scene();sc.overrideMaterial=fm;const p=world.parent;sc.add(world);const au=R.shadowMap.enabled;R.shadowMap.enabled=false;U.uFS.value=null;R.setRenderTarget(ft);R.clear();R.render(sc,fc);R.setRenderTarget(null);R.shadowMap.enabled=au;p.add(world);for(const [o,k] of off)o.visible=k;
+  U.uFS.value=ft.depthTexture;U.uFM.value.multiplyMatrices(fc.projectionMatrix,fc.matrixWorldInverse);U.uFD.value=.9/(fc.far-fc.near)}

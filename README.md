@@ -13,7 +13,10 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/interiors.js`: rooms and furniture
 - `site/js/transit.js`: subway and sky rail
 - `site/js/shaders.js`: materials and time of day
-- `site/js/props.js`: trees, lamps, traffic
+- `site/js/props.js`: trees, lamps, traffic, street detail
+- `site/js/cars.js`: car bodies
+- `site/js/doors.js`: swinging doors
+- `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
@@ -26,4 +29,5 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 - `node padtest.mjs`: controller
 - `node shot.mjs index.html 640x360 @tests.js`: doors, stairs, lifts, flight, traffic
 - `node intcheck.mjs`: every interior
+- `./views.sh shots/a [names]`: fixed camera spots for before and after pictures
 - `node ui.mjs`: computer and phone screens

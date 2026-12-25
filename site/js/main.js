@@ -1,24 +1,25 @@
 import * as T from 'three';
-import {EffectComposer} from '../lib/pp/EffectComposer.js';import {RenderPass} from '../lib/pp/RenderPass.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {OutputPass} from '../lib/pp/OutputPass.js';
+import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';
 import {clamp,lerp,C} from './util.js';
-import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';
+import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';
 const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
-const R=new T.WebGLRenderer({canvas:$('#view'),antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
-R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+const R=new T.WebGLRenderer({canvas:$('#view'),antialias:matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
+R.toneMapping=T.CustomToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.12,7500),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();scene.add(sun,sun.target,hemi,B.world,K.fig);
 const SR=130;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-SR,right:SR,top:SR,bottom:-SR,near:1,far:1100});sun.shadow.bias=-.0003;sun.shadow.normalBias=.35;
 const dome=new T.Mesh(new T.SphereGeometry(10,32,24),M.sky);dome.frustumCulled=false;dome.renderOrder=5;scene.add(dome);
-let comp,bloom,level=touch?2:0;
+let comp,shot,bloom,level=touch?2:0;
 function size(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,[1.75,1.1,1,.72][level]);R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:62;cam.updateProjectionMatrix();if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}}
-function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});comp=new EffectComposer(R,rt);comp.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.32,.55,.95);comp.addPass(bloom);comp.addPass(new OutputPass())}
+function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false});comp=new EffectComposer(R,rt);comp.addPass(shot=new ScenePass(scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.26,.6,1.1);comp.addPass(bloom);comp.addPass(new FilmPass())}
+  if(shot)shot.mx.uniforms.uSSR.value=level<1?1:0;
   sun.castShadow=level<3;M.U.uPool.value=level<2?1:.2;M.U.uDetail.value=level<3?1:.5;size()}
 addEventListener('resize',size);
 
 // ---- time of day ----
 let tA=1,tB=1,tK=1,expo=1;const L={sun,hemi};function setTime(i){tA=tB;tB=((i%4)+4)%4;tK=0;$('#time b').textContent=M.PRESETS[tB].name}
-function stepSky(dt){if(tK<1){tK=Math.min(1,tK+dt/2.5);const k=tK*tK*(3-2*tK);expo=M.applyPreset(tA,tB,k,L);R.shadowMap.needsUpdate=true}}
-let sf=0;const sp=new T.Vector3();
-function stepSun(){if(sf++%3&&!self.__shots)return;const q=M.U.uSun.value,s=2*SR/2048*8;const f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const cx=Math.round((cam.position.x+f.x*70)/s)*s,cz=Math.round((cam.position.z+f.z*70)/s)*s;const cy=pl.y>60?Math.round(pl.y/20)*12:P.G(cx,cz);sun.target.position.set(cx,cy,cz);sun.position.copy(sun.target.position).addScaledVector(q,520);R.shadowMap.needsUpdate=true}
+function stepSky(dt){if(tK<1){tK=Math.min(1,tK+dt/2.5);const k=tK*tK*(3-2*tK);expo=M.applyPreset(tA,tB,k,L);R.shadowMap.needsUpdate=true;if(tK>=1||tK>.5&&!half){half=tK<1;farShadow(R,B.world,Pr.moving3)}}}
+let half=false;let sf=0;const sp=new T.Vector3();
+function stepSun(){if(sf++%3&&!self.__shots)return;const q=M.U.uSun.value,s=2*SR/2048*8;const f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const cx=Math.round((cam.position.x+f.x*70)/s)*s,cz=Math.round((cam.position.z+f.z*70)/s)*s;const cy=pl.y>60?Math.round(pl.y/20)*12:P.G(cx,cz);M.U.uFC.value.set(cx,cz,level<3?SR:.01,1);sun.target.position.set(cx,cy,cz);sun.position.copy(sun.target.position).addScaledVector(q,520);R.shadowMap.needsUpdate=true}
 
 // ---- interiors: the rooms nearest to you exist; the rest wait ----
 const doors=[];let scan=0;const queue=[];
@@ -103,10 +104,11 @@ D.init({playing:()=>playing,turn:(a,b)=>turn(a,b,1),yaw:()=>pl.yaw,pitch:()=>pl.
  help:()=>{document.exitPointerLock?.();$('#help').hidden=false}});
 // ---- frame ----
 let last=0,slow=0,fast=0,clock=0,orb=0;
-function draw(){for(const o of B.lod)o.m.visible=(o.c.x-cam.position.x)**2+(o.c.z-cam.position.z)**2+(o.c.y-cam.position.y)**2<(o.d+o.r)**2;dome.position.copy(cam.position);if(level<2&&comp)comp.render();else R.render(scene,cam)}
-function sim(dt){clock+=dt;M.U.uTime.value=clock;stepSky(dt);D.poll(dt);Tr.stepTrains(dt,cam.position);Pr.stepTraffic(dt,clock,playing&&!pl.up?pl:null);step(dt);stepRooms();if(playing){look();K.camera(cam,dt,first);hud(dt)}else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=false}
+function draw(){for(const o of B.lod){const d=(o.c.x-cam.position.x)**2+(o.c.z-cam.position.z)**2+(o.c.y-cam.position.y)**2;o.m.visible=d<(o.d+o.r)**2&&!(o.n&&d<o.n*o.n)}dome.position.copy(cam.position);if(level<2&&comp)comp.render();else R.render(scene,cam)}
+function sim(dt){clock+=dt;M.U.uTime.value=clock;stepSky(dt);D.poll(dt);Tr.stepTrains(dt,cam.position);Pr.stepTraffic(dt,clock,playing&&!pl.up?pl:null,cam.position);step(dt);stepRooms();stepDoors(dt,K.active.values(),pl);if(playing){look();K.camera(cam,dt,first);hud(dt)}else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=false}
   R.toneMappingExposure=expo;stepSun()}
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;const dt=clamp(raw,0,.05);sim(dt);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked){if(raw>.03)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;quality(level+1);$('#qual').value=level}}}
+let fpsN=0,fpsT=0;
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);sim(dt);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked){if(raw>.03)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;quality(level+1);$('#qual').value=level}}}
 let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
 function begin(){playing=true;$('#start').hidden=true;document.body.classList.add('play');lock()}
 $('#go').onclick=begin;
@@ -115,10 +117,10 @@ async function boot(saved){try{
   await say('Drawing the street plan',.05);P.layout();const E=P.buildings.filter(b=>b.enter);doors.push(...E);
   await say('Paving streets',.15);B.ground();
   let i=0;for(const b of P.buildings){B.building(b);if(++i%120===0)await say('Raising buildings: '+i+' of '+P.buildings.length,.2+.4*i/P.buildings.length)}for(const b of P.blocks)if(b.site)B.site(b);
-  await say('Bridging the river',.64);B.surroundings();await say('Laying track',.7);Tr.buildTransit();await say('Planting trees and parking cars',.8);const s=Pr.props();self.stats={...s,buildings:P.buildings.length,enter:E.length};B.flush();B.flushSigns();drawMap();await say('Turning on the lights',.93);
+  await say('Bridging the river',.64);B.surroundings();await say('Laying track',.7);Tr.buildTransit();await say('Planting trees and parking cars',.8);const s=Pr.props();s.leaves=buildDoors();self.stats={...s,buildings:P.buildings.length,enter:E.length};B.flush();B.flushSigns();drawMap();await say('Turning on the lights',.93);
   $('#facts').textContent=`${P.buildings.length.toLocaleString()} buildings, ${E.length.toLocaleString()} you can walk into (${Math.round(E.length/P.buildings.length*100)}%)`;
   const pc=$('#places');pc.replaceChildren(...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k),e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;toDoor(b);lock()};return e}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>{const e=document.createElement('button');e.textContent=s.name+(s.line==='sub'?' subway':' sky rail');e.onclick=()=>{$('#map').hidden=true;toStation(s);lock()};return e}));
-  expo=M.applyPreset(1,1,1,L);quality(level);$('#qual').value=level;spawn();K.camera(cam,.1,false);
+  expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
   if(R.compileAsync)await R.compileAsync(scene,cam).catch(()=>{});
   $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1}
@@ -126,4 +128,4 @@ async function boot(saved){try{
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
 self.G={D,first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,
- now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L)},level:()=>level,rooms:()=>stepRooms(true)};
+ now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,level:()=>level,rooms:()=>stepRooms(true)};

@@ -86,9 +86,9 @@ export function ground(){
 }
 
 // ---- buildings ----
-const atlas=document.createElement('canvas');atlas.width=2048;atlas.height=2048;let signN=0;const signIdx=new Map(),SIGNC=[['#1d2b24','#f1e4c3'],['#7a1f1c','#fff0d6'],['#14202e','#9fd3ff'],['#efe6d2','#5b2018'],['#1a1a1c','#ffd27a'],['#224a4a','#ffe9c9'],['#3c2a4a','#ffc9e6'],['#e9e4da','#1d3557']],FONTS=['700 40px Georgia,serif','700 38px "Arial Narrow",Arial,sans-serif','italic 700 40px Georgia,serif','800 36px Verdana,sans-serif','700 38px "Trebuchet MS",sans-serif'];
+const atlas=document.createElement('canvas');atlas.width=2048;atlas.height=4096;let signN=0;const signIdx=new Map(),SIGNC=[['#1d2b24','#f1e4c3'],['#7a1f1c','#fff0d6'],['#14202e','#9fd3ff'],['#efe6d2','#5b2018'],['#1a1a1c','#ffd27a'],['#224a4a','#ffe9c9'],['#3c2a4a','#ffc9e6'],['#e9e4da','#1d3557']],FONTS=['700 40px Georgia,serif','700 38px "Arial Narrow",Arial,sans-serif','italic 700 40px Georgia,serif','800 36px Verdana,sans-serif','700 38px "Trebuchet MS",sans-serif'];
 export function signSlot(txt,sty){const k=txt+'|'+(sty??'');if(signIdx.has(k))return signIdx.get(k);const i=signN++,x=(i%4)*512,y=Math.floor(i/4)*64,c=atlas.getContext('2d'),s=sty||SIGNC[i%SIGNC.length];c.fillStyle=s[0];c.fillRect(x,y,512,64);c.fillStyle=s[1];c.font=sty?'700 38px Helvetica,Arial,sans-serif':FONTS[i%FONTS.length];c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x+256,y+34,480);if(!sty){c.strokeStyle=s[1];c.globalAlpha=.5;c.lineWidth=2;c.strokeRect(x+5,y+5,502,54);c.globalAlpha=1}
- const r=[x/2048,1-(y+64)/2048,(x+512)/2048,1-y/2048];signIdx.set(k,r);return r}
+ const r=[x/2048,1-(y+64)/4096,(x+512)/2048,1-y/4096];signIdx.set(k,r);return r}
 export const signs={p:[],u:[],i:[]};
 /** text panel; a = lower left corner, r = right vector (length = width) */
 export function sign(txt,a,r,h,sty){const s=signSlot(txt,sty),k=signs.p.length/3;signs.p.push(a[0],a[1],a[2],a[0]+r[0],a[1],a[2]+r[1],a[0]+r[0],a[1]+h,a[2]+r[1],a[0],a[1]+h,a[2]);signs.u.push(s[0],s[1],s[2],s[1],s[2],s[3],s[0],s[3]);signs.i.push(k,k+1,k+2,k,k+2,k+3)}
@@ -125,7 +125,7 @@ export function building(b){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,ch=chunk(cx,
  // skirt below the ground floor, for sloping sites
  const sides=[[b.x0,b.z1,b.x1,b.z1,0],[b.x1,b.z0,b.x0,b.z0,1],[b.x1,b.z1,b.x1,b.z0,2],[b.x0,b.z0,b.x0,b.z1,3]];
  for(const [xa,za,xb,zb,sd] of sides){const L=Math.hypot(xb-xa,zb-za),bay=L/Math.max(1,Math.round(L/S0.bay));F.wall(xa,za,xb,zb,b.y-3,b.y,0,-3,st,b.seed,bay,b.gh,tint(col,.75),b.id,1,0,99,b.gh);
-  if(sd!==b.dir||!b.enter){const front=sd===b.dir;F.wall(xa,za,xb,zb,b.y,b.y+b.gh,0,0,st,b.seed,front?L/Math.max(1,Math.round(L/4)):bay,b.gh,col,b.id,front&&b.type!=='home'?3:1,0,99,b.gh)}}
+  if(sd!==b.dir||!b.enter){const front=sd===b.dir;F.wall(xa,za,xb,zb,b.y,b.y+b.gh,0,0,st,b.seed,front?L/Math.max(1,Math.round(L/4)):bay,b.gh,col,b.id,front&&b.type!=='home'?3:L>6?4:1,0,99,b.gh)}}
  if(b.enter){ // a real front: wall with openings, panes, frames and a doorway you can walk through
   const o=P.front(b);b.fr=o;let w=[[0,0,b.W,b.gh]];w=rectSub(w,[o.door.x0,0,o.door.x1,o.door.y1]);for(const g of o.glass)w=rectSub(w,g);
   const shopc=b.type==='home'||b.special||b.type==='apts'?col:tint(C(['#2d3a36','#4a2320','#23303f','#5b5347','#2b2b2d','#6a5a3c','#3d2f45'][b.id%7]),1);
@@ -150,7 +150,7 @@ export function building(b){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,ch=chunk(cx,
  const t=b.tiers[0];if([0,4,7].includes(st))cornice(D,t.x0,t.z0,t.x1,t.z1,t.y1+.2,st===0?C(b.id%2?'#5d6b5a':'#6e5644'):tint(col,.9),.45,.9);
  if(st!==3&&st!==5&&b.type!=='home')cornice(D,b.x0,b.z0,b.x1,b.z1,b.y+b.gh+.12,tint(col,.85),.12,.3);
  if(st===0&&b.top-b.y>13&&b.top-b.y<34&&b.id%5<3)fireEscape(ch.e,b,f);
- if(b.type==='home'){for(const s of[-1,1]){const p=f(b.W/2+s*2.2,-1.2);ch.e.box(p[0]-.9,b.y-.6,p[1]-.4,p[0]+.9,b.y+.35,p[1]+.4,C('#6b655c'),0);ch.e.ball(p[0],b.y+.5,p[1],.9,.45,.5,C('#3f5a2a'),7)}}
+ if(b.type==='home'){for(const s of[-1,1]){const p=f(b.W/2+s*2.2,-1.2);ch.e.box(p[0]-.9,b.y-.6,p[1]-.4,p[0]+.9,b.y+.35,p[1]+.4,C('#6b655c'),0);for(let q=0;q<9;q++){const a=q*2.4+b.id,u=((q*37+b.id*13)%100)/100;ch.e.ball(p[0]+Math.cos(a)*.62*u+(q%3-1)*.32,b.y+.45+.22*((q*53)%10)/10,p[1]+Math.sin(a)*.2,.26+.1*u,.24+.08*u,.24,C(['#33492a','#2a3f24','#435a33'][q%3]),7,0,8,6)}}}
  if(b.special==='tower')spire(b,ch)}
 function spire(b,ch){const O=ch.o,t=b.tiers[b.tiers.length-1],cx=(t.x0+t.x1)/2,cz=(t.z0+t.z1)/2;let y=t.y1;const c=C(b.col),m=C('#b9b7b0');O.quad([t.x0,y,t.z1],[t.x1,y,t.z1],[t.x1,y,t.z0],[t.x0,y,t.z0],C('#5d5952'),4);
  for(const [w,h] of[[9.5,3],[7.5,2.6],[6,2.2]]){O.box(cx-w,y,cz-w*.75,cx+w,y+h,cz+w*.75,c);box(cx-w,y,cz-w*.75,cx+w,y+h,cz+w*.75);y+=h}
