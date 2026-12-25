@@ -6,7 +6,7 @@ import {outdoor,patch} from './shaders.js';
 import {pl,fig} from './player.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},
+ vigilComic:{},magicComic:{},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
@@ -50,15 +50,15 @@ const MOVES={
  palm:[mv({ra:.2,re:2.4,tw:-.45,la:1.1,le:1.2}),mv({ra:1.57,ro:-.05,re:.06,tw:.6,ln:.2,la:.2,lo:-.5,le:1.4,ll:.7,lk:-.7,rl:-.5})],
  back:[mv({la:1.2,lo:.7,le:1.9,tw:.6}),mv({la:1.55,lo:-.75,le:.1,tw:-.65,ln:.16,ra:.2,ro:.5,re:1.3,ll:.6,lk:-.7})],
  slam:[mv({la:3,lo:-.1,le:.5,ra:3,ro:.1,re:.5,bw:.25,ln:-.15,dy:.16,ll:.1,lk:-.6,rl:.1,rk:-.8,tw:0}),mv({la:.85,lo:-.08,le:.05,ra:.85,ro:.08,re:.05,bw:-.45,ln:.42,dy:-.34,ll:1.15,lk:-1.7,rl:-.1,rk:-1.25,tw:0})],
- charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.24,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
+ charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.16,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
 function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
  const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>a&&b))}
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>a&&b&&c)))}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
 export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
@@ -100,6 +100,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  if(k.beam){s(head,'x',clamp(pl.pitch+(st==='fly'?ln*.72:0),-.7,1.1));if(st!=='fly'&&!act.m){A(al,-.25,-.42);A(ar,-.25,.42);A(al.fore,.5);A(ar.fore,.5)}}
  const gun=k.guns&&!act.m;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const gp=k.gp??pl.pitch,u=1.57+gp+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',gp*.6)}
  if(L.grip){const q=gun||act.m||act.punch>0||st==='zip'?1:st==='run'&&sp>8?.75:st==='glide'?.9:.12;L.grip.value=lerp(L.grip.value,q,1-Math.exp(-dt*22))}
+ if(L.glow)L.glow.value=lerp(L.glow.value,act.m?.n==='charge'||act.cast>0||k.carry==='mind'?1:act.m?.45:0,1-Math.exp(-dt*9));
  lean=lerp(lean,ln,1-Math.exp(-dt*(st==='fly'||st==='swim'?5:9)));roll=lerp(roll,rl,1-Math.exp(-dt*5));fig.rotation.x=-lean;fig.rotation.z=roll;ty=lerp(ty,drop,1-Math.exp(-dt*14));fig.position.y+=ty;
  if(st==='climb')fig.position.y-=.05;if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */

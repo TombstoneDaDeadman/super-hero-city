@@ -29,12 +29,12 @@ const head={vd:'varying vec3 vB,vBn;',vc:'vB=position;vBn=normal;',fd:'uniform s
  float ws=smoothstep(.66,.84,cs);vec3 c=mix(cz>0.?b:f,s,ws);`+LINE+`gR=.55;gE+=c*core*(.3+1.4*uNight);gE+=c*vec3(1.,.4,.2)*.03*uDay;diffuseColor.rgb=c;`};
 const hair={vd:'varying vec3 vB;',vc:'vB=position;',fd:'varying vec3 vB;',fc:`float n=vn(vB.xy*420.+vB.z*300.);vec3 c=vec3(.012,.011,.010)*(.6+.9*n);gR=.9;diffuseColor.rgb=c;`};
 /** the skeleton of a sculpted hero, resting as he stands on his design sheet: {root, J: the joints every pose moves, bone: list for the skin} */
-export function rig(m){const root=new T.Group(),J={},v=a=>new T.Vector3(...a),grp=(par,p)=>{const g=new T.Group();g.position.copy(p);par.add(g);return g},B0=new T.Vector3(0,.98,0);J.body=grp(root,B0);J.head=grp(J.body,v(m.hd).sub(B0));
+export function rig(m,r1=.205,r3=.06){const root=new T.Group(),J={},v=a=>new T.Vector3(...a),grp=(par,p)=>{const g=new T.Group();g.position.copy(p);par.add(g);return g},B0=new T.Vector3(0,.98,0);J.body=grp(root,B0);J.head=grp(J.body,v(m.hd).sub(B0));
  const X=(p,s)=>v(p).multiply(new T.Vector3(s,1,1)),bone=[root,J.body];
  /* the sheet shows him with arms and legs a little apart; a fixed holder keeps part of that in every pose */
  const limb=(par,off,a,b,s,hold,r1,r2)=>{const h=grp(par,X(a,s).sub(off));h.rotation.z=s*hold;const u=grp(h,new T.Vector3());u.rotation.z=s*r1;root.updateMatrixWorld(true);const f=grp(u,u.worldToLocal(X(b,s)));f.rotation.x=r2;return[u,f]};
- for(const s of[1,-1]){const [a,f]=limb(J.body,B0,m.sh,m.el,s,.07,.205,.3);a.fore=f;J[s>0?'ar':'al']=a;bone.push(a,f)}
- for(const s of[1,-1]){const [a,f]=limb(root,new T.Vector3(),m.hip,m.kn,s,.045,.06,-.12);a.shin=f;J[s>0?'lr':'ll']=a;bone.push(a,f)}
+ for(const s of[1,-1]){const [a,f]=limb(J.body,B0,m.sh,m.el,s,.07,r1,.3);a.fore=f;J[s>0?'ar':'al']=a;bone.push(a,f)}
+ for(const s of[1,-1]){const [a,f]=limb(root,new T.Vector3(),m.hip,m.kn,s,.045,r3,-.12);a.shin=f;J[s>0?'lr':'ll']=a;bone.push(a,f)}
  root.updateMatrixWorld(true);J.hand=.31;J.grip={value:0};return{root,J,bone}}
 /** a mesh that bends with the skeleton */
 export function skinned(g,mat,root,bone){const sm=new T.SkinnedMesh(g,mat);root.add(sm);sm.updateMatrixWorld(true);sm.bind(new T.Skeleton(bone),sm.matrixWorld);sm.frustumCulled=false;return sm}

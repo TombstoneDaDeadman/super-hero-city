@@ -28,7 +28,7 @@ const S={
  beams:[1,`H.choose('power');const it=street('car0',11);pl.pitch=-.12;run(.4);const c=cam.position;pl.yaw=Math.atan2(it.x-c.x,-(it.z-c.z));pl.pitch=Math.atan2(it.y+.7-c.y,Math.hypot(it.x-c.x,it.z-c.z));k.fire=1;run(.8)`],
  beamface:[3,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);k.fire=1;pl.pitch=.02;run(.6);from(pl.yaw+.75,2.6,1.75,46,1.6)`],
  beamfly:[2,`H.choose('power');G.drop(P.ax(3),P.S[13].z+40,24,.1);pl.fly=true;pl.pitch=-.35;k.fire=1;run(1);from(pl.yaw+2.4,7,2.4,60,.6)`],
- charge:[3,`H.choose('magic');G.drop(P.ax(3)-3,120,null,.12);k.KeyQ=1;H.press('melee');run(1.7);from(pl.yaw+.5,3.6,1.1,50,1)`],
+ charge:[3,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);k.KeyQ=1;H.press('melee');run(1.7);from(pl.yaw+.3,2.9,1.2,50,1)`],
  troopers:[1,`H.choose('vigil');G.Mi.start('vigil','fight');run(3.4);G.Mi.M.hp=100`],
  s_climb:[1,up(1,1150,500,.4,.5,`k.KeyW=1;run(.8)`)],s_above:[1,up(1,2700,1150,0,-.72)],s_day:[0,up(0,3300,1300,.1,-.7)],s_night:[3,up(3,2700,1150,0,-.75)],s_high:[1,up(1,7000,2600,0,-.5)],
  s_earth:[1,far(1,'0,24000,0',5.4,-.45)],s_earthday:[0,far(0,'20000,85000,60000',5.6,-.6)],s_moon:[1,far(1,'150000,165000,-150000','.785','.56',`k.KeyW=1;run(.7)`)],
