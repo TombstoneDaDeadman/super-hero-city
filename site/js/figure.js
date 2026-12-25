@@ -85,7 +85,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  if(act.cast>0){const u=1.55+pl.pitch*.9;ar.rotation.x=lerp(ar.rotation.x,u,.5);ar.fore.rotation.x=lerp(ar.fore.rotation.x,.08,.5)}
  let sp0=0;if(act.m){const r=fight(act.m,dt);if(st!=='fly'||sp<14)ln=r.ln;if(pl.ground)drop=r.dy;sp0=r.spin}fig.children[0].rotation.y=sp0;
  if(k.beam){s(head,'x',clamp(pl.pitch+(st==='fly'?ln*.72:0),-.7,1.1));if(st!=='fly'&&!act.m){A(al,-.25,-.42);A(ar,-.25,.42);A(al.fore,.5);A(ar.fore,.5)}}
- const gun=k.guns&&!act.m;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const u=1.57+pl.pitch+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',pl.pitch*.6)}
+ const gun=k.guns&&!act.m;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const gp=k.gp??pl.pitch,u=1.57+gp+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',gp*.6)}
  lean=lerp(lean,ln,1-Math.exp(-dt*(st==='fly'||st==='swim'?5:9)));roll=lerp(roll,rl,1-Math.exp(-dt*5));fig.rotation.x=-lean;fig.rotation.z=roll;ty=lerp(ty,drop,1-Math.exp(-dt*14));fig.position.y+=ty;
  if(st==='climb')fig.position.y-=.05;if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */

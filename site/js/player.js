@@ -100,8 +100,9 @@ function inTrain(x,y,z){if(Sp.S.mode)return false;for(const t of trains)for(cons
 function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<P.G(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
 export const fig=new T.Group();
 let camD=5;const buf=[];
+let sh1=.42;
 export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;
-  const sh=first||pl.ride?0:.42,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
+  sh1+=((pl.side||.42)-sh1)*(1-Math.exp(-dt*9));const sh=first||pl.ride?0:sh1,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
   if(pl.ride){let D=want;const c=pl.ride.c,t=pl.ride.t,cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);for(let q=want;q>0;q-=.1){const x=ox-d[0]*q-c.pos[0],z=oz-d[2]*q-c.pos[2],y=oy-d[1]*q-c.pos[1];D=q;if(Math.abs(x*cs-z*sn)<t.g.w-.16&&Math.abs(x*sn+z*cs)<t.g.L/2-.2&&y<t.g.h-.25&&y>.25)break}camD=D;cam.position.set(ox-d[0]*D,oy-d[1]*D,oz-d[2]*D)}
   else{buf.length=0;buf.push(...solids(pl.x,pl.z));if(want>3.5||pl.fly)for(const o of near(pl.x-d[0]*want,pl.z-d[2]*want))if(!(o.b&&active.has(o.b.id))&&!buf.includes(o))buf.push(o);
    let sx=0,sz=0;for(let q=1;q<=4;q++){if(blocked(ox+rx*q/4,oy,oz+rz*q/4,buf))break;sx=rx*q/4;sz=rz*q/4}ox+=sx;oz+=sz;let D=0;for(let q=.12;q<=want+.01;q+=.12){if(blocked(ox-d[0]*q,oy-d[1]*q,oz-d[2]*q,buf))break;D=q}camD=D<camD?D:lerp(camD,D,1-Math.exp(-dt*6));cam.position.set(ox-d[0]*camD,oy-d[1]*camD,oz-d[2]*camD)}

@@ -48,4 +48,4 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
 
-Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `node hud.mjs OUTDIR` takes pictures with the on-screen display.
+Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node hud.mjs OUTDIR` takes pictures with the on-screen display.
