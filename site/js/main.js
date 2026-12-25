@@ -93,7 +93,7 @@ function way(text){{const w=$('#way');mv.project(cam);let x=mv.x,y=mv.y;if(mv.z>
 function pickHero(k){if(Mi.M.on&&k!==H.hero){D.toast('Leave the mission first to change hero.');return}if(k!=='power'&&(Sp.S.mode>1||Sp.S.mode&&pl.y>3500)){D.toast('Only the Powerhouse can be up here.');return}if(Sp.S.mode&&!H.HERO[k].fly){D.toast('Only a hero who flies can be up here.');return}if(k!==H.hero)H.choose(k,!playing);kit()}
 for(const q of['#cards','#who div'])$(q).replaceChildren(...H.ORDER.map(k=>{const e=document.createElement('button'),b=document.createElement('b'),t=document.createElement('span');e.dataset.hero=k;b.textContent=H.HERO[k].name;t.textContent=H.HERO[k].line;e.append(b,t);e.onclick=()=>{pickHero(k);if(playing){$('#who').hidden=true;lock()}};return e}));
 try{style.comic=localStorage.getItem('shc-suit')!=='stand-in'}catch{}
-const suit=()=>{for(const b of document.querySelectorAll('.suit'))b.textContent='Powerhouse look: '+(style.comic?'comic suit':'stand-in')};suit();
+const suit=()=>{for(const b of document.querySelectorAll('.suit'))b.textContent='Hero looks: '+(style.comic?'comic suits':'stand-ins')};suit();
 for(const b of document.querySelectorAll('.suit'))b.onclick=()=>{setLook(!style.comic);suit();try{localStorage.setItem('shc-suit',style.comic?'comic':'stand-in')}catch{}if(style.comic)loadComic()};
 $('#bHero').onclick=()=>{document.exitPointerLock?.();$('#who').hidden=false};
 // ---- maps ----

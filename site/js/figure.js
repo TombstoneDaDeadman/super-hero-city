@@ -6,11 +6,15 @@ import {outdoor,patch} from './shaders.js';
 import {pl,fig} from './player.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
+ vigilComic:{},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
  vigil:{suit:'#4a505c',trim:'#a02a2a',boot:'#1d1f24',glove:'#24272d',skin:'#8d5a3b',hair:'#17181c',wide:1.03,cowl:1,visor:'#e8edf0',armour:1,cape:{c:'#30333c',w:.34,flare:.62,len:1.24,wing:1}},
  magic:{suit:'#3a2163',trim:'#d8b45a',boot:'#241540',glove:'#d8b45a',skin:'#7a4a30',hair:'#2a1748',wide:.95,hood:1,robe:1,cape:{c:'#5a2f96',w:.3,flare:.5,len:1.2}}};
+const pistol=B=>{const mt=5;const q=C('#17181a'),w=C('#2c2e31');B.box(-.014,-.47,-.03,.014,-.345,.012,q,mt,0,'');B.box(-.013,-.375,-.085,.013,-.31,-.012,w,mt,0,'');B.box(-.016,-.56,-.034,.016,-.38,.004,q,mt,0,'');B.box(-.012,-.6,-.03,.012,-.56,-.004,w,mt,0,'')};
+/** the vigilante's pistol, held in a hand that lies .33 below the elbow */
+export function gun(){const B=new Builder();pistol(B);const m=new T.Mesh(B.geo(),outdoor);m.rotation.y=Math.PI;m.castShadow=m.receiveShadow=true;return m}
 let L={};export const joints=()=>L;let cape=null,capeM=null;export const cloth=new T.Group();
 function build(k){const o=LOOK[k],s=C(o.suit),t=C(o.trim),b=C(o.boot),g=C(o.glove),sk=C(o.skin),hr=C(o.hair),dark=s.map(v=>v*.62),W=o.wide,m=4,mt=5,root=new T.Group();const J={};
  const part=(fn,x=0,y=0,z=0,parent=root)=>{const B=new Builder();fn(B);const q=new T.Group();q.position.set(x,y,z);const a=new T.Mesh(B.geo(),outdoor);a.castShadow=a.receiveShadow=true;q.add(a);parent.add(q);return q};
@@ -27,7 +31,7 @@ function build(k){const o=LOOK[k],s=C(o.suit),t=C(o.trim),b=C(o.boot),g=C(o.glov
     if(o.hood){const c=C(o.cape.c);e(0,.13,.04,.118,.14,.125,c);e(0,.225,-.03,.09,.04,.08,c);for(const i of[-1,1])e(i*.098,.09,-.02,.026,.12,.08,c)}}},0,.64,0,J.body);
  const arm=i=>{const a=part(B=>{B.ball(0,-.01,0,.078*W,.082,.078*W,s,m,0,14,10);B.ball(0,-.13,-.008,.058*W,.12,.062*W,s,m,0,14,10);B.cyl(0,-.29,-.02,0,.041*W,.056*W,14,s,m,0,false);B.ball(0,-.29,0,.045*W,.045,.045*W,s,m,0,12,8)},i*.222*W,.47,0,J.body);a.fore=part(B=>{B.ball(0,-.09,0,.05*W,.1,.05*W,s,m,0,14,10);B.cyl(0,-.25,-.02,0,.031*W,.046*W,14,g,m,0,false);B.cyl(0,-.115,-.085,0,.05*W,.052*W,14,t,mt,0,false);B.ball(0,-.295,0,.03,.047,.043,g,m,0,12,8);for(let f=0;f<4;f++)B.beam([0,-.325,-.03+f*.02],[i*-.012,-.375+Math.abs(f-1.5)*.006,-.032+f*.021],.018,g,m);B.beam([i*-.01,-.28,-.035],[i*-.022,-.325,-.058],.019,g,m);
     if(k==='vigil'){/* pistol, hidden until drawn */}},0,-.29,0,a);
-   if(k==='vigil'){a.gun=part(B=>{const q=C('#17181a'),w=C('#2c2e31');B.box(-.014,-.47,-.03,.014,-.345,.012,q,mt,0,'');B.box(-.013,-.375,-.085,.013,-.31,-.012,w,mt,0,'');B.box(-.016,-.56,-.034,.016,-.38,.004,q,mt,0,'');B.box(-.012,-.6,-.03,.012,-.56,-.004,w,mt,0,'')},0,0,0,a.fore);a.gun.visible=false}return a};J.al=arm(-1);J.ar=arm(1);
+   if(k==='vigil'){a.gun=part(pistol,0,0,-.035,a.fore);a.gun.rotation.y=Math.PI;a.gun.visible=false}return a};J.al=arm(-1);J.ar=arm(1);
  const leg=i=>{const a=part(B=>{B.ball(0,-.13,0,.09*W,.2,.098,s,m,0,16,12);B.cyl(0,-.43,-.1,0,.056,.086*W,16,s,m,0,false);B.ball(0,-.43,-.004,.058,.062,.062,s,m,0,12,8);if(o.robe){B.cyl(0,-.62,.06,.0,.175,.12,16,s,m,0,false);B.cyl(0,-.64,-.6,0,.177,.176,16,t,mt,0,false)}if(k==='vigil'&&i>0)B.box(.06,-.28,-.05,.115,-.08,.05,C('#2a221a'),4,0,'')},i*.092,.93,0);
    a.shin=part(B=>{B.ball(0,-.13,.018,.056,.13,.062,o.boot===o.suit?s:b,m,0,14,10);B.cyl(0,-.4,-.05,0,.041,.056,14,b,m,0,false);B.cyl(0,-.085,-.05,0,.062,.064,14,t,mt,0,false);B.ball(0,-.445,-.05,.047,.042,.12,b,m,0,14,8);B.box(-.042,-.49,-.16,.042,-.462,.065,C('#15161a'),4,0,'')},0,-.43,0,a);return a};J.ll=leg(-1);J.lr=leg(1);return{root,J}}
 export const body=build;
@@ -51,12 +55,13 @@ const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),pun
 function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
  const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
-/** the comic look of the powerhouse, and whether it is worn; the stand-in stays available */
-export const look={comic:true,ready:null,now:'power'};
-export function loadComic(){return look.ready||=import('./powerhero.js').then(m=>m.hero()).then(f=>{made.comic=f;if(look.now==='power'&&look.comic)wear('power');return true}).catch(e=>{console.warn('comic look',e.message);return false})}
+/** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic'};
+const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>a&&b))}
 /** change between the comic look and the stand-in while playing */
-export function setLook(on){look.comic=on;if(look.now==='power')wear('power')}
-export function wear(k){look.now=k;if(k==='power'&&look.comic&&made.comic)k='comic';let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
+export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
+export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
 // ---- capes: a hanging chain of points per edge, pulled by gravity and by the air you move through ----
 let comicM=null;class Cape{constructor(o){this.o=o;this.n=o.comic?17:13;this.m=o.comic?41:21;this.p=[];for(let i=0;i<this.n;i++)this.p.push(new T.Vector3());this.v=this.p.map(()=>new T.Vector3());const n=this.n,m=this.m,g=new T.BufferGeometry(),ix=[],col=[],c=C(o.c);for(let i=0;i<n;i++)for(let j=0;j<m;j++)col.push(...c.map(v=>v*(.75+.25*(1-i/n))));for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const a=i*m+j;ix.push(a,a+1,a+m,a+1,a+m+1,a+m)}g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);capeM||=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'cape',{fc:'vec3 c=diffuseColor.rgb;c*=.86+.28*vn(vWP.xy*46.+vWP.z*31.);gR=.78;diffuseColor.rgb=c;'});if(o.comic){const uv=[];for(let i=0;i<n;i++)for(let j=0;j<m;j++)uv.push(j/(m-1),i/(n-1));g.setAttribute('aU',new T.Float32BufferAttribute(uv,2));comicM||=patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'capeC',{vd:'attribute vec2 aU;varying vec2 vU;',vc:'vU=aU;',fd:'varying vec2 vU;',fc:'float hem=step(.975,vU.y)+step(vU.x,.022)+step(.978,vU.x);vec3 c=vec3(.36,.020,.024);if(gl_FrontFacing&&hem<.5)c=vec3(.52,.52,.53);c*=.9+.2*vn(vec2(vU.x*160.,vU.y*9.));gR=.7;diffuseColor.rgb=c;'})}this.mesh=new T.Mesh(g,o.comic?comicM:capeM);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;this.t=0;this.wing=0}
  step(dt,glide){if(dt<1e-4)return;const {o,n,m,p,v}=this;this.t+=dt;fig.updateMatrixWorld(true);const B=L.body.matrixWorld,top=TV[0].set(0,.55,.09).applyMatrix4(B),X=TV[1].setFromMatrixColumn(B,0).normalize(),Zb=TV[2].setFromMatrixColumn(B,2).normalize(),down=TV[3].setFromMatrixColumn(B,1).normalize().negate(),seg=o.len/(n-1);this.wing=lerp(this.wing,glide?1:0,1-Math.exp(-dt*9));
@@ -94,6 +99,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  let sp0=0;if(act.m){const r=fight(act.m,dt);if(st!=='fly'||sp<14)ln=r.ln;if(pl.ground)drop=r.dy;sp0=r.spin}fig.children[0].rotation.y=sp0;
  if(k.beam){s(head,'x',clamp(pl.pitch+(st==='fly'?ln*.72:0),-.7,1.1));if(st!=='fly'&&!act.m){A(al,-.25,-.42);A(ar,-.25,.42);A(al.fore,.5);A(ar.fore,.5)}}
  const gun=k.guns&&!act.m;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const gp=k.gp??pl.pitch,u=1.57+gp+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',gp*.6)}
+ if(L.grip){const q=gun||act.m||act.punch>0||st==='zip'?1:st==='run'&&sp>8?.75:st==='glide'?.9:.12;L.grip.value=lerp(L.grip.value,q,1-Math.exp(-dt*22))}
  lean=lerp(lean,ln,1-Math.exp(-dt*(st==='fly'||st==='swim'?5:9)));roll=lerp(roll,rl,1-Math.exp(-dt*5));fig.rotation.x=-lean;fig.rotation.z=roll;ty=lerp(ty,drop,1-Math.exp(-dt*14));fig.position.y+=ty;
  if(st==='climb')fig.position.y-=.05;if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */

@@ -23,6 +23,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/shore.js`: sea wall, promenade, paths and rocks. `site/js/harbor.js`: Lantern Pier, halls, stalls, marina, boats, gulls. `site/js/rides.js`: the rides. `site/js/fireworks.js`: the fireworks
 - `site/js/heroes.js`: the four heroes and their powers
 - `site/js/figure.js`: hero bodies, capes and poses
+- `site/js/vigilhero.js`, `vigilhero-data.js`, `coat.js`: the Vigilante in his comic suit and the cloth of his long coat; made by `herobake/` from `design-vigilante.png` (`sculpt_vigilante.py body|coat|head`, `paint_vigilante.py`, `pack_vigilante.py`)
 - `site/js/powerhero.js`, `powerhero-data.js`: the Powerhouse in his comic suit; the data file is made by `herobake/` (Python: numpy, scipy, scikit-image, opencv, fast-simplification; run cut.py, then paint.py and `sculpt.py 1`, then pack.py) from `herobake/design-powerhouse.png`. The hero menu and Controls menu switch back to the stand-in. Test: `node shot.mjs index.html 160x90 @suittest.js`
 - `site/js/bodies.js`: loose objects that can be lifted, thrown and knocked about
 - `site/js/people.js`: civilians
