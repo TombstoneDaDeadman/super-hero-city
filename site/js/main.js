@@ -73,7 +73,7 @@ function step(dt){const air=!pl.ground,fall=-pl.vy;let f=(key.KeyW||key.ArrowUp?
   if(pl.ride){K.move(dt,[wx,wz]);if(m>.1)pl.face=Math.atan2(wx,-wz)}
   else if(pl.fly){const v=run?120:34,cp=Math.cos(pl.pitch),up=(key.Space||D.pad.rise?1:0)-(key.KeyC||key.ControlLeft||D.pad.sink?1:0);const tx=(sy*cp*f+cy*s)*v,tz=(-cy*cp*f+sy*s)*v,ty=(Math.sin(pl.pitch)*f+up*.7)*v,k=1-Math.exp(-dt*(m||up?2.6:3.4));pl.vx+=(tx-pl.vx)*k;pl.vy+=(ty-pl.vy)*k;pl.vz+=(tz-pl.vz)*k;pl.speed=Math.hypot(pl.vx,pl.vy,pl.vz);K.move(dt,[wx,wz],0,ty<0);if(pl.speed>2)pl.face=m>.1?Math.atan2(pl.vx,-pl.vz):pl.yaw}
   else{const ind=pl.indoor||pl.up,v=ind?(run?5:3.1):(run?19:6.4),k=1-Math.exp(-dt*(pl.ground?11:2.4));pl.vx+=(wx*v-pl.vx)*k;pl.vz+=(wz*v-pl.vz)*k;pl.vy=Math.max(pl.vy-22*dt,-60);const ox=pl.x,oz=pl.z;K.move(dt,[wx,wz]);pl.speed=lerp(pl.speed,Math.min(25,Math.hypot(pl.x-ox,pl.z-oz)/Math.max(dt,.001)),.3);if(m>.1)pl.face=Math.atan2(wx,-wz)}
-  if(air&&pl.ground&&!pl.ride)thud(fall);K.animate(dt);if(!isFinite(pl.x+pl.y+pl.z))spawn()}
+  if(pl.splash){pl.splash=false;pl.wet=(pl.wet||0)+1;D.toast('Back on dry land. Press X twice, or F, to fly over water.')}if(air&&pl.ground&&!pl.ride)thud(fall);K.animate(dt);if(!isFinite(pl.x+pl.y+pl.z))spawn()}
 
 // ---- maps ----
 const MP={x0:-560,z0:-1020,w:1120,h:2030},big=document.createElement('canvas');big.width=1120;big.height=2030;
@@ -86,7 +86,7 @@ const mini=$('#mini canvas'),mc=mini.getContext('2d');function drawMini(){const 
 const PLACES=[['Sentinel Tower','tower'],['One Harbor Point','glasstower'],['City Hall','cityhall'],['City Police','police'],['City General Hospital','hospital'],['Museum of Natural Wonders','museum'],['Public Library','library'],['The Daily Signal','press']];
 function toggleMap(){const m=$('#map');m.hidden=!m.hidden;if(!m.hidden){document.exitPointerLock?.();paintMap()}else lock()}
 function paintMap(){const c=$('#bigmap');c.width=1120;c.height=2030;const g=c.getContext('2d');g.drawImage(big,0,0);const x=pl.x-MP.x0,y=pl.z-MP.z0;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=5;g.beginPath();g.arc(x,y,16,0,7);g.fill();g.stroke()}
-function drop(x,z,y,yaw){leaveUp();pl.ride=null;pl.fly=false;pl.under=false;pl.x=x;pl.z=z;pl.vx=pl.vy=pl.vz=0;pl.y=y??K.terrain(x,z);if(yaw!=null)pl.yaw=pl.face=yaw;pl.pitch=0;for(const o of B.near(x,z))if(y==null&&!o.b&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&o.y1>pl.y&&!o.poly)pl.y=o.y1+.05;stepRooms(true)}
+function drop(x,z,y,yaw){leaveUp();pl.ride=null;pl.fly=false;pl.under=false;pl.x=x;pl.z=z;pl.vx=pl.vy=pl.vz=0;pl.y=y??K.terrain(x,z);if(yaw!=null)pl.yaw=pl.face=yaw;pl.pitch=0;for(const o of B.near(x,z))if(y==null&&!o.b&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&o.y1>pl.y&&!o.poly)pl.y=o.y1+.05;stepRooms(true);if(!K.clear(pl.x,pl.y,pl.z,K.solidsAt(pl.x,pl.z)))K.settle()}
 function goMap(u,v){const x=u*MP.w+MP.x0,z=v*MP.h+MP.z0;if(!P.onLand(x,z))return false;$('#map').hidden=true;const b=P.buildings.find(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1);b?toDoor(b):drop(x,z);lock();return true}
 $('#bigmap').onclick=e=>{const r=e.target.getBoundingClientRect();goMap((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
 function toDoor(b){const d=[[0,1],[0,-1],[1,0],[-1,0]][b.poly?0:b.dir],h=(q)=>B.holes.some(h=>b.door[0]+d[0]*q>h[0]-.4&&b.door[0]+d[0]*q<h[2]+.4&&b.door[1]+d[1]*q>h[1]-.4&&b.door[1]+d[1]*q<h[3]+.4),q=b.special?9:h(4.2)?1.4:4.2;drop(b.door[0]+d[0]*q,b.door[1]+d[1]*q,null,Math.atan2(-d[0],d[1]))}
@@ -127,5 +127,5 @@ async function boot(saved){try{
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
-self.G={D,first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,
+self.G={D,first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,
  now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,level:()=>level,rooms:()=>stepRooms(true)};

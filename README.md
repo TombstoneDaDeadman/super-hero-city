@@ -28,6 +28,8 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 - `node padtest.mjs`: controller
 - `node shot.mjs index.html 640x360 @tests.js`: doors, stairs, lifts, flight, traffic
+- `node roam.mjs 45 1`: three robot walkers roam the city and report any place they stick, sink or get thrown (seconds, seed)
+- `node shot.mjs index.html 160x90 @audit.js`: lists visible things at body height with nothing solid behind them
 - `node intcheck.mjs`: every interior
 - `./views.sh shots/a [names]`: fixed camera spots for before and after pictures
 - `node ui.mjs`: computer and phone screens
