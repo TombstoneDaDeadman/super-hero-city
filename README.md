@@ -1,0 +1,29 @@
+# Super Hero City
+
+A browser-based superhero game. This first stage is the city: 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, and four times of day. Everything is made in code with three.js r180, which is included in `site/lib`.
+
+## Run it
+
+Serve the `site` folder with any web server and open it, for example `npx serve site`. Opening `index.html` straight from disk does not work, because browsers block code modules there.
+
+## Where things are
+
+- `site/js/plan.js`: streets, blocks and lots
+- `site/js/build.js`: land, buildings, bridge
+- `site/js/interiors.js`: rooms and furniture
+- `site/js/transit.js`: subway and sky rail
+- `site/js/shaders.js`: materials and time of day
+- `site/js/props.js`: trees, lamps, traffic
+- `site/js/player.js`: movement, collisions, camera
+- `site/js/pad.js`: PlayStation 4 controller
+- `site/js/main.js`: game loop, menus, keyboard, mouse and touch
+- `production-pictures`: numbered pictures of each stage
+
+## Tests
+
+These need Node, Playwright and Google Chrome. Some paths at the top of the scripts are set for the machine they were written on.
+
+- `node padtest.mjs`: controller
+- `node shot.mjs index.html 640x360 @tests.js`: doors, stairs, lifts, flight, traffic
+- `node intcheck.mjs`: every interior
+- `node ui.mjs`: computer and phone screens

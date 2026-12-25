@@ -1,0 +1,129 @@
+import * as T from 'three';
+import {EffectComposer} from '../lib/pp/EffectComposer.js';import {RenderPass} from '../lib/pp/RenderPass.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {OutputPass} from '../lib/pp/OutputPass.js';
+import {clamp,lerp,C} from './util.js';
+import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';
+const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
+const R=new T.WebGLRenderer({canvas:$('#view'),antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
+R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.12,7500),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();scene.add(sun,sun.target,hemi,B.world,K.fig);
+const SR=130;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-SR,right:SR,top:SR,bottom:-SR,near:1,far:1100});sun.shadow.bias=-.0003;sun.shadow.normalBias=.35;
+const dome=new T.Mesh(new T.SphereGeometry(10,32,24),M.sky);dome.frustumCulled=false;dome.renderOrder=5;scene.add(dome);
+let comp,bloom,level=touch?2:0;
+function size(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,[1.75,1.1,1,.72][level]);R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:62;cam.updateProjectionMatrix();if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}}
+function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4});comp=new EffectComposer(R,rt);comp.addPass(new RenderPass(scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.32,.55,.95);comp.addPass(bloom);comp.addPass(new OutputPass())}
+  sun.castShadow=level<3;M.U.uPool.value=level<2?1:.2;M.U.uDetail.value=level<3?1:.5;size()}
+addEventListener('resize',size);
+
+// ---- time of day ----
+let tA=1,tB=1,tK=1,expo=1;const L={sun,hemi};function setTime(i){tA=tB;tB=((i%4)+4)%4;tK=0;$('#time b').textContent=M.PRESETS[tB].name}
+function stepSky(dt){if(tK<1){tK=Math.min(1,tK+dt/2.5);const k=tK*tK*(3-2*tK);expo=M.applyPreset(tA,tB,k,L);R.shadowMap.needsUpdate=true}}
+let sf=0;const sp=new T.Vector3();
+function stepSun(){if(sf++%3&&!self.__shots)return;const q=M.U.uSun.value,s=2*SR/2048*8;const f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const cx=Math.round((cam.position.x+f.x*70)/s)*s,cz=Math.round((cam.position.z+f.z*70)/s)*s;const cy=pl.y>60?Math.round(pl.y/20)*12:P.G(cx,cz);sun.target.position.set(cx,cy,cz);sun.position.copy(sun.target.position).addScaledVector(q,520);R.shadowMap.needsUpdate=true}
+
+// ---- interiors: the rooms nearest to you exist; the rest wait ----
+const doors=[];let scan=0;const queue=[];
+function stepRooms(force){if(pl.up)return;if(force||scan++%12===0){const c=[];for(const b of doors){const dx=Math.max(b.x0-pl.x,0,pl.x-b.x1),dz=Math.max(b.z0-pl.z,0,pl.z-b.z1),d=Math.hypot(dx,dz,Math.max(0,pl.y-b.y-12));if(d<46)c.push([d,b])}c.sort((a,b)=>a[0]-b[0]);const keep=new Set(c.slice(0,12).map(a=>a[1].id));
+   for(const [id,a] of K.active)if(!keep.has(id)){a.g.traverse(m=>m.geometry?.dispose());scene.remove(a.g);K.active.delete(id)}
+   queue.length=0;for(const [,b] of c.slice(0,12))if(!K.active.has(b.id))queue.push(b);acts()}
+  let n=force?12:1;while(n--&&queue.length){const b=queue.shift();if(pl.fly&&!force&&pl.speed>70)break;const a=I.groundFloor(b);a.shell=K.shellOf(b,a);scene.add(a.g);K.active.set(b.id,a);acts()}}
+function acts(){const u=M.U.uAct.value;u.fill(-1);let i=0;for(const id of K.active.keys())if(i<12)u[i++]=id}
+const inRoom=()=>{for(const a of K.active.values())if(pl.x>a.x0&&pl.x<a.x1&&pl.z>a.z0&&pl.z<a.z1&&pl.y>a.b.y-.5&&pl.y<a.b.y+a.b.gh)return a;return null};
+function goUp(b,n){leaveUp();pl.ride=null;const u=I.upperFloor(b,n);u.b=b;scene.add(u.g);pl.up=u;pl.x=u.lift[0];pl.z=u.lift[1];pl.y=u.y;faceIn(u);pl.fly=false}
+function faceIn(u){const cx=(u.x0+u.x1)/2,cz=(u.z0+u.z1)/2;pl.yaw=pl.face=Math.atan2(cx-pl.x,-(cz-pl.z));pl.pitch=-.05;pl.vx=pl.vy=pl.vz=0;K.fig.rotation.y=-pl.face}
+function leaveUp(){if(pl.up){pl.up.g.traverse(m=>m.geometry?.dispose());scene.remove(pl.up.g);pl.up=null}}
+function goLobby(b){leaveUp();pl.ride=null;pl.x=b.door[0];pl.z=b.door[1];pl.y=b.y;stepRooms(true);const a=K.active.get(b.id);pl.x=a.lift[0];pl.z=a.lift[1];pl.y=b.y;faceIn(a)}
+function goRoof(b){leaveUp();const t=b.tiers[b.tiers.length-1];const [x,z]=b.hut?[b.hut[0],b.hut[1]+2.4]:[lerp(t.x0,t.x1,.12),lerp(t.z0,t.z1,.88)];pl.x=clamp(x,t.x0+1,t.x1-1);pl.z=clamp(z,t.z0+1,t.z1-1);if(b.special==='glasstower'){pl.x=(b.x0+b.x1)/2;pl.z=(b.z0+b.z1)/2+14}pl.y=b.special==='glasstower'?b.top+.1:t.y1+.05;pl.vx=pl.vy=pl.vz=0;pl.yaw=Math.PI;pl.pitch=-.1}
+const nth=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+
+// ---- what can I do here? ----
+let act=null;
+function look(){act=null;const inside=inRoom();pl.indoor=!!inside;let b=null,at='';
+  if(pl.up){if(Math.hypot(pl.x-pl.up.lift[0],pl.z-pl.up.lift[1])<1.9){b=pl.up.b;at='up'}}
+  else if(inside&&Math.hypot(pl.x-inside.lift[0],pl.z-inside.lift[1])<1.9){b=inside.b;at='lobby'}
+  else if(!pl.ride&&pl.ground&&!pl.under){for(const q of doors)if(q.hut&&q.special!=='glasstower'&&Math.abs(pl.x-q.hut[0])<4.2&&Math.abs(pl.z-q.hut[1])<4.8&&Math.abs(pl.y-q.tiers[q.tiers.length-1].y1)<1){b=q;at='roof';break}}
+  if(b)act={text:at==='roof'?'Go inside':'Take the lift',b,at};
+  const p=$('#act');if(act&&menu.hidden){p.hidden=false;p.querySelector('span').textContent=act.text}else p.hidden=true}
+const menu=$('#menu');
+function openLift(){if(!act)return;const {b,at}=act,F=I.floorsOf(b),o=[];const add=(t,f,cur)=>o.push([t,f,cur]);add('Roof',()=>goRoof(b),at==='roof');if(b.special!=='glasstower'){const s=new Set([F,Math.round(F*.66),Math.round(F*.33),1].filter(n=>n>0));for(const n of[...s].sort((a,b)=>b-a))add(nth(n+1)+' floor',()=>goUp(b,n),pl.up?.floor===n)}add('Ground floor',()=>goLobby(b),at==='lobby');
+  menu.hidden=false;$('#act').hidden=true;document.exitPointerLock?.();menu.querySelector('h2').textContent=b.name||'Lift';const d=menu.querySelector('div');d.replaceChildren(...o.map(([t,f,c])=>{const e=document.createElement('button');e.textContent=t+(c?' (you are here)':'');e.disabled=c;e.onclick=()=>{menu.hidden=true;f();lock()};return e}))}
+menu.querySelector('.x').onclick=()=>{menu.hidden=true;lock()};
+
+// ---- input ----
+const key={};let first=false,playing=false,drag=null;const view=$('#view');
+function lock(){if(touch||!playing||D.pad.active)return;try{const p=view.requestPointerLock?.();p?.catch?.(()=>{})}catch{}}
+const isOpen=()=>!menu.hidden||!$('#map').hidden||!$('#help').hidden;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!isOpen())e.preventDefault();if(e.repeat)return;key[k]=1;
+  if(k==='Escape'){menu.hidden=true;$('#map').hidden=true;$('#help').hidden=true}
+  if(k==='KeyM')toggleMap();if(isOpen())return;if(k==='KeyF')fly();if(k==='KeyE'&&act)openLift();if(k==='KeyT')setTime(tB+1);if(k==='KeyV')first=!first;if(k==='KeyH')$('#help').hidden=false;if(k==='Space'&&!pl.fly)jump()});
+addEventListener('keyup',e=>{key[e.code]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
+const turn=(dx,dy,s=.0022)=>{pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
+view.addEventListener('pointerdown',e=>{if(!playing||e.pointerType==='touch')return;if(document.pointerLockElement!==view){lock();drag=[e.clientX,e.clientY]}});
+addEventListener('pointerup',()=>drag=null);addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(document.pointerLockElement===view)turn(clamp(e.movementX,-200,200),clamp(e.movementY,-200,200));else if(drag){turn(e.clientX-drag[0],e.clientY-drag[1],.004);drag=[e.clientX,e.clientY]}});
+function fly(){if(pl.up||pl.ride||pl.indoor||pl.under)return;pl.fly=!pl.fly;if(pl.fly){pl.vy=8;pl.ground=false}}
+function jump(){if(pl.ground&&!pl.ride){pl.vy=pl.up||pl.indoor||pl.under?4.4:11;pl.ground=false}else if(!pl.ride&&!pl.up&&!pl.indoor&&!pl.under&&!pl.ground)fly()}
+// touch: left thumb moves, right thumb looks
+const stick=[0,0];if(touch){document.body.classList.add('touch');let ml=null,rl=null;const knob=$('#stick i');view.addEventListener('pointerdown',e=>{if(!playing)return;if(e.clientX<innerWidth*.42&&!ml)ml={id:e.pointerId,x:e.clientX,y:e.clientY};else rl={id:e.pointerId,x:e.clientX,y:e.clientY}});
+  addEventListener('pointermove',e=>{if(ml?.id===e.pointerId){stick[0]=clamp((e.clientX-ml.x)/50,-1,1);stick[1]=clamp((e.clientY-ml.y)/50,-1,1);knob.style.transform=`translate(${stick[0]*30}px,${stick[1]*30}px)`}else if(rl?.id===e.pointerId){turn(e.clientX-rl.x,e.clientY-rl.y,.005);rl.x=e.clientX;rl.y=e.clientY}});
+  const up=e=>{if(ml?.id===e.pointerId){ml=null;stick[0]=stick[1]=0;knob.style.transform=''}if(rl?.id===e.pointerId)rl=null};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+const hold=(q,k)=>{const b=$(q);b.addEventListener('pointerdown',e=>{e.preventDefault();key[k]=1;if(k==='Space'&&!pl.fly)jump()});for(const v of['pointerup','pointercancel','pointerleave'])b.addEventListener(v,()=>key[k]=0)};hold('#bUp','Space');hold('#bDn','KeyC');hold('#bGo','ShiftLeft');$('#bFly').onclick=fly;$('#act').onclick=openLift;$('#time').onclick=()=>setTime(tB+1);$('#mini').onclick=$('#bMap').onclick=toggleMap;$('#bHelp').onclick=()=>{document.exitPointerLock?.();$('#help').hidden=false};for(const b of document.querySelectorAll('.close'))b.onclick=()=>{b.closest('section').hidden=true;lock()};
+
+const thud=v=>{if(v>9)D.rumble(clamp(v/45,.15,1),clamp(v/30,.2,1),clamp(v*9,90,320))};
+function step(dt){const air=!pl.ground,fall=-pl.vy;let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-stick[1]-D.pad.move[1],s=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+stick[0]+D.pad.move[0];if(isOpen()||!playing)f=s=0;const m=Math.hypot(f,s);if(m>1){f/=m;s/=m}const run=key.ShiftLeft||key.ShiftRight||D.pad.boost,sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw);let wx=sy*f+cy*s,wz=-cy*f+sy*s;
+  if(pl.ride){K.move(dt,[wx,wz]);if(m>.1)pl.face=Math.atan2(wx,-wz)}
+  else if(pl.fly){const v=run?120:34,cp=Math.cos(pl.pitch),up=(key.Space||D.pad.rise?1:0)-(key.KeyC||key.ControlLeft||D.pad.sink?1:0);const tx=(sy*cp*f+cy*s)*v,tz=(-cy*cp*f+sy*s)*v,ty=(Math.sin(pl.pitch)*f+up*.7)*v,k=1-Math.exp(-dt*(m||up?2.6:3.4));pl.vx+=(tx-pl.vx)*k;pl.vy+=(ty-pl.vy)*k;pl.vz+=(tz-pl.vz)*k;pl.speed=Math.hypot(pl.vx,pl.vy,pl.vz);K.move(dt,[wx,wz],0,ty<0);if(pl.speed>2)pl.face=m>.1?Math.atan2(pl.vx,-pl.vz):pl.yaw}
+  else{const ind=pl.indoor||pl.up,v=ind?(run?5:3.1):(run?19:6.4),k=1-Math.exp(-dt*(pl.ground?11:2.4));pl.vx+=(wx*v-pl.vx)*k;pl.vz+=(wz*v-pl.vz)*k;pl.vy=Math.max(pl.vy-22*dt,-60);const ox=pl.x,oz=pl.z;K.move(dt,[wx,wz]);pl.speed=lerp(pl.speed,Math.min(25,Math.hypot(pl.x-ox,pl.z-oz)/Math.max(dt,.001)),.3);if(m>.1)pl.face=Math.atan2(wx,-wz)}
+  if(air&&pl.ground&&!pl.ride)thud(fall);K.animate(dt);if(!isFinite(pl.x+pl.y+pl.z))spawn()}
+
+// ---- maps ----
+const MP={x0:-560,z0:-1020,w:1120,h:2030},big=document.createElement('canvas');big.width=1120;big.height=2030;
+function drawMap(){const c=big.getContext('2d');c.translate(560,1020);c.fillStyle='#1c3442';c.fillRect(-560,-1020,1120,2030);c.fillStyle='#5f6f4c';c.beginPath();for(let z=P.LZ0;z<=P.LZ1;z+=8)c.lineTo(P.westX(z),z);for(let z=P.LZ1;z>=P.LZ0;z-=8)c.lineTo(P.eastX(z),z);c.fill();c.fillStyle='#2c2f33';for(let i=0;i<8;i++)for(let r=0;r<P.NR;r++)if(P.aveAt(i,r))c.fillRect(P.ax(i)-10,P.S[r].z-9,20,P.S[r+1].z-P.S[r].z+18);for(let j=0;j<=P.NR;j++)for(let k=0;k<7;k++)if(P.strAt(j,k))c.fillRect(P.ax(k),P.S[j].z-P.S[j].road,122,P.S[j].road*2);
+  for(const b of P.blocks){c.fillStyle='#75787a';if(b.polys)for(const p of b.polys){c.beginPath();p.forEach(q=>c.lineTo(...q));c.fill()}else c.fillRect(b.pad[0],b.pad[1],b.pad[2]-b.pad[0],b.pad[3]-b.pad[1])}
+  c.fillStyle='#55743a';c.fillRect(P.PARK.x0,P.PARK.z0,P.PARK.x1-P.PARK.x0,P.PARK.z1-P.PARK.z0);c.fillStyle='#2a5a70';c.beginPath();c.ellipse(P.LAKE.x,P.LAKE.z,P.LAKE.rx,P.LAKE.rz,0,0,7);c.fill();
+  for(const b of P.buildings){c.fillStyle=b.enter?'#e2c892':'#a9a59c';if(b.special)c.fillStyle='#e2643f';if(b.poly){c.beginPath();b.poly.forEach(q=>c.lineTo(...q));c.fill()}else c.fillRect(b.x0+.6,b.z0+.6,b.x1-b.x0-1.2,b.z1-b.z0-1.2)}
+  const ln=(p,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();p.forEach(q=>c.lineTo(q[0],q[2]));c.closePath();c.stroke()};ln(Tr.subLine.p,'#4f9bff',6);ln(Tr.skyLines[0].p,'#37e0c8',6);for(const s of Tr.stations){c.fillStyle='#fff';c.strokeStyle=s.line==='sub'?'#1c5fc4':'#0a8f80';c.lineWidth=4;c.beginPath();c.arc(s.x,s.z,9,0,7);c.fill();c.stroke()}}
+const mini=$('#mini canvas'),mc=mini.getContext('2d');function drawMini(){const w=mini.width,s=1.05;mc.save();mc.fillStyle='#1c3442';mc.fillRect(0,0,w,w);mc.translate(w/2,w/2);mc.scale(s,s);mc.rotate(-pl.yaw);mc.drawImage(big,MP.x0-pl.x,MP.z0-pl.z);mc.restore();mc.fillStyle='#fff';mc.strokeStyle='#111';mc.lineWidth=2;mc.beginPath();mc.moveTo(w/2,w/2-11);mc.lineTo(w/2+8,w/2+8);mc.lineTo(w/2,w/2+4);mc.lineTo(w/2-8,w/2+8);mc.closePath();mc.fill();mc.stroke()}
+const PLACES=[['Sentinel Tower','tower'],['One Harbor Point','glasstower'],['City Hall','cityhall'],['City Police','police'],['City General Hospital','hospital'],['Museum of Natural Wonders','museum'],['Public Library','library'],['The Daily Signal','press']];
+function toggleMap(){const m=$('#map');m.hidden=!m.hidden;if(!m.hidden){document.exitPointerLock?.();paintMap()}else lock()}
+function paintMap(){const c=$('#bigmap');c.width=1120;c.height=2030;const g=c.getContext('2d');g.drawImage(big,0,0);const x=pl.x-MP.x0,y=pl.z-MP.z0;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=5;g.beginPath();g.arc(x,y,16,0,7);g.fill();g.stroke()}
+function drop(x,z,y,yaw){leaveUp();pl.ride=null;pl.fly=false;pl.under=false;pl.x=x;pl.z=z;pl.vx=pl.vy=pl.vz=0;pl.y=y??K.terrain(x,z);if(yaw!=null)pl.yaw=pl.face=yaw;pl.pitch=0;for(const o of B.near(x,z))if(y==null&&!o.b&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&o.y1>pl.y&&!o.poly)pl.y=o.y1+.05;stepRooms(true)}
+function goMap(u,v){const x=u*MP.w+MP.x0,z=v*MP.h+MP.z0;if(!P.onLand(x,z))return false;$('#map').hidden=true;const b=P.buildings.find(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1);b?toDoor(b):drop(x,z);lock();return true}
+$('#bigmap').onclick=e=>{const r=e.target.getBoundingClientRect();goMap((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
+function toDoor(b){const d=[[0,1],[0,-1],[1,0],[-1,0]][b.poly?0:b.dir],h=(q)=>B.holes.some(h=>b.door[0]+d[0]*q>h[0]-.4&&b.door[0]+d[0]*q<h[2]+.4&&b.door[1]+d[1]*q>h[1]-.4&&b.door[1]+d[1]*q<h[3]+.4),q=b.special?9:h(4.2)?1.4:4.2;drop(b.door[0]+d[0]*q,b.door[1]+d[1]*q,null,Math.atan2(-d[0],d[1]))}
+function toStation(s){if(s.line==='sub'){const z=s.z+13,x=s.x+11.7;drop(x,z,null,0)}else drop(s.axis==='z'?s.x+10.7:s.x+23.5,s.axis==='z'?s.z+23.5:s.z+10.7,null,s.axis==='z'?0:-Math.PI/2)}
+function spawn(){drop(P.ax(5)-12.6,P.S[13].z+13,null,Math.PI*.02)}
+
+// ---- hud ----
+let ht=0,where='';function hud(dt){ht-=dt;if(ht>0)return;ht=.15;drawMini();const a=clamp(Math.round((pl.x-P.ax(0))/P.PITCH),0,7);let j=0;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-pl.z)<Math.abs(P.S[j].z-pl.z))j=k;let t,u;
+  const near=Tr.stations.find(s=>Math.abs(s.x-pl.x)<(s.axis==='x'?26:14)&&Math.abs(s.z-pl.z)<(s.axis==='x'?14:44)&&(s.line==='sub'?pl.under:pl.y>s.y-1&&pl.y<s.y+3));const rm=inRoom();
+  if(pl.ride){const q=pl.ride.t;t=q.line==='sub'?'Meridian Line':'Skyline Loop';u=(q.dwell>0?'At ':'Next stop: ')+q.stops[q.next].name}else if(pl.up){t=pl.up.b.name||'Apartment house';u=nth(pl.up.floor+1)+' floor'}else if(rm){t=rm.b.name||'Private house';u='Inside'}else if(near){t=near.name+' station';u=near.label}else if(!P.onLand(pl.x,pl.z)){t=pl.x>0?'East River Bridge':'The harbor';u='Outside the city'}else{t=P.DNAME[P.districtAt(pl.x,pl.z)];u=P.AVE[a]+' and '+P.streetName(j)}
+  if(t+u!==where){where=t+u;$('#where b').textContent=t;$('#where span').textContent=u}
+  $('#mode').textContent=pl.fly?Math.round(pl.speed*2.237)+' mph, '+Math.max(0,Math.round((pl.y-P.G(pl.x,pl.z))*3.281))+' ft up'+(D.pad.boost?', boost on':''):D.pad.boost?'Fast run on':'';$('#bFly').textContent=pl.fly?'Land':'Fly'}
+
+D.init({playing:()=>playing,turn:(a,b)=>turn(a,b,1),yaw:()=>pl.yaw,pitch:()=>pl.pitch,face:()=>pl.face,jump:()=>{if(!pl.fly)jump()},use:()=>{if(act)openLift()},first:()=>first=!first,time:()=>setTime(tB+1),fly,map:toggleMap,goMap,where:()=>[(pl.x-MP.x0)/MP.w,(pl.z-MP.z0)/MP.h],
+ help:()=>{document.exitPointerLock?.();$('#help').hidden=false}});
+// ---- frame ----
+let last=0,slow=0,fast=0,clock=0,orb=0;
+function draw(){for(const o of B.lod)o.m.visible=(o.c.x-cam.position.x)**2+(o.c.z-cam.position.z)**2+(o.c.y-cam.position.y)**2<(o.d+o.r)**2;dome.position.copy(cam.position);if(level<2&&comp)comp.render();else R.render(scene,cam)}
+function sim(dt){clock+=dt;M.U.uTime.value=clock;stepSky(dt);D.poll(dt);Tr.stepTrains(dt,cam.position);Pr.stepTraffic(dt,clock,playing&&!pl.up?pl:null);step(dt);stepRooms();if(playing){look();K.camera(cam,dt,first);hud(dt)}else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=false}
+  R.toneMappingExposure=expo;stepSun()}
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;const dt=clamp(raw,0,.05);sim(dt);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked){if(raw>.03)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;quality(level+1);$('#qual').value=level}}}
+let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
+function begin(){playing=true;$('#start').hidden=true;document.body.classList.add('play');lock()}
+$('#go').onclick=begin;
+const say=(t,k)=>{$('#load span').textContent=t;$('#load i').style.width=k*100+'%';return new Promise(r=>setTimeout(r,16))};
+async function boot(saved){try{
+  await say('Drawing the street plan',.05);P.layout();const E=P.buildings.filter(b=>b.enter);doors.push(...E);
+  await say('Paving streets',.15);B.ground();
+  let i=0;for(const b of P.buildings){B.building(b);if(++i%120===0)await say('Raising buildings: '+i+' of '+P.buildings.length,.2+.4*i/P.buildings.length)}for(const b of P.blocks)if(b.site)B.site(b);
+  await say('Bridging the river',.64);B.surroundings();await say('Laying track',.7);Tr.buildTransit();await say('Planting trees and parking cars',.8);const s=Pr.props();self.stats={...s,buildings:P.buildings.length,enter:E.length};B.flush();B.flushSigns();drawMap();await say('Turning on the lights',.93);
+  $('#facts').textContent=`${P.buildings.length.toLocaleString()} buildings, ${E.length.toLocaleString()} you can walk into (${Math.round(E.length/P.buildings.length*100)}%)`;
+  const pc=$('#places');pc.replaceChildren(...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k),e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;toDoor(b);lock()};return e}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>{const e=document.createElement('button');e.textContent=s.name+(s.line==='sub'?' subway':' sky rail');e.onclick=()=>{$('#map').hidden=true;toStation(s);lock()};return e}));
+  expo=M.applyPreset(1,1,1,L);quality(level);$('#qual').value=level;spawn();K.camera(cam,.1,false);
+  if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
+  if(R.compileAsync)await R.compileAsync(scene,cam).catch(()=>{});
+  $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1}
+ catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
+self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing}));
+if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
+self.G={D,first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,
+ now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L)},level:()=>level,rooms:()=>stepRooms(true)};

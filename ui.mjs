@@ -1,0 +1,8 @@
+import {createRequire} from 'module';const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');import http from 'http';import fs from 'fs';
+const mt={html:'text/html',js:'text/javascript'};const srv=http.createServer((q,s)=>{const f='site'+q.url.split('?')[0];if(!fs.existsSync(f)||!fs.statSync(f).isFile()){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':mt[f.split('.').pop()]||'text/plain'});fs.createReadStream(f).pipe(s)}).listen(8123);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+for(const [n,w,h,t] of[['desk',1280,720,false],['phone',390,844,true]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:t,isMobile:t});const p=await c.newPage();p.setDefaultTimeout(90000);p.on('pageerror',e=>console.log(n,'ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log(n,m.text().slice(0,200)));
+await p.goto('http://localhost:8123/index.html');await p.waitForFunction('window.ready');await p.waitForTimeout(1500);await p.evaluate('G.draw();self.__stop=1');await p.waitForTimeout(300);await p.screenshot({path:`shots/ui_${n}_start.png`});
+await p.evaluate('self.__stop=0');await p.click('#go');await p.waitForTimeout(2500);await p.evaluate('self.__stop=1');await p.waitForTimeout(300);await p.screenshot({path:`shots/ui_${n}_play.png`});
+await p.evaluate('document.exitPointerLock?.()');t?await p.tap('#mini',{timeout:8000}):await p.keyboard.press('KeyM');await p.waitForTimeout(300);await p.screenshot({path:`shots/ui_${n}_map.png`});console.log(n,await p.evaluate('[G.level(),G.pl.y,document.querySelector("#where").textContent]'));await c.close()}
+await b.close();srv.close();

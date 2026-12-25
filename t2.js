@@ -1,0 +1,2 @@
+(()=>{G.begin();const b=G.P.buildings[1338];G.toDoor(b);G.B.lod.forEach(o=>0);G.quality(2);const o=[];for(const [x,z,y] of[[170,87,null],[-60,-420,150],[0,900,300],[300,-700,null]]){G.drop(x,z,y);if(y)G.pl.fly=true;for(let i=0;i<6;i++)G.sim(.03);const t=performance.now();G.draw();o.push([G.R.info.render.calls,G.R.info.render.triangles,(performance.now()-t)|0])}G.quality(0);
+return JSON.stringify({b:{x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,dir:b.dir,y:b.y,W:b.W,D:b.D,door:b.door,top:b.top,fr:b.fr.door},o,stats:self.stats,mem:G.R.info.memory})})()

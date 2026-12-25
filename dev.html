@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#000}</style><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three';import * as P from './js/plan.js';import * as B from './js/build.js';import * as M from './js/shaders.js';
+const q=new URLSearchParams(location.search),stage=+q.get('stage')||3;P.layout();
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;document.body.append(r.domElement);
+const s=new T.Scene(),sun=new T.DirectionalLight(),hemi=new T.HemisphereLight();s.add(sun,sun.target,hemi,B.world);
+B.ground();if(stage>1){for(const b of P.buildings)B.building(b);for(const b of P.blocks)if(b.site)B.site(b);B.surroundings()}B.flush();B.flushSigns();
+const sk=new T.Mesh(new T.SphereGeometry(10,32,24),M.sky);sk.frustumCulled=false;sk.renderOrder=-1;s.add(sk);
+if(stage===2){const g=new T.MeshStandardMaterial({color:'#b9b6b0',roughness:1});B.world.traverse(m=>{if(m.isMesh&&m.material===M.facade)m.material=g})}
+const c=new T.PerspectiveCamera(60,innerWidth/innerHeight,.3,7000);
+window.shot=(p,l,t=0,fov=60)=>{r.toneMappingExposure=M.applyPreset(t,t,0,{sun,hemi});c.fov=fov;c.updateProjectionMatrix();c.position.set(...p);c.lookAt(...l);const D=180;Object.assign(sun.shadow.camera,{left:-D,right:D,top:D,bottom:-D,near:1,far:1200});sun.shadow.camera.updateProjectionMatrix();sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.4;
+ const d=new T.Vector3(...l).sub(c.position).setLength(Math.min(120,c.position.distanceTo(new T.Vector3(...l))));sun.target.position.copy(c.position).add(d);sun.position.copy(sun.target.position).addScaledVector(M.U.uSun.value,600);for(const o of B.lod)o.m.visible=o.c.distanceTo(c.position)-o.r<o.d;sk.position.copy(c.position);r.render(s,c);return r.info.render.calls+' '+r.info.render.triangles};window.P=P;window.ready=1;
+</script>
