@@ -26,6 +26,9 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/people.js`: civilians
 - `site/js/water.js`: waves, ripples, splashes
 - `site/js/fx.js`: dust, sparks, smoke, beams
+- `site/js/missions.js`: one mission per hero, enemies, health
+- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon and back
+- `site/js/moon.js`: the Moon's craters, ground, boulders and footprints
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
 - `production-pictures`: numbered pictures of each stage
@@ -43,3 +46,5 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 - `node ui.mjs`: computer and phone screens
 
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
+
+Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. `node hud.mjs OUTDIR` takes pictures with the on-screen display.

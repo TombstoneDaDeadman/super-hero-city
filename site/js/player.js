@@ -7,6 +7,7 @@ import {outdoor} from './shaders.js';
 import {trains,sub,tunnel,inStation,TUBE} from './transit.js';
 import {cars} from './props.js';
 import {waterY,isLake} from './water.js';
+import * as Sp from './space.js';
 export const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:-.08,face:0,fly:false,ground:true,ride:null,up:null,indoor:0,under:false,speed:0,swim:false,skim:false,step:.5,cam:0};
 export const active=new Map(); // building id -> built ground floor
 const H=1.8,RAD=.34;
@@ -14,13 +15,13 @@ const inR=(o,x,z,m=0)=>x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m;
 const inHole=(x,z)=>holes.some(h=>x>h[0]&&x<h[2]&&z>h[1]&&z<h[3]);
 /** height of the far shores and the harbour island, or null over water */
 export function farLand(x,z){const w=Math.sin(z*.006)*60+Math.sin(z*.017)*24;if(x>960+w)return lerp(4,40,(x-960-w)/(2640-w));if(x<-1150+w)return lerp(4,70,(-1150+w-x)/(2450+w));return Math.hypot(x+420,z-1650)<80?4.2:null}
-export function terrain(x,z){if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
+export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
   if(road){let r=0;while(r<P.NR&&z>S[r+1].z)r++;let i=Math.round((x-ax(0))/P.PITCH);if(!P.aveAt(i,clamp(r,0,P.NR-1)))road=false}
   if(!road)for(let j=0;j<=P.NR;j++)if(Math.abs(z-S[j].z)<S[j].road){const c=Math.floor((x-ax(0))/P.PITCH);road=c>=0&&c<7&&P.strAt(j,c);break}
   if(!road&&z>S[11].z&&z<S[19].z&&Math.abs(P.diagDist(x,z))<P.DIAG.hw)road=true;return g+(road?0:.15)}
 export function polyPush(poly,x,z,r){let bd=-1e9,bn=null;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L,d=(x-a[0])*nx+(z-a[1])*nz;if(d>bd){bd=d;bn=[nx,nz]}}return bd<r?[bn[0]*(r-bd),bn[1]*(r-bd),bd]:null}
 const list=[];export const solidsAt=(x,z)=>solids(x,z).slice();
-function solids(x,z){list.length=0;if(pl.up){for(const c of pl.up.col)list.push(c);return list}
+function solids(x,z){list.length=0;if(Sp.S.mode)return list;if(pl.up){for(const c of pl.up.col)list.push(c);return list}
   for(const o of near(x,z)){if(o.b&&active.has(o.b.id)){continue}if(inR(o,x,z,3))list.push(o)}
   for(const a of active.values())if(x>a.b.x0-3&&x<a.b.x1+3&&z>a.b.z0-3&&z<a.b.z1+3){for(const c of a.col)if(inR(c,x,z,2))list.push(c);
     for(const w of a.shell)if(inR(w,x,z,2))list.push(w)}
@@ -59,9 +60,9 @@ export function settle(){const ok=(x,y,z)=>{const L=solids(x,z);if(!clear(x,y,z,
   let y=terrain(pl.x,pl.z);for(const o of solids(pl.x,pl.z))if(inR(o,pl.x,pl.z)&&o.y1>y)y=o.y1;pl.y=y;return true}
 export const inland=(x,z)=>z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
 /** true over open water */
-export const wet=(x,z)=>!P.onLand(x,z)&&farLand(x,z)===null;
+export const wet=(x,z)=>!Sp.S.mode&&!P.onLand(x,z)&&farLand(x,z)===null;
 export function move(dt,wish,jump,down){
-  if(pl.ride)return rideMove(dt,wish);
+  if(pl.ride)return rideMove(dt,wish);if(Sp.move(dt,down))return;
   if(!clear(pl.x,pl.y,pl.z,solids(pl.x,pl.z),.12)){settle();pl.vx*=.3;pl.vz*=.3}
   const sx=pl.x,sz=pl.z,n=clamp(Math.ceil(Math.hypot(pl.vx,pl.vy,pl.vz)*dt/.2),1,48),h=dt/n;
   for(let s=0;s<n;s++){const ox=pl.x,oy=pl.y,oz=pl.z;let x=ox+pl.vx*h,z=oz+pl.vz*h;const L=solids(x,z);
@@ -82,9 +83,9 @@ export function move(dt,wish,jump,down){
     if(g>oy+.02&&!clear(x,g,z,L)){x=ox;z=oz;g=groundAt(x,z,oy,L)}
     if(pl.vy>0)for(const o of L)if(o.y0>=oy+H-.12&&o.y0<y+H&&(o.poly?polyPush(o.poly,x,z,.1):inR(o,x,z,RAD*.7))){y=Math.max(oy,Math.min(y,o.y0-H-.01));pl.vy=0}
     if(low&&!inStation(x,z)&&tube(x,z,oy,.1)&&y>tn.y+TUBE.roof-H-.05){y=Math.max(oy>tn.y+TUBE.roof-H-.05?tn.y+TUBE.roof-H-.05:oy,tn.y+TUBE.roof-H-.05);pl.vy=Math.min(0,pl.vy)}
-    if(!pl.up&&!pl.skim&&g<-20&&wet(x,z)){const wy=waterY(x,z);if(pl.fly){if(y<wy+.35){y=wy+.35;pl.vy=Math.max(0,pl.vy)}pl.swim=false}else if(y<wy-.5)pl.swim=true;pl.ground=false;pl.x=x;pl.y=Math.min(y,900);pl.z=z;continue}pl.swim=false;
+    if(!pl.up&&!pl.skim&&g<-20&&wet(x,z)){const wy=waterY(x,z);if(pl.fly){if(y<wy+.35){y=wy+.35;pl.vy=Math.max(0,pl.vy)}pl.swim=false}else if(y<wy-.5)pl.swim=true;pl.ground=false;pl.x=x;pl.y=y;pl.z=z;continue}pl.swim=false;
     if(y<=g+(pl.ground&&!pl.fly&&pl.vy<=0?.42:0)&&pl.vy<=.01){y=g;pl.vy=0;pl.ground=true;if(pl.fly&&down)pl.fly=false}else pl.ground=false;if(y<g)y=g;
-    pl.x=x;pl.y=Math.min(y,900);pl.z=z}
+    pl.x=x;pl.y=y;pl.z=z}
 
   // running into something takes the speed out of you
   const ax=(pl.x-sx)/dt,az=(pl.z-sz)/dt;if(Math.abs(ax)<Math.abs(pl.vx)-.01)pl.vx=ax*pl.vx>0?ax:0;if(Math.abs(az)<Math.abs(pl.vz)-.01)pl.vz=az*pl.vz>0?az:0;
@@ -95,11 +96,11 @@ function rideMove(dt,w){const r=pl.ride,c=r.c,t=r.t;const cs=Math.cos(c.yaw),sn=
   // seats
   pl.x=c.pos[0]+r.x*cs+r.z*sn;pl.z=c.pos[2]-r.x*sn+r.z*cs;pl.y=c.pos[1]-Math.sin(c.pitch)*r.z;pl.ground=true;pl.vx=pl.vz=lx*0;pl.speed=Math.hypot(lx,lz)*3;pl.under=t.line==='sub'}
 // ---- camera ----
-function inTrain(x,y,z){for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>90||y<c.pos[1]-1||y>c.pos[1]+3.1)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);if(Math.abs(ex*cs-ez*sn)<t.g.w+.2&&Math.abs(ex*sn+ez*cs)<t.g.L/2+.2)return true}return false}
+function inTrain(x,y,z){if(Sp.S.mode)return false;for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>90||y<c.pos[1]-1||y>c.pos[1]+3.1)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);if(Math.abs(ex*cs-ez*sn)<t.g.w+.2&&Math.abs(ex*sn+ez*cs)<t.g.L/2+.2)return true}return false}
 function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<P.G(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
 export const fig=new T.Group();
 let camD=5;const buf=[];
-export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?6.5+Math.min(4,pl.speed*.03):4.6;
+export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;
   const sh=first||pl.ride?0:.42,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
   if(pl.ride){let D=want;const c=pl.ride.c,t=pl.ride.t,cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);for(let q=want;q>0;q-=.1){const x=ox-d[0]*q-c.pos[0],z=oz-d[2]*q-c.pos[2],y=oy-d[1]*q-c.pos[1];D=q;if(Math.abs(x*cs-z*sn)<t.g.w-.16&&Math.abs(x*sn+z*cs)<t.g.L/2-.2&&y<t.g.h-.25&&y>.25)break}camD=D;cam.position.set(ox-d[0]*D,oy-d[1]*D,oz-d[2]*D)}
   else{buf.length=0;buf.push(...solids(pl.x,pl.z));if(want>3.5||pl.fly)for(const o of near(pl.x-d[0]*want,pl.z-d[2]*want))if(!(o.b&&active.has(o.b.id))&&!buf.includes(o))buf.push(o);

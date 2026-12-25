@@ -2,21 +2,22 @@
 import * as T from 'three';
 import {STY} from './plan.js';
 const c3=h=>new T.Color(h),d3=(az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
-export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)}};
+export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()}};
 export const PRESETS=[
  {name:'Midday',zen:'#2a5c9f',mid:'#6d9cc9',hor:'#bccfdc',glow:'#ffeccb',cloud:'#ffffff',sun:d3(215,44),si:7.6,sc:'#ffecd2',hemi:2.3,hs:'#b4c6de',hg:'#857b6e',night:0,lit:.10,exp:1.12,fog:.00024},
  {name:'Violet dusk',zen:'#33559c',mid:'#8184bd',hor:'#d6a8ac',glow:'#ffab7c',cloud:'#f0b0bd',sun:d3(243,11),si:3.8,sc:'#ffa878',hemi:1.6,hs:'#9ba4d6',hg:'#8c7168',night:.62,lit:.42,exp:1.5,fog:.00036},
  {name:'Red sunset',zen:'#232c50',mid:'#58466a',hor:'#b0604e',glow:'#ff6a30',cloud:'#6b4a5c',sun:d3(236,2.5),si:1.1,sc:'#ff7a48',hemi:1.35,hs:'#7c78aa',hg:'#5a4044',night:.9,lit:.5,exp:1.75,fog:.00036},
- {name:'Night',zen:'#050a18',mid:'#0d172e',hor:'#2a2f49',glow:'#33304a',cloud:'#1a2036',sun:d3(150,42),si:.4,sc:'#9db6ff',hemi:.9,hs:'#5a6ca4',hg:'#3a3238',night:1,lit:.44,exp:1.7,fog:.00038}];
-const COMMON=/*glsl*/`
-uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uDay;
+ {name:'Night',zen:'#050a18',mid:'#0d172e',hor:'#2a2f49',glow:'#33304a',cloud:'#1a2036',sun:d3(45,40),si:.4,sc:'#9db6ff',hemi:.9,hs:'#5a6ca4',hg:'#3a3238',night:1,lit:.44,exp:1.7,fog:.00038}];
+export const moonU={};
+export const COMMON=/*glsl*/`
+uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uDay,uVeil,uCut,uHigh;uniform vec4 uPk;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
 vec3 skyCol(vec3 d){float h=clamp(d.y,0.,1.);vec3 c=mix(uHor,uMid,smoothstep(0.,.24,h));c=mix(c,uZen,smoothstep(.14,.8,h));
  float az=max(dot(normalize(d.xz+1e-5),normalize(uSun.xz)),0.);c=mix(c,uGlow,pow(az,3.)*exp(-h*6.5)*.85*(1.-.8*uDay));c+=uGlow*pow(max(dot(d,uSun),0.),48.)*.35;return c;}
-vec3 haze(vec3 c,vec3 p){vec3 d=p-cameraPosition;float L=length(d);float hc=clamp((cameraPosition.y-60.)/420.,0.,1.);float f=1.-exp(-pow(L*uFog*mix(1.,.5,hc),1.35)*exp(-max(p.y-30.,0.)*.0028));vec3 dn=d/max(L,.001);dn.y=max(dn.y*.5,.015);return mix(c,skyCol(normalize(dn)),clamp(f,0.,1.));}
+vec3 haze(vec3 c,vec3 p){if(uHigh>0.&&uNight>0.&&p.y<30.){/* street light seen from above */float pk=step(uPk.x,p.x)*step(p.x,uPk.z)*step(uPk.y,p.z)*step(p.z,uPk.w);c+=vec3(1.,.52,.18)*uHigh*uNight*uNight*(1.-smoothstep(7.,24.,p.y))*(abs(p.x)<560.&&abs(p.z)<1010.?1.-.93*pk:.07)*(.10+.75*pow(vn(p.xz*.045),2.)+.35*step(.93,h21(floor(p.xz*.16))));}if(uCut>0.&&p.y<420.){/* from high up the far shores dissolve into the drawn Earth */float e=max(abs(p.x)-1250.,abs(p.z)-1250.)/650.+(vn(p.xz*.006)-.5)*.6;if(e>h21(gl_FragCoord.xy))discard;}vec3 d=p-cameraPosition;float L=length(d);float hc=clamp((cameraPosition.y-60.)/420.,0.,1.);float f=1.-exp(-pow(L*uFog*mix(1.,.5,hc),1.35)*exp(-max(p.y-30.,0.)*.0028));vec3 dn=d/max(L,.001);dn.y=max(dn.y*.5,.015);c=mix(c,skyCol(normalize(dn)),clamp(f,0.,1.));return uVeil>0.?mix(c,uCloud*(.35+.65*uDay)+uMid*.2,1.-exp(-L*uVeil*uVeil*.09)):c;}
 vec3 envCol(vec3 R,float sd){vec3 c=skyCol(vec3(R.x,abs(R.y)+.02,R.z));float a=atan(R.z,R.x)*8.+sd*40.;float k=floor(a),y=R.y/max(length(R.xz),.2),h=.1+.75*h11(k)*h11(k*3.1+sd*9.);
  if(y<h){vec2 g=vec2(fract(a)*5.,y*15.);float aw=1.-smoothstep(.15,.6,max(fwidth(R.x)+fwidth(R.z),fwidth(y))*15.);float w=mix(.45,step(.3,fract(g.x))*step(.35,fract(g.y)),aw),on=mix(.3,1.,aw)*step(1.-uLit*.8,h21(floor(g)+k));vec3 b=mix(uMid,uHor,.6)*(.14+.2*h11(k*7.))*(.55+.45*uDay);b=mix(b,b*.72,w)+w*on*vec3(1.,.72,.45)*.3*uNight;c=mix(c,b,smoothstep(h,h-.03,y)*.92);}
  return R.y<0.?c*mix(1.,.4,smoothstep(0.,-.2,R.y)):c;}
@@ -225,15 +226,18 @@ export const steam=new T.ShaderMaterial({uniforms:{...U},transparent:true,depthW
  }`});
 export const ledMat=map=>patch(new T.MeshStandardMaterial({map}),'led',{fc:`vec3 c=diffuseColor.rgb;float D=distance(cameraPosition,vWP);float k=1.-smoothstep(14.,40.,D);vec2 g=vMapUv*vec2(1024.,1024.)*.5;c*=mix(1.,.55+.75*step(.25,fract(g.x))*step(.25,fract(g.y)),k);gE+=c*(.45+1.5*uNight)*(.97+.03*sin(uTime*9.));diffuseColor.rgb=vec3(.01);gR=.4;`});
 export const signMat=map=>patch(new T.MeshStandardMaterial({map}),'sign',{fc:'gE+=diffuseColor.rgb*(.12+1.25*uNight);gR=.6;'});
-export const sky=new T.ShaderMaterial({uniforms:{...U},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
- fragmentShader:/*glsl*/`varying vec3 vD;${COMMON}void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);if(d.y>0.){vec2 p=d.xz/(d.y+.16);
-  float s=fbm(vec2(p.x*.55+p.y*.35,p.y*2.1-p.x*.6)*1.5+vec2(uTime*.004,2.))+.35*fbm(p*3.5+5.)-.17;float cl=smoothstep(.47,.86,s)*smoothstep(.01,.16,d.y);
+/** the Moon's face: N its own axes, S the sun, M the baked picture */
+export const MOON=/*glsl*/`vec3 moonLit(vec3 N,vec3 S,sampler2D M,float fw){vec2 uv=vec2(atan(N.z,N.x)/6.2831853+.5,1.-acos(clamp(N.y,-1.,1.))/3.1415927);vec4 t=textureGrad(M,uv,vec2(fw*.16,0.),vec2(0.,fw*.32));vec3 n=normalize(t.xyz*2.-1.);float l=max(dot(n,S),0.)*smoothstep(-.02,.06,dot(N,S));return vec3(1.,.975,.94)*(t.a*.4*(l*1.72+.006));}`;
+export const sky=new T.ShaderMaterial({uniforms:moonU,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
+ fragmentShader:/*glsl*/`varying vec3 vD;uniform float uDeck;uniform vec3 uMD,uSS;uniform sampler2D uMT;${COMMON}${MOON}void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);if(d.y>0.){vec2 p=d.xz/(d.y+.16);
+  float s=fbm(vec2(p.x*.55+p.y*.35,p.y*2.1-p.x*.6)*1.5+vec2(uTime*.004,2.))+.35*fbm(p*3.5+5.)-.17;float cl=smoothstep(.47,.86,s)*smoothstep(.01,.16,d.y)*(1.-uDeck);
   vec2 ls=normalize(uSun.xz+1e-4)*.16;float s2=fbm(vec2((p.x+ls.x)*.55+(p.y+ls.y)*.35,(p.y+ls.y)*2.1-(p.x+ls.x)*.6)*1.5+vec2(uTime*.004,2.))+.35*fbm((p+ls)*3.5+5.)-.17;float lt=clamp(.62+(s-s2)*2.6-cl*.18,0.25,1.25);vec3 cc=mix(uCloud*mix(.55,1.,lt)+uMid*.12*(1.-lt),uGlow*1.25,pow(max(dot(d,uSun),0.),4.)*.65*lt);c=mix(c,cc,cl*.72);
   vec2 sc=vec2(atan(d.z,d.x)*150.,d.y*190.),si=floor(sc);float sr=h21(si);float st=step(.994,sr)*(1.-smoothstep(.02,.16,length(fract(sc)-.5)));c+=st*smoothstep(.92,1.,uNight)*(1.-cl)*(.15+.5*h21(si+3.));
-  float sd=dot(d,uSun);c+=mix(uGlow,vec3(1.),.6)*smoothstep(.99962,.99985,sd)*mix(1.2,9.,uDay)*(1.-cl*.7);}
-  gl_FragColor=vec4(c,1.);
+  {float b=dot(d,uMD)*300.,q=b*b-(90000.-36.);if(q>0.&&b>0.){vec3 N=normalize(d*(b-sqrt(q))-uMD*300.);c+=moonLit(N,uSS,uMT,fwidth(N.x)+fwidth(N.y))*mix(.5,2.2,uNight)*(1.-cl*.75);}}
+  float sd=dot(d,uSun);c+=(1.-step(.99,uNight))*mix(uGlow,vec3(1.),.6)*smoothstep(.99962,.99985,sd)*mix(1.2,9.,uDay)*(1.-cl*.7);}
+  gl_FragColor=vec4(mix(c,uCloud*(.35+.65*uDay)+uMid*.2,uVeil),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
- }`});
+ }`});Object.assign(moonU,U);
 export function applyPreset(a,b,t,L){const A=PRESETS[a],B=PRESETS[b],m=(k)=>c3(A[k]).lerp(c3(B[k]),t),n=k=>A[k]+(B[k]-A[k])*t;U.uZen.value=m('zen');U.uMid.value=m('mid');U.uHor.value=m('hor');U.uGlow.value=m('glow');U.uCloud.value=m('cloud');
  U.uSun.value.copy(A.sun).lerp(B.sun,t).normalize();U.uNight.value=n('night');U.uLit.value=n('lit');U.uFog.value=n('fog');U.uDay.value=1-n('night');L.sun.intensity=n('si');L.sun.color=m('sc');L.hemi.intensity=n('hemi');L.hemi.color=m('hs');L.hemi.groundColor=m('hg');return n('exp')}

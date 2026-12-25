@@ -7,6 +7,7 @@ import * as K from './player.js';
 import * as F from './fx.js';
 import * as B from './bodies.js';
 import * as W from './water.js';
+import * as Sp from './space.js';
 import {scare} from './people.js';
 import {pose,wear,act as arms,hand} from './figure.js';
 const {pl}=K;
@@ -70,7 +71,7 @@ export function jump(){const h=cur();if(pl.ride||st.hoist)return true;if(st.zip)
   if(pl.swim){pl.vy=hero==='vigil'?11:8.5;pl.swim=false;pl.y+=.75;F.spray(pl.x,W.waterY(pl.x,pl.z),pl.z,.9);W.disturb(pl.x,pl.z,1,.3);return true}
   if(pl.ground){const big=!(pl.up||pl.indoor);pl.vy=!big?4.4:pl.under?7.6:h.jump;pl.ground=false;if(big&&!pl.under){if(hero==='vigil'){const s=Math.hypot(pl.vx,pl.vz);if(s>5){leap=s>9?22:13;pl.vx*=leap/s;pl.vz*=leap/s}F.dust(pl.x,pl.y,pl.z,.35)}else if(hero==='speed'&&pl.speed>30)leap=pl.speed}return true}
   if(!pl.up&&!pl.indoor){if(h.fly){fly();return true}if(hero==='vigil'&&!pl.under){st.glide=true;return true}}return true}
-export function fly(){const h=cur();if(pl.up||pl.ride||pl.indoor)return;if(!h.fly){hooks.toast(hero==='vigil'?'The vigilante glides instead: jump off something high and hold X or Space.':'The speedster stays on the ground, but can run up walls and across water.');return}pl.fly=!pl.fly;if(pl.fly){if(pl.swim){pl.swim=false;pl.y=W.waterY(pl.x,pl.z)+.5;F.spray(pl.x,pl.y,pl.z,1.2);W.disturb(pl.x,pl.z,1.2,.4)}pl.vy=pl.under?2.5:8;pl.ground=false}}
+export function fly(){const h=cur();if(pl.up||pl.ride||pl.indoor||Sp.S.mode===2)return;if(!h.fly){hooks.toast(hero==='vigil'?'The vigilante glides instead: jump off something high and hold X or Space.':'The speedster stays on the ground, but can run up walls and across water.');return}pl.fly=!pl.fly;if(pl.fly){if(pl.swim){pl.swim=false;pl.y=W.waterY(pl.x,pl.z)+.5;F.spray(pl.x,pl.y,pl.z,1.2);W.disturb(pl.x,pl.z,1.2,.4)}pl.vy=pl.under?2.5:8;pl.ground=false}}
 // ---- climbing ----
 function climbStart(w,v0=0){st.climb={nx:w.nx,nz:w.nz,v:v0,t:0};st.glide=false;leap=0;pl.fly=false;pl.vx=pl.vy=pl.vz=0;pl.ground=false;pl.face=Math.atan2(-w.nx,w.nz)}
 const canBe=(x,y,z)=>K.clear(x,y,z,K.solidsAt(x,z),.02)&&!(K.wet(x,z)&&y<.2);
@@ -109,7 +110,7 @@ export function drive(dt,I,ctx){clock+=dt;idleT+=dt;cool=Math.max(0,cool-dt);rec
     if(pl.speed>.6&&Math.random()<dt*9){W.disturb(pl.x,pl.z,.45,.035+.01*pl.speed);if(run)F.spray(pl.x-Math.sin(pl.face)*.9,wy+.05,pl.z+Math.cos(pl.face)*.9,.16)}else if(Math.random()<dt*2)W.disturb(pl.x,pl.z,.5,.02);
     /* fast enough to get back up on the surface */if(hero==='speed'&&run&&pl.speed>7.5){rush+=dt;if(rush>.5){rush=0;pl.swim=false;pl.y=wy+.1;pl.vy=0;pl.vx=wx/(m||1)*30;pl.vz=wz/(m||1)*30;F.spray(pl.x,wy,pl.z,1.3)}}else rush=0;
     if(m>.3&&pl.speed<v*.6){push+=dt;if(push>.18)shore(wx/m,wz/m)}else push=0}
-  else if(pl.fly){const [a,b]=h.fly||[20,60],v=pl.under?(run?46:15):run?b:a,cp=Math.cos(pl.pitch),up=(I.up?1:0)-(I.dn?1:0),tx=(sy*cp*f+cy*s)*v,tz=(-cy*cp*f+sy*s)*v,ty=(Math.sin(pl.pitch)*f+up*.7)*v,k=1-Math.exp(-dt*(m||up?2.6:3.4));pl.vx+=(tx-pl.vx)*k;pl.vy+=(ty-pl.vy)*k;pl.vz+=(tz-pl.vz)*k;pl.speed=Math.hypot(pl.vx,pl.vy,pl.vz);K.move(dt,[wx,wz],0,ty<0);if(pl.speed>2)pl.face=m>.1?Math.atan2(pl.vx,-pl.vz):pl.yaw;st.name=hero==='magic'?'hover':'fly';st.fov=clamp((pl.speed-30)/90,0,1)*13;
+  else if(pl.fly){const [a,b]=h.fly||[20,60],v=pl.under?(run?46:15):Sp.top(run?b:a,run),cp=Math.cos(pl.pitch),up=(I.up?1:0)-(I.dn?1:0),tx=(sy*cp*f+cy*s)*v,tz=(-cy*cp*f+sy*s)*v,ty=(Math.sin(pl.pitch)*f+up*.7)*v,k=1-Math.exp(-dt*(m||up?2.6:3.4));pl.vx+=(tx-pl.vx)*k;pl.vy+=(ty-pl.vy)*k;pl.vz+=(tz-pl.vz)*k;pl.speed=Math.hypot(pl.vx,pl.vy,pl.vz);K.move(dt,[wx,wz],0,ty<0);if(pl.speed>2)pl.face=m>.1?Math.atan2(pl.vx,-pl.vz):pl.yaw;st.name=hero==='magic'?'hover':'fly';st.fov=clamp((pl.speed-30)/90,0,1)*13;
     if(K.wet(pl.x,pl.z)&&pl.y<W.waterY(pl.x,pl.z)+3.2&&pl.speed>18){W.disturb(pl.x,pl.z,.8,.13);if(Math.random()<dt*45)F.spray(pl.x-pl.vx*.03,W.waterY(pl.x,pl.z)+.1,pl.z-pl.vz*.03,.75)}
     if(hero==='magic'&&Math.random()<dt*24)F.puff(pl.x,pl.y+.1,pl.z,{n:1,v:.7,r:.3,life:.8,size:.13,c:[1.5,.8,3],a:.8,add:1})}
   else{const top=hero==='speed'&&I.fire&&!ind,v=ind?(run||top?5:3.1):top?(pl.under?46:h.top):run?(pl.under?Math.min(h.run,30):h.run):h.walk;let lim=v;const fast=hero==='speed'&&sp0>16;
@@ -119,7 +120,7 @@ export function drive(dt,I,ctx){clock+=dt;idleT+=dt;cool=Math.max(0,cool-dt);rec
     let wade=0;if(W.isLake(pl.x,pl.z)&&pl.ground){wade=clamp(P.LAKE.y-.35-pl.y,0,1.4);if(hero==='speed'&&sp0>16)wade=0;lim*=1-wade*.42}
     const gl=hero==='vigil'&&!pl.ground&&!ind&&!pl.under&&I.up&&(st.glide||pl.vy<1);
     if(gl){st.glide=true;const dive=Math.max(0,-Math.sin(pl.pitch)),fwd=19+dive*24,want=-2.7-dive*24,e=1-Math.exp(-dt*2.2);pl.vx+=(sy*fwd+cy*s*7-pl.vx)*e;pl.vz+=(-cy*fwd+sy*s*7-pl.vz)*e;const lift=pl.pitch>.05?Math.max(0,Math.hypot(pl.vx,pl.vz)-20)*.55:0;pl.vy+=(want+lift-pl.vy)*(1-Math.exp(-dt*3.4));leap=20;pl.face=pl.yaw;st.name='glide';pl.cam=6.4;st.fov=clamp((sp0-18)/24,0,1)*8;if(Math.random()<dt*10)F.streak([pl.x+cy*1.2,pl.y+1.2,pl.z+sy*1.2],[pl.x+cy*1.2-pl.vx*.1,pl.y+1.2-pl.vy*.1,pl.z+sy*1.2-pl.vz*.1],{w:.02,c:[.8,.8,.85],a:.3,life:.2})}
-    else{st.glide=false;pl.vx+=(wx*lim-pl.vx)*k0(k,dt);pl.vz+=(wz*lim-pl.vz)*k0(k,dt);pl.vy=Math.max(pl.vy-22*dt,-60)}
+    else{st.glide=false;pl.vx+=(wx*lim-pl.vx)*k0(k,dt);pl.vz+=(wz*lim-pl.vz)*k0(k,dt);pl.vy=Math.max(pl.vy-22*Sp.gravity()*dt,-60)}
     if(hero==='speed'&&sp0>22&&!ind){pl.skim=!pl.under;pl.step=pl.under?.5:clamp(sp0*.05,1.6,2.95)}
     const ox=pl.x,oy=pl.y,oz=pl.z,air=!pl.ground,fall=-pl.vy;K.move(dt,[wx,wz]);const got=Math.hypot(pl.x-ox,pl.z-oz)/Math.max(dt,.001);pl.speed=lerp(pl.speed,Math.min(hero==='speed'?210:gl?60:25,got),hero==='speed'?.6:.3);if(m>.1&&!gl&&!(hero==='vigil'&&(aimT>0||I.aim)))pl.face=Math.atan2(wx,-wz);if(!pl.ground&&!gl)st.name='air';
     if(pl.ground){leap=0;if(air){ctx.thud(fall);if(fall>13&&!ind){land=fall>24?.5:.2;F.dust(pl.x,pl.y,pl.z,clamp(fall/22,.5,2.2));if(hero==='power'&&fall>38&&!pl.under){F.ring(pl.x,pl.y+.1,pl.z,8,{c:[1.5,1.3,1]});F.chips(pl.x,pl.y+.2,pl.z,2,[.22,.21,.2],pl.y);blast(pl.x,pl.y+.5,pl.z,7,11,{up:.9});scare(pl.x,pl.z,28,5,pl.y);st.shake=.7;hooks.rumble(1,1,380)}}}if(land>0&&m<.4&&pl.speed<6)st.name='land'}
