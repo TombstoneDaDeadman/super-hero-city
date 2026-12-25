@@ -26,7 +26,8 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/people.js`: civilians
 - `site/js/water.js`: waves, ripples, splashes
 - `site/js/fx.js`: dust, sparks, smoke, beams
-- `site/js/missions.js`: one mission per hero, enemies, health
+- `site/js/melee.js`: four-hit combos per hero, charged fists
+- `site/js/missions.js`: one mission per hero, the street fight, enemies, health
 - `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon and back
 - `site/js/moon.js`: the Moon's craters, ground, boulders and footprints
 - `site/js/pad.js`: PlayStation 4 controller
@@ -47,4 +48,4 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
 
-Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. `node hud.mjs OUTDIR` takes pictures with the on-screen display.
+Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `node hud.mjs OUTDIR` takes pictures with the on-screen display.

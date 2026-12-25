@@ -10,6 +10,7 @@ import * as B from './bodies.js';
 import * as W from './water.js';
 import {scare} from './people.js';
 import {outdoor} from './shaders.js';
+import {body} from './figure.js';
 const {pl}=K,{foes}=H,V=T.Vector3,v1=new V(),v2=new V();
 export const group=new T.Group();
 export const M={on:null,title:'',goal:'',left:null,hp:100,hurt:0,mark:null,pips:null,boss:null,slow:1,big:null};
@@ -18,10 +19,11 @@ const R=(a,b)=>a+Math.random()*(b-a),ground=(x,z)=>K.terrain(x,z);
 const glow=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)});
 const RED=glow(9,.9,.5),VIO=glow(3.4,1.3,8),AMB=glow(8,3.6,.6);
 export const LIST={
- power:{title:'Iron Tide',brief:'War machines are coming up Beacon Avenue. Their armour shrugs off fists and fire. A flying car is another matter.',tip:'Pick up anything heavy, look at a machine and throw. Fly to dodge.'},
+ power:{title:'Iron Tide',brief:'War machines are coming up Beacon Avenue. Troopers come first. Behind them walks something that only a flying car will stop.',tip:'Fists for the troopers, eye beams for the flying drones. For the big one, pick up a car, look at it and throw.'},
  speed:{title:'Twelve to Midnight',brief:'Bombs are ticking all over the island, one far from the next. Nobody else alive can reach them in time.',tip:'Run straight through each light to shut the bomb down. Hold top speed on the long avenues.'},
- vigil:{title:'Rooftop War',brief:'Gun drones hold four rooftops and guard a jammer that has the whole district cut off.',tip:'Climb, shoot, leap to the next roof. Put an explosive charge on the jammer, then jump and glide.'},
- magic:{title:'The Rift',brief:'Something is tearing holes in the air over Midtown, and things are coming through.',tip:'Bolts burst the wisps. The rifts choke on heavy things, so feed them cars. Your shield sends shots back.'}};
+ vigil:{title:'Rooftop War',brief:'Troopers and gun drones hold four rooftops and guard a jammer that has the whole district cut off.',tip:'Climb, fight, shoot, leap to the next roof. For the jammer, hold aim and throw the explosive charge, then jump and glide.'},
+ magic:{title:'The Rift',brief:'Something is tearing holes in the air over Midtown, and things are coming through.',tip:'Bolts burst the wisps. The rifts choke on heavy things, so feed them cars. Your shield sends shots back.'},
+ fight:{title:'Street Fight',brief:'Three waves of troopers on Beacon Avenue. No tricks, only fists. Any hero can play.',tip:'Four presses make a combo, and the fourth hit sends them flying. When an eye flares, a punch is coming: move or hit first.'}};
 // ---- light pillars and foes ----
 const pillarM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{uT:{value:0},uC:{value:new T.Color(1.6,.75,.25)}},vertexShader:'varying vec3 vO;varying vec3 vN,vP;void main(){vO=position;vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 vO,vN,vP;uniform float uT;uniform vec3 uC;void main(){float e=abs(dot(normalize(vN),normalize(vP)));float a=pow(1.-vO.y,2.)*(.25+.75*e)*(.8+.2*sin(vO.y*90.-uT*6.));gl_FragColor=vec4(uC*a*.5,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 const pillar=new T.Mesh(new T.CylinderGeometry(1,1,1,28,1,true).translate(0,.5,0),pillarM);pillar.visible=false;pillar.renderOrder=6;pillar.frustumCulled=false;group.add(pillar);
@@ -46,12 +48,13 @@ function colossus(){const g=new T.Group(),J={};const at=(f,x,y,z,p=g)=>{const q=
  for(const s of[-1,1]){const k=s<0?'l':'r';J['a'+k]=at(b=>{b.cyl(0,-3,0,0,.55,.75,16,DK,5);b.ball(0,-3,0,.75,.7,.75,ST,5,0,14,10)},s*3.2,3.9,0,J.body);J['f'+k]=at(b=>{b.box(-.75,-2.9,-.75,.75,-.3,.75,ST,5,0,'');b.box(-.85,-1.4,-.85,.85,-.7,.85,TR,5,0,'');for(let i=-1;i<2;i++)b.box(i*.5-.2,-3.9,-.6,i*.5+.2,-2.8,.1,DK,5,0,'')},0,-3,0,J['a'+k]);
   J['l'+k]=at(b=>{b.box(-.7,-3.2,-.8,.7,.2,.8,ST,5,0,'');b.box(-.8,-2.2,-1,.8,-.6,-.7,TR,5,0,'')},s*1.45,-.5,0,J.hip);J['s'+k]=at(b=>{b.ball(0,0,0,.8,.8,.85,DK,5,0,14,10);b.box(-.65,-3.1,-.65,.65,-.4,.75,ST,5,0,'');b.box(-1,-3.7,-1.7,1,-3,1.2,DK,5,0,'')},0,-3.2,0,J['l'+k])}
  g.userData.J=J;g.scale.setScalar(BIG);return g}
-const MESH={drone,wisp,rift,bomb,jammer,colossus};
+function soldier(){const {root,J}=body('bot');root.userData.J=J;return root}
+const MESH={soldier,drone,wisp,rift,bomb,jammer,colossus};
 /** add an enemy; hit(damage, kind) is called by every weapon */
 function foe(kind,x,y,z,o={}){const m=MESH[kind](o.R);const f={kind,m,p:new V(x,y,z),v:new V(),home:new V(x,y,z),R:1.2,hp:3,t:Math.random()*2,ph:Math.random()*6,yaw:0,flash:0,seen:new WeakSet(),...o};f.h={x:f.R,y:f.R*.5,z:f.R};f.max=f.hp;f.dist||=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-f.p.y,Z-f.p.z)-f.R;
- f.hit=(d,k)=>{if(f.dead)return;if(f.armour)d=f.armour(d,k);if(d<=0)return;f.hp-=d;f.flash=1;f.onhit?.(d,k);if(f.hp<=0){f.dead=true;fall(f)}};m.position.copy(f.p);group.add(m);foes.push(f);return f}
+ f.hit=(d,k,o)=>{if(f.dead)return;if(f.armour)d=f.armour(d,k);if(d<=0)return;f.hp-=d;f.flash=1;f.onhit?.(d,k,o);if(f.hp<=0){f.dead=true;fall(f,o)}};m.position.copy(f.p);group.add(m);foes.push(f);return f}
 const drop=f=>{group.remove(f.m);const i=foes.indexOf(f);if(i>=0)foes.splice(i,1)};
-function fall(f){const p=f.p;if(f.kind==='wisp'){F.puff(p.x,p.y,p.z,{n:26,v:7,life:.6,size:.4,c:[2,.9,4.6],a:.9,add:1,drag:3});drop(f)}else if(f.kind==='rift'){F.ring(p.x,p.y,p.z,f.R*5,{rx:Math.PI/2,ry:f.yaw,c:[1.6,.8,3.4],life:.8});F.puff(p.x,p.y,p.z,{n:60,v:16,life:1,size:.8,c:[2,.9,4.6],a:.9,add:1,drag:2});B.blast(p.x,p.y-f.R,p.z,f.R*2.4,12,{up:.8});H.st.shake=.9;hooks.rumble(1,1,400);drop(f)}else if(f.kind!=='colossus'){F.boom(p.x,p.y,p.z,1);F.chips(p.x,p.y,p.z,2,[.18,.19,.21],p.y-8);H.st.shake=Math.max(H.st.shake,.3);hooks.rumble(.5,.4,200);drop(f)}}
+function fall(f){const p=f.p;if(f.kind==='soldier'){f.down=0;f.quiet=true;f.dist=()=>99;H.st.shake=Math.max(H.st.shake,.2);return}if(f.kind==='wisp'){F.puff(p.x,p.y,p.z,{n:26,v:7,life:.6,size:.4,c:[2,.9,4.6],a:.9,add:1,drag:3});drop(f)}else if(f.kind==='rift'){F.ring(p.x,p.y,p.z,f.R*5,{rx:Math.PI/2,ry:f.yaw,c:[1.6,.8,3.4],life:.8});F.puff(p.x,p.y,p.z,{n:60,v:16,life:1,size:.8,c:[2,.9,4.6],a:.9,add:1,drag:2});B.blast(p.x,p.y-f.R,p.z,f.R*2.4,12,{up:.8});H.st.shake=.9;hooks.rumble(1,1,400);drop(f)}else if(f.kind!=='colossus'){F.boom(p.x,p.y,p.z,1);F.chips(p.x,p.y,p.z,2,[.18,.19,.21],p.y-8);H.st.shake=Math.max(H.st.shake,.3);hooks.rumble(.5,.4,200);drop(f)}}
 /** hurt the hero */
 function hurt(n,x,z){if(M.hurt>.0&&n<20)n*=.5;M.hp-=n;M.hurt=.5;calm=3;H.st.shake=Math.max(H.st.shake,.3);hooks.rumble(.8,.5,180);if(x!=null&&!pl.up){const d=Math.hypot(pl.x-x,pl.z-z)||1;pl.vx+=(pl.x-x)/d*n*.35;pl.vz+=(pl.z-z)/d*n*.35}}
 function shootAt(f,o={}){const s=o.speed??34,m=v1.set(f.p.x,f.p.y-.1,f.p.z);const d=v2.set(pl.x-m.x,pl.y+1-m.y,pl.z-m.z),D=d.length();d.x+=pl.vx*D/s*.55;d.y+=(pl.vy||0)*D/s*.3*(pl.fly?1:0);d.z+=pl.vz*D/s*.55;d.normalize();const b=new T.Mesh(boltG,RED);b.position.copy(m).addScaledVector(d,1.3);group.add(b);bolts.push({m:b,v:d.clone().multiplyScalar(s),t:0,dmg:o.dmg??9,mine:false});F.puff(b.position.x,b.position.y,b.position.z,{n:4,v:.6,life:.1,size:.6,c:[7,1,.5],a:1,add:1})}
@@ -61,8 +64,33 @@ function stepBolts(dt){for(let i=bolts.length-1;i>=0;i--){const b=bolts[i],p=b.m
    else if(b.mine){const f=foes.find(f=>f.dist(p.x,p.y,p.z)<.8);if(f){f.hit(3,'bolt');end=true}}
    if(h&&!end){F.sparks(h.x,h.y,h.z,.4,[h.nx*3,2,h.nz*3]);end=true}else F.streak(o,[p.x,p.y,p.z],{w:.09,c:b.mine?[1.6,.8,3.6]:[5,.7,.4],life:.1});
    if(end){group.remove(b.m);bolts.splice(i,1)}}}
+// ---- troopers: they walk up to you and swing ----
+let far=0;function trooper(x,z,o={}){const f=foe('soldier',x,o.y??ground(x,z),z,{hp:5,R:.45,rate:3.4,dmg:6,speed:R(4.6,5.8),...o});f.eye=1.15;f.wind=0;f.stag=0;f.rest=R(.3,1.4);f.ph=R(0,6);f.t=R(2,5);f.dist=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-clamp(Y,f.p.y+.3,f.p.y+1.75),Z-f.p.z)-.42;f.h={x:.45,y:.95,z:.45};
+ f.onhit=(d,k,h)=>{f.wind=0;f.rest=Math.max(f.rest,.45);f.stag=k==='beam'?.25:.42;f.side=-(f.side||1);if(h?.dir){const s=h.f*(h.fin||f.hp<=0?.85:.34);f.v.x=h.dir[0]*s;f.v.z=h.dir[2]*s;f.v.y=h.fin||f.hp<=0?3.5+h.f*.22:h.up>1?5.5:1.2;if(h.fin||h.up>1)f.air=true}else if(k==='blast'||k==='heavy'||k==='body'||k==='bolt'){const a=Math.atan2(f.p.x-pl.x,f.p.z-pl.z);f.v.set(Math.sin(a)*7,6,Math.cos(a)*7);f.air=true}F.sparks(f.p.x,f.p.y+1.2,f.p.z,.4)};
+ F.puff(f.p.x,f.p.y+1,f.p.z,{n:10,v:2,life:.5,size:.5,c:[3,.6,.3],a:.5,add:1});return f}
+function march(f,dt,dx,dz,D){const p=f.p,J=f.m.userData.J,d=Math.hypot(dx,dz)||1;let sp=0,mode='walk';f.stag=Math.max(0,f.stag-dt);f.rest-=dt;
+ if(f.dead){f.down+=dt;mode='down';if(f.down>1.9){F.boom(p.x,p.y+.4,p.z,.35);F.chips(p.x,p.y+.4,p.z,1.2,[.2,.21,.24],p.y);drop(f);return}}
+ else if(f.stag>0||f.air)mode='hurt';
+ else if(f.wind>0){mode='wind';f.wind-=dt;if(f.wind<=0){f.hitT=.3;f.rest=R(1.1,2.2);const q=f.dist(pl.x,pl.y+1,pl.z);if(q<1.75){if(H.st.shield&&H.hero==='magic'){f.hit(1,'shield',{dir:[-dx/d,0,-dz/d],f:12,fin:1});F.ring(pl.x,pl.y+1,pl.z,3,{c:[1.4,.7,3],life:.3})}else hurt(9,p.x,p.z)}}}
+ else{const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*8);const up=pl.y-p.y;if(d>1.75){sp=d>2.6?f.speed:2.4;if(d>60)sp=9;if(f.rest>.2&&d<4.2)sp=.9}else if(d<1.1)sp=-1.6;
+  /* no more than two swing at once */if(d<2.1&&Math.abs(up)<1.6&&f.rest<=0&&foes.filter(q=>q.wind>0).length<2)f.wind=.52;
+  /* out of reach: shoot */if((up>3.4||d>17)&&f.t<=0&&D<60){f.t=f.rate*R(.8,1.4);const r=K.ray(p.x,p.y+1.4,p.z,[dx/D,(pl.y-p.y-.4)/D,dz/D],D-1);if(!r){shootAt({p:v1.set(p.x+Math.sin(f.yaw)*.7,p.y+1.35,p.z-Math.cos(f.yaw)*.7).clone()},{speed:26,dmg:f.dmg});f.hitT=.25}}
+  if(d<1.4&&Math.abs(up)<1.5&&f.dist(pl.x,pl.y+1,pl.z)<.1){p.x-=dx/d*dt*4;p.z-=dz/d*dt*4}}
+ f.hitT=Math.max(0,(f.hitT||0)-dt);
+ // where the feet go: round cars and walls, apart from each other
+ let vx=f.v.x,vz=f.v.z;if(sp){const a=f.yaw+(f.turn||0);vx+=Math.sin(a)*sp;vz-=Math.cos(a)*sp}for(const q of foes)if(q!==f&&q.kind==='soldier'&&!q.dead){const X=p.x-q.p.x,Z=p.z-q.p.z,l=Math.hypot(X,Z);if(l<1.5&&l>.01){vx+=X/l*2.4;vz+=Z/l*2.4}}
+ const L=K.solidsAt(p.x,p.z),g0=K.groundAt(p.x,p.z,p.y+.4,L),X=p.x+vx*dt,Z=p.z+vz*dt,g=K.groundAt(X,Z,p.y+.4,L);if(K.clear(X,Math.max(p.y,g)+.06,Z,L)&&(g>-20)&&(f.air||f.y==null||g>f.y-1.2)){p.x=X;p.z=Z;if(sp)f.turn=(f.turn||0)*Math.exp(-dt*1.5)}else{if(sp)f.turn=(f.turn||0)+dt*5*(f.side||1);if(Math.abs(f.turn||0)>2.6){f.side=-(f.side||1);f.turn=0}f.v.x*=.2;f.v.z*=.2}
+ f.v.y-=20*dt;p.y+=f.v.y*dt;const gg=g>-20?g:g0;if(p.y<=gg){if(f.air&&f.v.y<-4)F.dust(p.x,gg,p.z,.6);p.y=gg;f.v.y=0;f.air=false}const fr=Math.exp(-dt*(p.y>gg+.05?.4:7));f.v.x*=fr;f.v.z*=fr;if(p.y<-3)f.hit(99,'fall');
+ // pose
+ const k=1-Math.exp(-dt*16),s=(o,a,v)=>o.rotation[a]+=(v-o.rotation[a])*k;let P=[.7,1.7,.5,1.7,0,0,0,0,0,0];/* al alf ar arf ll lls lr lrs twist lean */
+ f.ph+=dt*Math.abs(sp)*2.1;const w=Math.sin(f.ph),c=Math.cos(f.ph),a=clamp(Math.abs(sp)/5,0,1)*.8;
+ if(mode==='walk')P=[.55-w*a*.7,1.4,.55+w*a*.7,1.4,w*a,-Math.max(0,c)*a*1.4-.1,-w*a,-Math.max(0,-c)*a*1.4-.1,0,.06+a*.12];
+ if(mode==='wind')P=[1.1,1.2,-1.1,1.6,.4,-.4,-.3,-.2,-.7,-.12];if(f.hitT>0&&mode==='walk')P=[.4,1.9,1.6,.05,.7,-.7,-.5,-.1,.8,.3];
+ if(mode==='hurt')P=[-.4,.5,-.5,.6,.4,-.5,-.2,-.6,.5*(f.side||1),f.air?-.9:-.42];if(mode==='down')P=[-.3,.2,-.6,.3,.15,-.3,-.1,-.5,.2,-1.5*clamp(f.down*3.2,0,1)];
+ s(J.al,'x',P[0]);s(J.al.fore,'x',P[1]);s(J.ar,'x',P[2]);s(J.ar.fore,'x',P[3]);s(J.ll,'x',P[4]);s(J.ll.shin,'x',P[5]);s(J.lr,'x',P[6]);s(J.lr.shin,'x',P[7]);s(J.body,'y',P[8]);f.ln=(f.ln||0)+(P[9]-(f.ln||0))*k;f.m.rotation.set(-f.ln,-f.yaw,0,'YXZ');f.m.position.copy(p);if(mode==='down')f.m.position.y+=.14*clamp(f.down*3,0,1);
+ if(mode==='wind'&&Math.random()<.8)F.puff(p.x+Math.sin(f.yaw)*.14,p.y+1.75,p.z-Math.cos(f.yaw)*.14,{n:1,v:0,life:.05,size:.5,c:[8,1.4,.7],a:1,add:1});if(f.dead&&Math.random()<dt*14)F.sparks(p.x,p.y+.4,p.z,.25)}
 // ---- how foes behave ----
-function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);
+function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);if(f.kind==='soldier'){march(f,dt,dx,dz,D);if(f.dead)return}else
  if(f.kind==='drone'){const a=f.ph*.5,rr=f.orbit??5;v1.set(f.home.x+Math.cos(a)*rr,f.home.y+Math.sin(f.ph*1.3)*.8,f.home.z+Math.sin(a)*rr);if(f.hunt&&D>38){f.home.x+=dx/D*dt*7;f.home.z+=dz/D*dt*7}
    v2.copy(p);p.lerp(v1,1-Math.exp(-dt*1.6));f.v.copy(p).sub(v2).divideScalar(Math.max(dt,.001));const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*4);f.m.rotation.set(0,-f.yaw,f.v.x*.02);
    if(f.t<=0&&D<(f.range??62)){f.t=(f.rate??2.6)*R(.8,1.3);const r=K.ray(p.x,p.y,p.z,[dx/D,dy/D,dz/D],D-1);if(!r)shootAt(f,f)}}
@@ -72,7 +100,7 @@ function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p
    if(Math.random()<dt*20){const a=R(0,6.28),r=f.R*1.6;F.puff(p.x+Math.cos(a)*r*Math.cos(f.yaw),p.y+Math.sin(a)*r,p.z-Math.cos(a)*r*Math.sin(f.yaw),{n:1,v:.2,dir:[-Math.cos(a)*r*Math.cos(f.yaw),-Math.sin(a)*r,Math.cos(a)*r*Math.sin(f.yaw)],life:.8,size:.22,c:[1.6,.8,3.6],a:.8,add:1,drag:0})}}
  else if(f.kind==='bomb'||f.kind==='jammer'){f.m.userData.eye.visible=Math.sin(clock*(f.kind==='bomb'?14:7))>-.2}
  else if(f.kind==='colossus')giant(f,dt,dx,dy,dz,D);
- f.m.position.copy(p);
+ if(f.kind!=='soldier')f.m.position.copy(p);
  // anything thrown hard enough hurts
  for(const b of B.bodies){if(b.held||b.sleep||b.gone||f.seen.has(b))continue;const s=b.v.length();if(s<9||f.dist(b.p.x,b.p.y,b.p.z)>Math.max(b.h.x,b.h.y,b.h.z)*.8)continue;if(f.kind==='bomb')continue;f.seen.add(b);f.hit(clamp(b.mass/220,1.2,8),b.mass>250?'heavy':'body');F.boom(b.p.x,b.p.y,b.p.z,.9);if(f.kind==='rift'){b.gone=true}else{b.v.multiplyScalar(-.25);b.v.y+=5;if(b.kind.startsWith('car'))b.smoke=10}H.st.shake=Math.max(H.st.shake,.45);hooks.rumble(.8,.6,240)}}
 function giant(f,dt,dx,dy,dz,D){const J=f.m.userData.J,p=f.p,A=(o,x,z=0,k=8)=>{o.rotation.x=lerp(o.rotation.x,x,1-Math.exp(-dt*k));o.rotation.z=lerp(o.rotation.z,z,1-Math.exp(-dt*k))};
@@ -92,9 +120,10 @@ class Lost extends Error{}
 const lose=t=>{throw new Lost(t)};
 // ---- the missions ----
 function* power(){const x=P.ax(3),z=P.S[13].z;hooks.drop(x,z+18,null,Math.PI);yield* wait(.6);M.big='Iron Tide';
- const L=[0,1,2,3,4].map(i=>foe('drone',x+R(-7,7),ground(x,z+70)+R(9,16),z+62+i*9,{hp:3,R:1.5,rate:4.4,dmg:7,orbit:4,hunt:true}));yield* clear(L,'Throw things at the machines');
+ const T0=[0,1,2,3].map(i=>trooper(x-4.5+i*3,z+40+(i%2)*4));yield* clear(T0,'Fight the troopers hand to hand');yield* wait(.6);
+ const L=[0,1,2,3].map(i=>foe('drone',x+R(-7,7),ground(x,z+70)+R(9,16),z+62+i*9,{hp:3,R:1.5,rate:4.4,dmg:7,orbit:4,hunt:true}));yield* clear(L,'Burn the drones with your eyes, or throw things');
  M.big='Something bigger is coming';H.st.shake=1;hooks.rumble(1,1,700);yield* wait(1.6);
- const g=foe('colossus',x,0,z+300,{hp:7,R:4,dir:-1});g.p.y=ground(x,z+300);g.dist=(X,Y,Z)=>Math.hypot(X-g.p.x,Y-clamp(Y,g.p.y+2,g.p.y+14.5*BIG),Z-g.p.z)-3.6;g.eye=11*BIG;g.armour=(d,k)=>k==='heavy'?1:k==='punch'?.12:k==='body'?.3:.05;g.onhit=(d)=>{if(d>=.9){g.stag=1.4;F.boom(g.p.x,g.p.y+R(11,19),g.p.z-2.5,1.6);F.chips(g.p.x,g.p.y+10,g.p.z,3,[.2,.2,.22],g.p.y)}};
+ const g=foe('colossus',x,0,z+300,{hp:7,R:4,dir:-1});g.p.y=ground(x,z+300);g.dist=(X,Y,Z)=>Math.hypot(X-g.p.x,Y-clamp(Y,g.p.y+2,g.p.y+14.5*BIG),Z-g.p.z)-3.6;g.eye=11*BIG;g.armour=(d,k)=>k==='heavy'?1:k==='punch'?.12:k==='beam'?.07:k==='body'?.3:.05;g.onhit=(d)=>{if(d>=.9){g.stag=1.4;F.boom(g.p.x,g.p.y+R(11,19),g.p.z-2.5,1.6);F.chips(g.p.x,g.p.y+10,g.p.z,3,[.2,.2,.22],g.p.y)}};
  M.boss={f:g,name:'Colossus'};const extra=[-1,1].map(s=>foe('drone',x+s*9,g.p.y+27,z+285,{hp:3,R:1.5,rate:4,orbit:3}));for(const e of extra)e.follow=g;
  while(!g.dead){for(const e of extra)if(!e.dead)e.home.z=g.p.z-10;say('Stop the Colossus before it reaches '+P.streetName(13)+'. Throw cars',g.p);M.left=Math.max(0,(g.p.z-z)/3.4);M.leftName='reaches '+P.streetName(13)+' in';if(g.p.z<z+4)lose('The Colossus got through.');yield}
  M.left=null;M.boss=null;M.slow=.25;M.mark=null;M.goal='';for(let i=0;i<7;i++){F.boom(g.p.x+R(-4,4),g.p.y+R(4,18),g.p.z+R(-3,3),2.2);H.st.shake=1;yield* wait(i<3?.09:.22);if(i===3)M.slow=1}hooks.rumble(1,1,700);F.inferno(g.p.x,g.p.y+3,g.p.z,.7);H.explode(g.p.x,g.p.y+2,g.p.z,18,18,1.6);for(const e of extra)if(!e.dead)e.hit(99,'blast');yield* wait(2.6)}
@@ -112,7 +141,7 @@ function roofs(){const ok=b=>!b.special&&!b.poly&&b.enter&&b.tiers.length===1&&b
  for(const a of L){if(Math.abs(mid(a)[0])>300||Math.abs(mid(a)[1]-200)>420)continue;const c=[a];while(c.length<4){const l=c[c.length-1],n=L.filter(b=>!c.includes(b)&&gap(l,b)>8&&gap(l,b)<34&&b.top<l.top+4&&b.top>l.top-26).sort((p,q)=>gap(l,p)-gap(l,q))[0];if(!n)break;c.push(n)}if(c.length===4){best=c;break}}return best}
 function spots(b,n){const o=[],t=b.tiers[b.tiers.length-1];for(let k=0;k<200&&o.length<n;k++){const x=R(t.x0+2.5,t.x1-2.5),z=R(t.z0+2.5,t.z1-2.5),S=K.solidsAt(x,z),y=K.groundAt(x,z,b.top+1.5,S);if(Math.abs(y-b.top)>1.2||!K.clear(x,y+.02,z,S,.3)||o.some(q=>Math.hypot(q[0]-x,q[2]-z)<4))continue;o.push([x,y,z])}while(o.length<n)o.push([(t.x0+t.x1)/2,b.top,(t.z0+t.z1)/2]);return o}
 function* vigil(){const C4=roofs(),b0=C4[0];hooks.toDoor(b0);yield* wait(.3);M.big='Rooftop War';
- for(let i=0;i<3;i++){const b=C4[i],c=new V((b.x0+b.x1)/2,b.top+2,(b.z0+b.z1)/2),L=spots(b,3).map(q=>foe('drone',q[0],q[1]+2.4,q[2],{hp:3,R:1.1,rate:2.4,orbit:1.6,dmg:8,range:48}));while(pl.y<b.top-1.5&&alive(L)===3){say(i?'Leap to the next roof':'Climb to the roof. Walk into the wall and keep going',c);yield}yield* clear(L,'Shoot the drones down')}
+ for(let i=0;i<3;i++){const b=C4[i],c=new V((b.x0+b.x1)/2,b.top+2,(b.z0+b.z1)/2),L=spots(b,4).map((q,n)=>n<2?foe('drone',q[0],q[1]+2.4,q[2],{hp:3,R:1.1,rate:2.4,orbit:1.6,dmg:8,range:48}):trooper(q[0],q[2],{y:q[1],hp:4,rate:4.5}));while(pl.y<b.top-1.5&&alive(L)===4){say(i?'Leap to the next roof':'Climb to the roof. Walk into the wall and keep going',c);yield}yield* clear(L,'Clear the roof')}
  const b=C4[3],c=new V((b.x0+b.x1)/2,b.top+2,(b.z0+b.z1)/2),S=spots(b,4),j=foe('jammer',S[0][0],S[0][1],S[0][2],{hp:2,R:1.5});j.dist=(X,Y,Z)=>Math.hypot(X-j.p.x,Y-clamp(Y,j.p.y,j.p.y+5.5),Z-j.p.z)-1.3;j.armour=(d,k)=>k==='blast'?d:0;const L=S.slice(1).map(q=>foe('drone',q[0],q[1]+2.4,q[2],{hp:3,R:1.1,rate:2.1,orbit:1.8,dmg:8,range:48}));
  while(pl.y<b.top-1.5&&alive(L)===3&&!j.dead){say('Last roof. The jammer is up there',c);yield}
  while(!j.dead){say(alive(L)?'Drones first, then a charge on the jammer':'Put an explosive charge on the jammer',alive(L)?L.find(f=>!f.dead).p:j.p);yield}
@@ -124,12 +153,13 @@ function* magic(){const x=P.ax(3),z=P.S[13].z;hooks.drop(x,z+30,null,0);yield* w
  M.boss=null;M.pips=null;for(const f of[...foes])if(f.kind==='wisp')f.hit(9);M.mark=null;M.goal='';M.big='It was only testing the door';H.st.shake=1;hooks.rumble(1,1,800);yield* wait(2);
  const f=foe('rift',x,ground(x,z)+17,z,{hp:42,R:10,rate:1.9,most:7,pulse:true});f.t=2.5;M.boss={f,name:'The Great Rift'};while(!f.dead){say('Hurl cars into the Great Rift',f.p);yield}
  M.boss=null;M.mark=null;M.goal='';M.slow=.25;for(const q of[...foes])if(q.kind==='wisp')q.hit(9);for(let i=0;i<5;i++){F.ring(x,f.p.y,z,20+i*9,{rx:Math.PI/2,ry:i,c:[1.8,.9,3.6],life:1});F.puff(x,f.p.y,z,{n:40,v:24,life:1.2,size:1.2,c:[2,.9,4.6],a:.9,add:1,drag:1.6});yield* wait(.1)}M.slow=1;yield* wait(2)}
-const PLAY={power,speed,vigil,magic};
+function* fight(){const x=P.ax(3),z=P.S[13].z;hooks.drop(x,z+18,null,Math.PI);yield* wait(.5);const N=[3,4,6];for(let w=0;w<3;w++){M.big=w<2?'Wave '+(w+1):'Last wave';const L=Array.from({length:N[w]},(_,i)=>{const s=w&&i%2?-1:1;return trooper(pl.x+R(-7,7),clamp(pl.z+s*R(15,22),P.LZ0+30,P.LZ1-30),{hp:4+w})});yield* clear(L,'Put them all down');yield* wait(1.1);M.hp=Math.min(100,M.hp+30)}yield* wait(.8)}
+const PLAY={fight,power,speed,vigil,magic};
 // ---- starting, ending, one frame ----
 export function init(h){hooks=h}
 export function stop(){run=null;for(const f of[...foes])group.remove(f.m);foes.length=0;for(const b of bolts)group.remove(b.m);bolts.length=0;for(const o of[...group.children])if(o!==pillar)group.remove(o);pillar.visible=false;Object.assign(M,{on:null,goal:'',left:null,leftName:'',mark:null,pips:null,boss:null,cine:null,slow:1,big:null,hp:100,hurt:0});calm=0}
-export function start(k){stop();M.on=k;M.title=LIST[k].title;run=PLAY[k]();clock=0;M.time=0}
+export function start(k,kind=null){stop();M.on=k;M.kind=kind;M.title=LIST[kind||k].title;run=PLAY[kind||k]();clock=0;M.time=0}
 export function step(w,dt){if(!M.on)return;dt_=w;clock+=w;M.time+=w;pillarM.uniforms.uT.value=clock;M.hurt=Math.max(0,M.hurt-dt);calm-=dt;if(calm<0)M.hp=Math.min(100,M.hp+dt*14);
- try{for(const f of[...foes])if(!f.dead||f.kind==='colossus')stepFoe(f,w);stepBolts(w);if(M.hp<=0)lose('You were knocked out.');if(M.on!==H.hero){stop();return}const r=run.next();if(r.done){const t=M.time,k=M.on;stop();hooks.won(k,t);return}}
- catch(e){if(!(e instanceof Lost))throw e;const k=M.on;stop();hooks.lost(k,e.message);return}
+ try{for(const f of[...foes])if(!f.dead||f.kind==='colossus'||f.kind==='soldier')stepFoe(f,w);stepBolts(w);if(M.hp<=0)lose('You were knocked out.');if(M.on!==H.hero){stop();return}const r=run.next();if(r.done){const t=M.time,k=M.on,q=M.kind;stop();hooks.won(k,t,q);return}}
+ catch(e){if(!(e instanceof Lost))throw e;const k=M.on,q=M.kind;stop();hooks.lost(k,e.message,q);return}
  const m=M.mark;pillar.visible=!!m&&!foes.some(f=>f.p===m&&f.kind!=='bomb');if(pillar.visible){const far=Math.hypot(m.x-pl.x,m.z-pl.z),r=clamp(far*.012,.7,7);pillar.position.set(m.x,Math.min(m.y,m.y),m.z);pillar.scale.set(r,150,r)}}

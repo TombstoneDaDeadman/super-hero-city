@@ -7,7 +7,29 @@ const street=(kd,d=1.9)=>{const it=G.L.items.filter(i=>i.kind===kd&&!i.body&&Mat
 const up=(t,y,z,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.drop(-60,${z},20,${yaw});G.Sp.goMoon(300);G.Sp.reset();pl.fly=true;pl.x=-60;pl.y=${y};pl.z=${z};pl.yaw=pl.face=${yaw};pl.pitch=${pitch};run(1);${more}`;
 const far=(t,p,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(300);G.Sp.reset();pl.fly=true;pl.x=pl.z=0;pl.y=9990;run(.1);pl.y=10010;run(.1);G.Sp.S.p.set(${p});pl.yaw=pl.face=${yaw};pl.pitch=${pitch};run(.6);${more}`;
 const moon=(t,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(5);const y0=pl.yaw;k.KeyC=1;run(2.5);k.KeyC=0;pl.yaw=pl.face=y0+${yaw};pl.pitch=${pitch};run(.6);${more}`;
+const fightAt=(h,n,u,a=.9)=>[1,`H.choose('${h}');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('${h}','fight');run(1.2);while(H.foes.length>1){const f=H.foes[1];G.Mi.group.remove(f.m);H.foes.splice(1,1)}const f=H.foes[0];const put=()=>{f.p.set(pl.x+.1,pl.y,pl.z+1.75);f.v.set(0,0,0);f.wind=0;f.rest=2};put();run(.35,put);pl.yaw=Math.PI;const mv=G.Me.SETS['${h}'][${n}];for(let i=0;i<${n};i++){H.press('melee');for(let q=0;q<60&&G.Me.busy();q++){put();f.hp=5;G.sim(1/60)}}put();H.press('melee');f.hp=9;for(let q=0;q<${u}*mv.d*60;q++)G.sim(1/60);from(pl.face+${a},3.5,1.15,48,1.05)`];
 const S={
+ fp0:fightAt('power',0,0.55),
+ fp1:fightAt('power',1,0.55),
+ fp2:fightAt('power',2,0.62),
+ fp3:fightAt('power',3,0.62),
+ fv0:fightAt('vigil',0,0.55),
+ fv1:fightAt('vigil',1,0.6),
+ fv2:fightAt('vigil',2,0.62),
+ fv3:fightAt('vigil',3,0.62),
+ fs0:fightAt('speed',0,0.5),
+ fs1:fightAt('speed',1,0.45),
+ fs2:fightAt('speed',2,0.5),
+ fs3:fightAt('speed',3,0.5),
+ fm0:fightAt('magic',0,0.55),
+ fm1:fightAt('magic',1,0.55),
+ fm2:fightAt('magic',2,0.6),
+ fm3:fightAt('magic',3,0.66),
+ beams:[1,`H.choose('power');const it=street('car0',11);pl.pitch=-.12;run(.4);const c=cam.position;pl.yaw=Math.atan2(it.x-c.x,-(it.z-c.z));pl.pitch=Math.atan2(it.y+.7-c.y,Math.hypot(it.x-c.x,it.z-c.z));k.fire=1;run(.8)`],
+ beamface:[3,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);k.fire=1;pl.pitch=.02;run(.6);from(pl.yaw+.75,2.6,1.75,46,1.6)`],
+ beamfly:[2,`H.choose('power');G.drop(P.ax(3),P.S[13].z+40,24,.1);pl.fly=true;pl.pitch=-.35;k.fire=1;run(1);from(pl.yaw+2.4,7,2.4,60,.6)`],
+ charge:[3,`H.choose('magic');G.drop(P.ax(3)-3,120,null,.12);k.KeyQ=1;H.press('melee');run(1.7);from(pl.yaw+.5,3.6,1.1,50,1)`],
+ troopers:[1,`H.choose('vigil');G.Mi.start('vigil','fight');run(3.4);G.Mi.M.hp=100`],
  s_climb:[1,up(1,1150,500,.4,.5,`k.KeyW=1;run(.8)`)],s_above:[1,up(1,2700,1150,0,-.72)],s_day:[0,up(0,3300,1300,.1,-.7)],s_night:[3,up(3,2700,1150,0,-.75)],s_high:[1,up(1,7000,2600,0,-.5)],
  s_earth:[1,far(1,'0,24000,0',5.4,-.45)],s_earthday:[0,far(0,'20000,85000,60000',5.6,-.6)],s_moon:[1,far(1,'150000,165000,-150000','.785','.56',`k.KeyW=1;run(.7)`)],
  s_near:[1,`H.choose('power');G.now(1);G.Sp.goMoon(2600);pl.pitch=-.55;run(.5);k.KeyW=1;run(.5)`],s_land:[1,moon(1,0,.13)],s_walk:[1,moon(1,.9,-.12,`k.KeyW=1;run(4)`)],s_jump:[0,moon(0,.35,.2,`k.KeyW=1;run(1);G.jump();run(1.6);from(pl.yaw+2.7,7,-.6,60,1.1)`)],
@@ -55,5 +77,5 @@ const S={
  f_power:[1,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_speed:[1,`H.choose('speed');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],
  f_vigil:[1,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_magic:[1,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`]};
 const list=Object.keys(S).filter(n=>!want.length||want.includes(n)),N=Math.min(3,list.length),t0=Date.now();
-await Promise.all(Array.from({length:N},(_,i)=>new Promise(r=>{const js=list.filter((_,j)=>j%N===i).map(n=>`${out}/${n}.jpg::(()=>{${pre}G.setTime(${S[n][0]});${S[n][1]};k.KeyW=k.ShiftLeft=k.fire=k.aim=k.Space=0;G.draw();if(H.st.hold)H.press('a1');G.Mi.stop();cam.fov=62;return '${n} '+G.R.info.render.triangles+' '+[pl.x,pl.y,pl.z,pl.speed].map(v=>v.toFixed(1))+' '+(pl.swim?'swim ':'')+H.st.name})()`);const p=spawn('node',['shot.mjs','index.html',size,...js]);p.stdout.on('data',d=>{for(const l of String(d).split('\n'))if(l&&!/parallel_shader|404/.test(l))console.log(l.slice(0,260))});p.stderr.on('data',d=>console.log(String(d).slice(0,300)));p.on('close',r)})));
+await Promise.all(Array.from({length:N},(_,i)=>new Promise(r=>{const js=list.filter((_,j)=>j%N===i).map(n=>`${out}/${n}.jpg::(()=>{${pre}G.setTime(${S[n][0]});${S[n][1]};k.KeyQ=k.KeyW=k.ShiftLeft=k.fire=k.aim=k.Space=0;G.draw();G.Me.reset();if(H.st.hold)H.press('a1');G.Mi.stop();cam.fov=62;return '${n} '+G.R.info.render.triangles+' '+[pl.x,pl.y,pl.z,pl.speed].map(v=>v.toFixed(1))+' '+(pl.swim?'swim ':'')+H.st.name})()`);const p=spawn('node',['shot.mjs','index.html',size,...js]);p.stdout.on('data',d=>{for(const l of String(d).split('\n'))if(l&&!/parallel_shader|404/.test(l))console.log(l.slice(0,260))});p.stderr.on('data',d=>console.log(String(d).slice(0,300)));p.on('close',r)})));
 console.log(((Date.now()-t0)/1000|0)+' s');

@@ -6,6 +6,7 @@ import {outdoor,patch} from './shaders.js';
 import {pl,fig} from './player.js';
 export const LOOK={
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
+ bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
  vigil:{suit:'#4a505c',trim:'#a02a2a',boot:'#1d1f24',glove:'#24272d',skin:'#8d5a3b',hair:'#17181c',wide:1.03,cowl:1,visor:'#e8edf0',armour:1,cape:{c:'#30333c',w:.34,flare:.62,len:1.24,wing:1}},
  magic:{suit:'#3a2163',trim:'#d8b45a',boot:'#241540',glove:'#d8b45a',skin:'#7a4a30',hair:'#2a1748',wide:.95,hood:1,robe:1,cape:{c:'#5a2f96',w:.3,flare:.5,len:1.2}}};
@@ -20,7 +21,7 @@ function build(k){const o=LOOK[k],s=C(o.suit),t=C(o.trim),b=C(o.boot),g=C(o.glov
    if(o.robe){B.beam([-.06,.52,-.1],[-.03,.02,-.135],.03,t,mt);B.beam([.06,.52,-.1],[.03,.02,-.135],.03,t,mt);B.ball(0,.44,-.14,.034,.034,.02,C('#b98bff'),14,2.4,10,8)}
    if(o.cape){B.cyl(0,.52,.6,.01,.13*W,.09,18,C(o.cape.c),m,0,false);for(const i of[-1,1])B.ball(i*.12*W,.53,-.07,.024,.024,.016,t,mt,0,10,6)}},0,.98);
  J.head=part(B=>{const e=(x,y,z,a,h,d,c,mm=m,ee=0,q=18,r=14)=>B.ball(x,y,z,a,h,d,c,mm,ee,q,r);e(0,.115,.005,.083,.112,.1,sk);e(0,.052,-.022,.058,.05,.068,sk);e(0,.1,-.1,.014,.024,.018,sk,m,0,8,6);for(const i of[-1,1])e(i*.083,.105,.008,.013,.028,.019,sk,m,0,8,6);B.box(-.024,.05,-.093,.024,.056,-.082,C('#6b3a32'),4,0,'');
-   if(o.cowl){e(0,.128,.012,.092,.112,.107,s);e(0,.098,.03,.09,.11,.094,s);for(const i of[-1,1])B.box(i*.036-.024,.118,-.103,i*.036+.024,.14,-.088,C(o.visor),k==='speed'?14:10,k==='speed'?1.6:.7,'');if(o.armour){const c=C('#3a3e48');e(0,.13,.045,.112,.135,.118,c);e(0,.2,-.045,.088,.05,.07,c);for(const i of[-1,1])e(i*.094,.1,-.02,.022,.115,.075,c);B.box(-.04,.03,-.112,.04,.075,-.07,C('#2f333c'),mt,0,'')}}
+   if(o.cowl){e(0,.128,.012,.092,.112,.107,s);e(0,.098,.03,.09,.11,.094,s);for(const i of[-1,1])B.box(i*.036-.024,.118,-.103,i*.036+.024,.14,-.088,C(o.visor),k==='vigil'?10:14,k==='vigil'?.7:k==='bot'?3:1.6,'');if(o.armour){const c=C('#3a3e48');e(0,.13,.045,.112,.135,.118,c);e(0,.2,-.045,.088,.05,.07,c);for(const i of[-1,1])e(i*.094,.1,-.02,.022,.115,.075,c);B.box(-.04,.03,-.112,.04,.075,-.07,C('#2f333c'),mt,0,'')}}
    else{e(0,.16,.022,.09,.085,.1,hr,7);e(0,.19,-.045,.066,.036,.045,hr,7);e(0,.1,.055,.078,.09,.058,hr,7);for(const i of[-1,1]){e(i*.033,.12,-.089,.0135,.009,.01,C('#f1efe9'),m,0,8,6);e(i*.033,.12,-.0965,.006,.0075,.005,C('#1a2a38'),mt,0,6,5);B.box(i*.033-.018,.138,-.1,i*.033+.018,.1435,-.088,hr,4,0,'')}
     if(o.hood){const c=C(o.cape.c);e(0,.13,.04,.118,.14,.125,c);e(0,.225,-.03,.09,.04,.08,c);for(const i of[-1,1])e(i*.098,.09,-.02,.026,.12,.08,c)}}},0,.64,0,J.body);
  const arm=i=>{const a=part(B=>{B.ball(0,-.01,0,.078*W,.082,.078*W,s,m,0,14,10);B.ball(0,-.13,-.008,.058*W,.12,.062*W,s,m,0,14,10);B.cyl(0,-.29,-.02,0,.041*W,.056*W,14,s,m,0,false);B.ball(0,-.29,0,.045*W,.045,.045*W,s,m,0,12,8)},i*.222*W,.47,0,J.body);a.fore=part(B=>{B.ball(0,-.09,0,.05*W,.1,.05*W,s,m,0,14,10);B.cyl(0,-.25,-.02,0,.031*W,.046*W,14,g,m,0,false);B.cyl(0,-.115,-.085,0,.05*W,.052*W,14,t,mt,0,false);B.ball(0,-.295,0,.03,.047,.043,g,m,0,12,8);for(let f=0;f<4;f++)B.beam([0,-.325,-.03+f*.02],[i*-.012,-.375+Math.abs(f-1.5)*.006,-.032+f*.021],.018,g,m);B.beam([i*-.01,-.28,-.035],[i*-.022,-.325,-.058],.019,g,m);
@@ -28,6 +29,26 @@ function build(k){const o=LOOK[k],s=C(o.suit),t=C(o.trim),b=C(o.boot),g=C(o.glov
    if(k==='vigil'){a.gun=part(B=>{const q=C('#17181a'),w=C('#2c2e31');B.box(-.014,-.47,-.03,.014,-.345,.012,q,mt,0,'');B.box(-.013,-.375,-.085,.013,-.31,-.012,w,mt,0,'');B.box(-.016,-.56,-.034,.016,-.38,.004,q,mt,0,'');B.box(-.012,-.6,-.03,.012,-.56,-.004,w,mt,0,'')},0,0,0,a.fore);a.gun.visible=false}return a};J.al=arm(-1);J.ar=arm(1);
  const leg=i=>{const a=part(B=>{B.ball(0,-.13,0,.09*W,.2,.098,s,m,0,16,12);B.cyl(0,-.43,-.1,0,.056,.086*W,16,s,m,0,false);B.ball(0,-.43,-.004,.058,.062,.062,s,m,0,12,8);if(o.robe){B.cyl(0,-.62,.06,.0,.175,.12,16,s,m,0,false);B.cyl(0,-.64,-.6,0,.177,.176,16,t,mt,0,false)}if(k==='vigil'&&i>0)B.box(.06,-.28,-.05,.115,-.08,.05,C('#2a221a'),4,0,'')},i*.092,.93,0);
    a.shin=part(B=>{B.ball(0,-.13,.018,.056,.13,.062,o.boot===o.suit?s:b,m,0,14,10);B.cyl(0,-.4,-.05,0,.041,.056,14,b,m,0,false);B.cyl(0,-.085,-.05,0,.062,.064,14,t,mt,0,false);B.ball(0,-.445,-.05,.047,.042,.12,b,m,0,14,8);B.box(-.042,-.49,-.16,.042,-.462,.065,C('#15161a'),4,0,'')},0,-.43,0,a);return a};J.ll=leg(-1);J.lr=leg(1);return{root,J}}
+export const body=build;
+// ---- fighting poses ----
+// left arm: swing, out, elbow; right arm the same; left leg, knee; right leg, knee; body twist and bow; lean; height; how far a leg swings out
+const G0=[.8,-.12,1.95,.7,.12,2.05,.3,-.4,-.3,-.3,-.12,-.12,.08,-.05,0],mv=o=>{const k=['la','lo','le','ra','ro','re','ll','lk','rl','rk','tw','bw','ln','dy','out'];return G0.map((v,i)=>o[k[i]]??v)};
+const MOVES={
+ jab:[mv({la:.1,le:2.35,tw:.35}),mv({la:1.6,lo:.02,le:.03,tw:-.55,ln:.2,ll:.65,lk:-.7,rl:-.5})],
+ cross:[mv({ra:-.35,ro:.35,re:2.3,tw:-.55,ln:0}),mv({ra:1.62,ro:-.02,re:.03,tw:.7,ln:.28,ll:.75,lk:-.75,rl:-.65,rk:-.15})],
+ upper:[mv({la:-.7,le:1.5,tw:.45,dy:-.26,ll:.8,lk:-1.3,rl:.1,rk:-1.1,bw:-.35}),mv({la:2.55,lo:.05,le:.5,tw:-.6,ln:-.16,dy:.12,ll:-.1,lk:-.1,rl:-.35,rk:-.3,bw:.12})],
+ hay:[mv({ra:-1.15,ro:1,re:1.5,tw:-1,ln:-.12,dy:-.1,la:1.2,le:.9}),mv({ra:1.6,ro:-.12,re:.04,tw:1.05,ln:.46,dy:-.14,ll:1,lk:-1.05,rl:-.85,rk:-.1,la:-.5,le:1.2})],
+ elbow:[mv({ra:.4,ro:.9,re:2.5,tw:-.6}),mv({ra:1.55,ro:-.35,re:2.6,tw:1,ln:.24,ll:.7,lk:-.7,rl:-.45})],
+ knee:[mv({ll:-.5,lk:-.9,la:1.9,le:.3,ra:1.9,re:.3,ln:.1}),mv({ll:1.75,lk:-2.1,rl:-.12,rk:-.05,la:.3,le:1.3,ra:.3,re:1.3,ln:-.16,dy:.05})],
+ round:[mv({rl:-.4,rk:-1.2,tw:-.5,dy:-.08}),mv({rl:1.62,rk:-.03,ll:-.05,lk:-.12,ln:-.5,tw:.5,la:.4,lo:-.9,le:.8,ra:-.4,ro:.7,re:.6,out:.28})],
+ spin:[mv({rl:.2,rk:-1.4,dy:.05}),mv({rl:1.6,rk:-.04,ll:-.05,lk:-.3,ln:-.45,la:.5,lo:-1,le:.5,ra:-.3,ro:.8,re:.5,out:.3,dy:.16})],
+ palm:[mv({ra:.2,re:2.4,tw:-.45,la:1.1,le:1.2}),mv({ra:1.57,ro:-.05,re:.06,tw:.6,ln:.2,la:.2,lo:-.5,le:1.4,ll:.7,lk:-.7,rl:-.5})],
+ back:[mv({la:1.2,lo:.7,le:1.9,tw:.6}),mv({la:1.55,lo:-.75,le:.1,tw:-.65,ln:.16,ra:.2,ro:.5,re:1.3,ll:.6,lk:-.7})],
+ slam:[mv({la:3,lo:-.1,le:.5,ra:3,ro:.1,re:.5,bw:.25,ln:-.15,dy:.16,ll:.1,lk:-.6,rl:.1,rk:-.8,tw:0}),mv({la:.85,lo:-.08,le:.05,ra:.85,ro:.08,re:.05,bw:-.45,ln:.42,dy:-.34,ll:1.15,lk:-1.7,rl:-.1,rk:-1.25,tw:0})],
+ charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.24,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
+const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
+function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
+ const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};export function wear(k){let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
 // ---- capes: a hanging chain of points per edge, pulled by gravity and by the air you move through ----
 class Cape{constructor(o){this.o=o;this.n=13;this.m=21;this.p=[];for(let i=0;i<this.n;i++)this.p.push(new T.Vector3());this.v=this.p.map(()=>new T.Vector3());const n=this.n,m=this.m,g=new T.BufferGeometry(),ix=[],col=[],c=C(o.c);for(let i=0;i<n;i++)for(let j=0;j<m;j++)col.push(...c.map(v=>v*(.75+.25*(1-i/n))));for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const a=i*m+j;ix.push(a,a+1,a+m,a+1,a+m+1,a+m)}g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);capeM||=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'cape',{fc:'vec3 c=diffuseColor.rgb;c*=.86+.28*vn(vWP.xy*46.+vWP.z*31.);gR=.78;diffuseColor.rgb=c;'});this.mesh=new T.Mesh(g,capeM);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;this.t=0;this.wing=0}
@@ -41,7 +62,7 @@ class Cape{constructor(o){this.o=o;this.n=13;this.m=21;this.p=[];for(let i=0;i<t
   const A=this.mesh.geometry.attributes.position,O=fig.position;this.mesh.position.copy(O);for(let i=0;i<n;i++){const k=i/(n-1),wd=lerp(o.w*.5+o.flare*.5*Math.pow(k,.8),(o.wing?1.28:.6)*Math.sin(clamp(k*1.1+.12,0,1)*2.6)+.05,this.wing);for(let j=0;j<m;j++){const u=j/(m-1)*2-1,f=(Math.sin(u*11+this.t*1.1+i*.1)*.034+Math.sin(u*5.3-this.t*.7)*.03)*Math.sqrt(k)*(1-this.wing)+u*u*-.05*(1-k)*(1-this.wing);const sc=this.wing*o_(o)*.16*Math.abs(Math.sin(u*Math.PI*2))*Math.pow(k,3);TV[6].copy(p[i]).addScaledVector(X,u*wd).addScaledVector(Zb,f+(o.wing?this.wing*-.07*u*u:0)).addScaledVector(down,-sc);A.setXYZ(i*m+j,TV[6].x-O.x,TV[6].y-O.y,TV[6].z-O.z)}}A.needsUpdate=true;this.mesh.geometry.computeVertexNormals();this.mesh.visible=fig.visible}}
 const TV=[];for(let i=0;i<8;i++)TV.push(new T.Vector3());const o_=o=>o.wing?1:0;
 // ---- poses ----
-let ph=0,lean=0,roll=0,ty=0;export const act={arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0};
+let ph=0,lean=0,roll=0,ty=0;export const act={m:null,arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0};
 /** st: name of the current state; k: extra numbers {aim: camera pitch} */
 export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.order='YXZ';const sp=pl.speed,mv=sp>.3;let d=((-pl.face-fig.rotation.y+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const turn=d;fig.rotation.y+=d*(1-Math.exp(-dt*(st==='aim'?22:12)));
  const E=1-Math.exp(-dt*(st==='run'?26:12)),s=(o,a,v)=>o.rotation[a]+=(v-o.rotation[a])*E,A=(o,x,z=0,y=0)=>{s(o,'x',x);s(o,'z',z);s(o,'y',y)};let ln=0,rl=0,drop=0;const {ll,lr,al,ar,body,head}=L;let hz=0,bz=0,by=0;
@@ -62,9 +83,13 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  if(act.throw_>0){const t=act.throw_/.3;A(al,1.1+1.9*t,-.15);A(ar,1.1+1.9*t,.15);A(body,-.35*(1-t))}
  if(act.punch>0){const t=1-act.punch/.32;const e=t<.3?-1.1+t*2:1.62;ar.rotation.x=lerp(ar.rotation.x,e,.55);ar.fore.rotation.x=lerp(ar.fore.rotation.x,t<.3?1.7:.05,.55);s(body,'y',t<.3?-.5:.45)}
  if(act.cast>0){const u=1.55+pl.pitch*.9;ar.rotation.x=lerp(ar.rotation.x,u,.5);ar.fore.rotation.x=lerp(ar.fore.rotation.x,.08,.5)}
- const gun=k.guns;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const u=1.57+pl.pitch+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',pl.pitch*.6)}
+ let sp0=0;if(act.m){const r=fight(act.m,dt);if(st!=='fly'||sp<14)ln=r.ln;if(pl.ground)drop=r.dy;sp0=r.spin}fig.children[0].rotation.y=sp0;
+ if(k.beam){s(head,'x',clamp(pl.pitch+(st==='fly'?ln*.72:0),-.7,1.1));if(st!=='fly'&&!act.m){A(al,-.25,-.42);A(ar,-.25,.42);A(al.fore,.5);A(ar.fore,.5)}}
+ const gun=k.guns&&!act.m;if(al.gun){al.gun.visible=ar.gun.visible=!!gun}if(gun){const u=1.57+pl.pitch+ln,rc=o=>o>0?o*2.2:0;al.rotation.set(u+rc(act.armL),0,.1);ar.rotation.set(u+rc(act.armR),0,-.1);al.fore.rotation.x=ar.fore.rotation.x=.02;s(body,'y',0);s(body,'x',0);s(head,'x',pl.pitch*.6)}
  lean=lerp(lean,ln,1-Math.exp(-dt*(st==='fly'||st==='swim'?5:9)));roll=lerp(roll,rl,1-Math.exp(-dt*5));fig.rotation.x=-lean;fig.rotation.z=roll;ty=lerp(ty,drop,1-Math.exp(-dt*14));fig.position.y+=ty;
  if(st==='climb')fig.position.y-=.05;if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */
 export function hand(i,o=new T.Vector3(),len=.33){const a=i<0?L.al:L.ar;a.fore.updateWorldMatrix(true,false);return o.set(0,-len,0).applyMatrix4(a.fore.matrixWorld)}
+/** world position of an eye */
+export function eye(i,o=new T.Vector3()){L.head.updateWorldMatrix(true,false);return o.set(i*.033,.12,-.105).applyMatrix4(L.head.matrixWorld)}
 export const getCape=()=>cape;

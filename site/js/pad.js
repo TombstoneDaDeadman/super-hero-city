@@ -50,7 +50,7 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
   if(!was)toast('Controller connected. Press Options to see the buttons.');
   const {g,r,busy}=best;if(cur!==g.index||!was){cur=g.index;$('#padState').textContent='Controller connected. Press a button to see it light up.'}
   if(busy)use(true);pad.b=r.b;const hit=i=>pad.b[i]&&!prev[i],ax=r.ax;
-  pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=false;
+  pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=false;
   if(!h.playing()){if(hit(X)||hit(OPTIONS))$('#go').hidden||$('#go').click()}
   else if(!menus(dt,hit,ax)){$('#cross').hidden=true;
     pad.move=stick(ax[0],ax[1],.15,1.25);const l=stick(ax[2],ax[3],.12,1.9),k=[.6,1,1.5][+opt.look]??1;pad.look=[l[0]*3.1*k*dt,l[1]*2*k*dt*(opt.flip==='1'?-1:1)];
@@ -58,6 +58,6 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
     if(hit(L1))recentre=h.face();if(recentre!=null){let d=recentre-h.yaw();d=Math.atan2(Math.sin(d),Math.cos(d));const q=1-Math.exp(-dt*10);h.turn(d*q,h.pitch()*q+.08*q);if(Math.abs(d)<.02)recentre=null}
     if(hit(X))h.jump();if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(CIRCLE))h.use();if(hit(R3))h.first();if(hit(UP))h.time();if(hit(DOWN))h.fly();
     if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
-    if(hit(SQUARE))h.press('a1');if(hit(TRI))h.press('a2');if(hit(R1))h.press('a3');if(hit(R2))h.press('fire');if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);pad.fire=pad.b[R2];pad.aim=pad.b[L2];
+    if(hit(SQUARE))h.press('melee');if(hit(TRI))h.press('tri');if(hit(L2))h.press('aim');if(hit(R1))h.press('a3');if(hit(R2))h.press('fire');if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.melee=pad.b[SQUARE];
     pad.rise=pad.b[X];pad.sink=pad.b[CIRCLE]}
   prev=pad.b.slice()}
