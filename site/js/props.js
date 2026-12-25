@@ -3,6 +3,7 @@ import * as T from 'three';
 import {Builder,C,tint,RNG,lerp,clamp} from './util.js';
 import * as P from './plan.js';
 import {world,lod,solid,box,holes} from './build.js';
+import {clutter} from './clutter.js';
 import {outdoor,leaf,pool,steam,ledMat,U} from './shaders.js';
 import {skySt} from './transit.js';
 import {carGeo,carMat} from './cars.js';
@@ -40,7 +41,7 @@ export function props(){
  for(const [xa,za,xb,zb,nx,nz,b] of segs){const Lx=Math.hypot(xb-xa,zb-za),ux=(xb-xa)/Lx,uz=(zb-za)/Lx;const at=(s,d)=>[xa+ux*s+nx*d,za+uz*s+nz*d];const dir=Math.atan2(-nx,-nz);
   for(let s=9;s<Lx-6;s+=22){const p=at(s,.8);if(dd(...p)||!free(...p))continue;L.push({x:p[0],z:p[1],r:dir});post(...p,8)}
   const td=b?({heights:.8,uptown:.9,oldtown:.75,lofts:.35,midtown:.35,financial:.4,docks:.12})[b.d]:.95;
-  for(let s=5+R()*3;s<Lx-4;s+=R.r(7.6,9.5)){if(Math.abs(((s-9)%22+22)%22)<1.8)continue;const p=at(s,1.35);if(dd(...p)||!free(...p,2.4)||R()>td)continue;(R.c(.12)?T3:R.c(.5)?T1:T2).push({x:p[0],z:p[1],r:R()*6.3,s:R.r(.62,.95),h:R.r(.95,1.2),y:G(...p)});post(...p,4,.2)}
+  for(let s=5+R()*3;s<Lx-4;s+=R.r(7.6,9.5)){if(Math.abs(((s-9)%22+22)%22)<1.8)continue;const p=at(s,1.35);if(dd(...p)||!free(...p,2.4)||R()>td)continue;(R.c(.12)?T3:R.c(.5)?T1:T2).push({street:1,x:p[0],z:p[1],r:R()*6.3,s:R.r(.62,.95),h:R.r(.95,1.2),y:G(...p)});post(...p,4,.2)}
   const put=(A,pr,d,extra)=>{if(R()<pr){const s=R.r(6,Lx-6),p=at(s,d);if(!dd(...p)&&free(...p)){A.push({x:p[0],z:p[1],r:dir+(extra||0)});post(...p,1,.25)}}};
   put(H,.5,.7);put(BN,.6,.9);put(MB,.12,1);if(b&&(b.d==='midtown'||b.d==='lofts'))put(KS,.12,1.4,Math.PI);
   // parked cars
@@ -53,8 +54,9 @@ export function props(){
  for(let z=P.LZ0+20;z<P.LZ1-10;z+=13)for(const s of[-1,1]){const x=s<0?P.westX(z)+4:P.eastX(z)-4;PL.push({x,z});if(R.c(.6))BE.push({x:x+s*-1,z:z+5,r:s<0?-Math.PI/2:Math.PI/2});for(let d=12;d<44;d+=11){const q=x-s*d;if((s<0?q<ax(0)-19:q>ax(7)+19)&&R.c(.55))(R.c(.5)?T1:T2).push({x:q+R.r(-3,3),z:z+R.r(-3,3),r:R()*6,s:R.r(.8,1.3),y:G(q,z)})}}
  for(const l of PL)post(l.x,l.z,4,.12);for(const e of BE){const q=Math.abs(Math.sin(e.r))>.7;box(e.x-(q?.3:.85),G(e.x,e.z)-.2,e.z-(q?.85:.3),e.x+(q?.3:.85),G(e.x,e.z)+.48,e.z+(q?.85:.3))}for(const a of[T1,T2,T3])for(const t of a)if(!t.p)post(t.x,t.z,4,.2);
  scatter(tree(3,0),T1,900);scatter(tree(8,1),T2,900);scatter(tree(5,2),T3,900);scatter(lampGeo(),L,900);scatter(parkLamp(),PL,500);scatter(hydrant(),H,160);scatter(bin(),BN,160);scatter(bench(),BE,220);scatter(signal(),SG,520);scatter(mailbox(),MB,160);scatter(kiosk(),KS,260);
- for(let k=0;k<3;k++)scatter(carGeo(k,0),PK[k],90,true,carMat(k)),scatter(carGeo(k,0,1),PK[k],420,false,carMat(k),90);
+ for(let k=0;k<3;k++)scatter(carGeo(k,0),PK[k],90,true,carMat(k)),scatter(carGeo(k,0,1),PK[k],230,false,carMat(k),90);
  detail(segs,SG,free,dd,post);
+ self.clutterL=1;self.clutterN=clutter(scatter,{segs,trees:[...T1,...T2,...T3].filter(t=>t.street),lamps:L,free,dd,post});
  lights(L,PL,PK);traffic();
  return{trees:T1.length+T2.length+T3.length,parked:PK.flat().length,lamps:L.length}}
 function traffic(){ // one-way avenues and streets that take turns at the lights

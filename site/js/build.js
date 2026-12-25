@@ -11,6 +11,7 @@ export const ramps=[],holes=[];
 /** solid axis-aligned box {x0,y0,z0,x1,y1,z1}; b marks the hollow ground floor of an enterable building */
 export function solid(o){for(let i=Math.floor((o.x0-3)/CELL);i<=Math.floor((o.x1+3)/CELL);i++)for(let j=Math.floor((o.z0-3)/CELL);j<=Math.floor((o.z1+3)/CELL);j++){const k=(i+512)*2048+j+512;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(o)}return o}
 export const near=(x,z)=>grid.get(key(x,z))||[];
+export const solidsNear=near;
 export const box=(x0,y0,z0,x1,y1,z1)=>solid({x0,y0,z0,x1,y1,z1});
 
 class Fac{constructor(){this.p=[];this.n=[];this.u=[];this.a=[];this.b=[];this.c=[];this.i=[]}
@@ -45,7 +46,7 @@ export function ground(){
   if(b.polys){for(const q of b.polys){const cc=polyArea(q)>0?q:[...q].reverse();const y=.15;for(let i=1;i<cc.length-1;i++){const A=cc[0],D=cc[i],E=cc[i+1];B.quad([A[0],G(...A)+y,A[1]],[E[0],G(...E)+y,E[1]],[D[0],G(...D)+y,D[1]],[D[0],G(...D)+y,D[1]],C('#8d8a84'),1)}
     for(let i=0;i<cc.length;i++){const a=cc[i],e=cc[(i+1)%cc.length];curb(B,e[0],e[1],a[0],a[1],4)}}continue}
   let ring=[[x0,z0,x1,b.z0],[x0,b.z1,x1,z1],[x0,b.z0,b.x0,b.z1],[b.x1,b.z0,x1,b.z1]];for(const h of holes)ring=rectSub(ring,h);
-  for(const r of ring)drape(B,r[0],r[1],r[2],r[3],.15,C('#8d8a84'),1);
+  for(const r of ring){drape(B,r[0],r[1],r[2],r[3],.15,C('#8d8a84'),1);drape(B,r[0],r[1],r[2],r[3],.06,C('#6f6c67'),1,30)} // the second layer closes hairline gaps
   for(const y of b.yards||[])drape(B,...y,.15,C(b.d==='midtown'||b.d==='financial'?'#a39c92':b.site?'#6b5a48':'#75706a'),b.d==='midtown'||b.d==='financial'?9:b.site?0:1);
   if(!b.yards?.length&&b.site)drape(B,b.x0,b.z0,b.x1,b.z1,.15,C('#6b5a48'),0);
   curb(B,x0,z1,x1,z1,8);curb(B,x1,z0,x0,z0,8);curb(B,x1,z1,x1,z0);curb(B,x0,z0,x0,z1)}
@@ -106,8 +107,8 @@ function roof(ch,x0,z0,x1,z1,y,b,main){const O=ch.o,D=ch.d,rc=C(['#5c5853','#797
   const bx=x0+W*.62,bz=z0+Z*.3;b.hut=[bx,bz];O.box(bx-1.6,y,bz-1.6,bx+1.6,y+2.9,bz+1.6,pc,b.style===0?2:0);D.box(bx-.55,y,bz+1.6,bx+.55,y+2.1,bz+1.66,C('#4a4f52'),5);box(bx-1.6,y,bz-1.6,bx+1.6,y+2.9,bz+1.6);
   const prewar=[0,1,4,7].includes(b.style);
   if(prewar&&b.top-b.y>16&&b.top-b.y<150&&W>8&&R.c(.62)){const r=R.r(1.5,2.1),tx=x0+W*.28,tz=z0+Z*.65,q=2.6+R()*1.5,wood=C(R.p(['#6b4a33','#5a4030','#7a6048']));for(const [i,j] of[[-1,-1],[1,-1],[1,1],[-1,1]])O.box(tx+i*r*.65-.1,y,tz+j*r*.65-.1,tx+i*r*.65+.1,y+q,tz+j*r*.65+.1,C('#2c2a28'),5);O.box(tx-r*.8,y+q-.2,tz-r*.8,tx+r*.8,y+q,tz+r*.8,C('#2c2a28'),5,0,'');O.cyl(tx,y+q,y+q+r*2,tz,r,r*.96,14,wood,6);O.cyl(tx,y+q+r*2,y+q+r*2.7,tz,r*1.08,.05,14,C('#3b3836'),5);for(let k=1;k<5;k++)D.cyl(tx,y+q+r*.4*k,y+q+r*.4*k+.05,tz,r*1.02,r*1.02,14,C('#222'),5,0,false);box(tx-r,y,tz-r,tx+r,y+q+r*2.2,tz+r)}
-  const m=Math.min(7,Math.floor(W*Z/90)+1);for(let k=0;k<m;k++){const w=R.r(.9,2.4),d=R.r(.9,2),hh=R.r(.8,1.7),x=R.r(x0+2,x1-2),z=R.r(z0+2,z1-2);if(Math.abs(x-bx)<3.4&&Math.abs(z-bz)<3.4)continue;O.box(x-w/2,y+.25,z-d/2,x+w/2,y+hh,z+d/2,C(R.p(['#9a9c9b','#7d807f','#b3b1aa'])),5);D.cyl(x,y+hh,y+hh+.12,z,Math.min(w,d)*.36,Math.min(w,d)*.36,10,C('#26282a'),5);box(x-w/2,y,z-d/2,x+w/2,y+hh,z+d/2)}
-  if(W*Z>420&&b.top-b.y>50){const w=W*.4,d=Z*.36,hh=R.r(3.5,6);O.box(cx-w/2,y,z0+Z*.62-d/2+1.5,cx+w/2,y+hh,z0+Z*.62+d/2,tint(pc,.85));box(cx-w/2,y,z0+Z*.62-d/2+1.5,cx+w/2,y+hh,z0+Z*.62+d/2);
+  const m=Math.min(2,Math.floor(W*Z/260));for(let k=0;k<m;k++){const w=R.r(.9,2.4),d=R.r(.9,2),hh=R.r(.8,1.7),x=R.r(x0+2,x1-2),z=R.r(z0+2,z1-2);if(Math.abs(x-bx)<3.4&&Math.abs(z-bz)<3.4)continue;O.box(x-w/2,y+.25,z-d/2,x+w/2,y+hh,z+d/2,C(R.p(['#9a9c9b','#7d807f','#b3b1aa'])),5);D.cyl(x,y+hh,y+hh+.12,z,Math.min(w,d)*.36,Math.min(w,d)*.36,10,C('#26282a'),5);box(x-w/2,y,z-d/2,x+w/2,y+hh,z+d/2)}
+  if(W*Z>420&&b.top-b.y>50){const w=W*.4,d=Z*.36,hh=R.r(3.5,6);O.box(cx-w/2,y,z0+Z*.62-d/2+1.5,cx+w/2,y+hh,z0+Z*.62+d/2,tint(pc,.7),2);{const a=cx-w/2,e=cx+w/2,u=z0+Z*.62-d/2+1.5,v=z0+Z*.62+d/2,k=C('#3b3f40'),g=C('#8d9391'),n=Math.floor(w/3.2);O.box(a-.12,y+hh,u-.12,e+.12,y+hh+.18,v+.12,tint(pc,.95));for(const [zz,s] of[[u,-1],[v,1]])for(let i=0;i<n;i++){const X=a+(i+.5)*w/n;if(i%3===1){D.box(X-.5,y,zz,X+.5,y+2.1,zz+s*.05,C('#5a6468'),5,0,'');D.box(X-.6,y+2.1,zz,X+.6,y+2.2,zz+s*.3,k,5,0,'');D.box(X-.14,y+2.35,zz,X+.14,y+2.5,zz+s*.12,C('#ffd9a0'),10,2,'')}else{D.box(X-.95,y+1,zz,X+.95,y+2.5,zz+s*.04,k,5,0,'');for(let q=0;q<9;q++)D.box(X-.9,y+1.08+q*.155,zz,X+.9,y+1.15+q*.155,zz+s*.1,g,5,0,'')}}for(const X of[a,e])for(let q=0;q<3;q++)D.cyl(X+(X===a?-.1:.1),y,y+hh,u+.6+q*.28,.05,.05,8,k,5,0,false)}box(cx-w/2,y,z0+Z*.62-d/2+1.5,cx+w/2,y+hh,z0+Z*.62+d/2);
    if(b.top-b.y>140){O.cyl(cx,y+hh,y+hh+R.r(14,30),z0+Z*.62,.3,.06,6,C('#a9a9a9'),5);O.box(cx-.25,y+hh+13,z0+Z*.62-.25,cx+.25,y+hh+13.5,z0+Z*.62+.25,C('#ff2a1a'),14,4)}}
   // copper pyramid crowns, as on several prewar towers in the reference pictures
   if(b.style===1&&!b.special&&b.top-b.y>70&&b.id%4===1&&W<34){const hh=Math.min(W,Z)*.62,cc=C(b.id%8===1?'#4f9a83':'#c9a03c');const i=1.4;for(const q of[[[x0+i,z1-i],[x1-i,z1-i]],[[x1-i,z0+i],[x0+i,z0+i]],[[x1-i,z1-i],[x1-i,z0+i]],[[x0+i,z0+i],[x0+i,z1-i]]])O.quad([q[0][0],y+2,q[0][1]],[q[1][0],y+2,q[1][1]],[cx,y+hh+2,cz],[cx,y+hh+2,cz],cc,b.id%8===1?0:13);O.box(x0+i,y,z0+i,x1-i,y+2,z1-i,pc);box(x0+i,y,z0+i,x1-i,y+hh*.5,z1-i);O.cyl(cx,y+hh+1.5,y+hh+6,cz,.3,.03,6,cc,5);b.hut=null}

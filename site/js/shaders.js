@@ -49,6 +49,8 @@ export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outd
   c*=.86+.2*t*nr+.16*(fbm(P.xz*.35)-.5)+.22*nr*(vn(P.xz*9.)-.5);c*=1.-.45*j;float gm=length(fract(P.xz*1.9)-vec2(h21(floor(P.xz*1.9)),h21(floor(P.xz*1.9)+5.))*.7-.15);c*=1.-.42*nr*(1.-smoothstep(.02,.045,gm))*step(.62,h21(floor(P.xz*1.9)+3.)); // trodden gum
   c*=1.-.22*smoothstep(.55,.8,fbm(P.xz*.9+20.));float cr=abs(vn(P.xz*.7+3.)+.4*vn(P.xz*2.3)+.12*vn(P.xz*9.)-.76);c*=1.-.5*nr*(1.-smoothstep(.0,.006+fw*.6,cr))*step(.8,t);
   gN=nr*vec3(vn(P.xz*41.)-.5,0.,vn(P.zx*41.+3.)-.5)*.35+vec3(h21(floor(q)+2.)-.5,0.,h21(floor(q)+6.)-.5)*.035;gR=.86;gW=.22*uNight*smoothstep(.5,.75,fbm(P.xz*.07+3.));
+ }else if(m==0){ // painted, plastered or stone surfaces: weather runs down them
+  if(abs(vWN.y)<.6){float u=abs(vWN.x)>.5?P.z:P.x;float st=vn(vec2(u*2.3,P.y*.16))*vn(vec2(u*9.,P.y*.4));c*=1.-nr*.2*smoothstep(.22,.6,st);c*=.92+.16*fbm(vec2(u,P.y)*.5);}else c*=.86+.26*fbm(P.xz*.8);
  }else if(m==2){ // brick
   float u=abs(vWN.x)>.5?P.z:P.x;vec2 b=vec2(u/.21,P.y/.075);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=1.-smoothstep(12.,40.,D);
   c*=mix(1.,.8+.4*h21(floor(b)),k);c=mix(c,vec3(.32,.3,.27),k*(1.-step(.06,f.x)*step(.13,f.y))*.7);gN.y-=k*.45*(1.-smoothstep(.13,.3,f.y));
@@ -118,13 +120,13 @@ export const facade=patch(new T.MeshStandardMaterial({}),'facade',{uniforms:{uAc
  float near=1.-smoothstep(.03,.09,fw);vec3 c=base;bool masonry=s==0||s==7;gR=.86;
  float soot=fbm(vec2(u*.13+sd*40.,P.y*.05));
  // wall material
- if(masonry){vec2 b=vec2(u/.215,v/.0735);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h21(floor(b)+floor(sd*99.));c*=mix(1.,.72+.5*r,near);float mo=1.-step(.055,f.x)*step(.14,f.y);if(s==0)c=mix(c,vec3(.36,.33,.29),mo*near*.6);gN+=near*((s==0?1.:.12)*(TT*(1.-smoothstep(.05,.14,f.x))*-.5+vec3(0.,-1.,0.)*(1.-smoothstep(.12,.34,f.y))*.55)+(s==0?1.:.0)*(TT*(h11(r*91.)-.5)+vec3(0.,h11(r*37.)-.5,0.))*.16);
+ if(masonry){vec2 b=vec2(u/.215,v/.0735);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h21(floor(b)+floor(sd*99.));c*=mix(1.,.72+.5*r,near);float mo=1.-step(.055,f.x)*step(.14,f.y);if(s==0)c=mix(c,vec3(.36,.33,.29),mo*near*.6);gN+=near*((s==0?1.:.12)*(TT*(1.-smoothstep(.05,.14,f.x))*-.5*(1.-smoothstep(.006,.022,fw))+vec3(0.,-1.,0.)*(1.-smoothstep(.12,.34,f.y))*.55)+(s==0?1.:.0)*(TT*(h11(r*91.)-.5)+vec3(0.,h11(r*37.)-.5,0.))*.16);
    c*=.86+.3*soot;if(s==7){c=mix(c,base*(.8+.3*vn(vU*3.)),.8);float jn=line(fract(v/.62)-.5,.012,fw/.62);c*=1.-.3*jn*near;}}
  else if(s==1||s==6){float r=floor(v/.92);vec2 b=vec2(u/1.5+.5*mod(r,2.),v/.92);vec2 f=fract(b);c*=mix(1.,.92+.14*h21(floor(b)+sd*77.),near);float mo=1.-step(.012,f.x)*step(.018,f.y);c*=1.-.35*mo*near;c*=.84+.32*soot;c*=1.+.12*near*(vn(vU*18.)-.5);gN+=near*(TT*(vn(vU*13.)-.5)+vec3(0.,vn(vU*13.+5.)-.5,0.))*.22-near*vec3(0.,1.,0.)*(1.-smoothstep(.018,.05,f.y))*.6;}
  else if(s==2){c*=.93+.12*soot;c*=1.-.22*line(fract(u/bwm)-.5,.01,fw/bwm);gR=.55;}
  else if(s==4){c*=.9+.2*soot;gR=.6;}else{gR=.4;gM=.45;}
  c*=1.-.28*smoothstep(3.,0.,vC.z-v)*vn(vec2(u*1.7,v*.18)); // rain streaks under the parapet
- if((fl==1||fl==4)&&v>0.){float rr=v/.62;float q=fract(rr);float g=1.-smoothstep(.015,.035+fw,.5-abs(q-.5));c*=1.-.26*g*near;gN.y+=near*(.4*(1.-smoothstep(.03,.1,1.-q))-.4*(1.-smoothstep(.03,.1,q)));} // rusticated base
+ if((fl==1||fl==4)&&v>0.&&s!=7&&s!=0){float rr=v/.62;float q=fract(rr);float g=1.-smoothstep(.015,.035+fw,.5-abs(q-.5));c*=1.-.26*g*near;gN.y+=near*(.4*(1.-smoothstep(.03,.1,1.-q))-.4*(1.-smoothstep(.03,.1,q)));} // rusticated base
  c*=1.-.3*smoothstep(1.3,0.,(vC.x>.5?max(v,0.):99.))*(.5+.5*fbm(vec2(u*.7,v*1.1))); // splash and grime at the foot
  bool win=false;vec4 R=winR(s);
  if(fl==0||fl==3||fl==2||(fl==4&&v>0.)){
@@ -166,7 +168,7 @@ export const facade=patch(new T.MeshStandardMaterial({}),'facade',{uniforms:{uAc
       mu=clamp(mu,0.,1.);wc=mix(wc,s==5?vec3(.03):s==4?base*.35:vec3(.3,.29,.27)*(s==0?step(.5,h11(sd*3.))+.2:.6),mu);em*=1.-mu;}
    }
    if(shop&&fl==3){float g=step(.72,h11(sd*77.));if(g>.5&&!rev){float sl=.6+.4*step(.5,fract(v*9.));wc=vec3(.16,.17,.18)*sl;em*=0.;}} // steel shutter
-   c=mix(c,wc,mask);gE+=em*mask;gR=mix(gR,.25,mask);gM*=1.-mask;
+   c=mix(c,wc,mask);gE+=em*mask;gR=mix(gR,.25,mask);gM*=1.-mask;gN*=1.-mask; // glass is flat, the wall's joints stop at the frame
   }
   if(fl==4&&fw<.1){vec2 g=f*vec2(cw,ch);float in4=step(W.x,f.x)*step(f.x,W.y)*step(W.z,f.y)*step(f.y,W.w);float bar=max(line(fract(g.x/.14)-.5,.07,fw/.14),line(fract(g.y/.6)-.5,.03,fw/.6));if(bar*in4>.4&&h11(sd*41.)>.45){c=vec3(.03);gE*=.15;}}
   if(fl==3&&f.y>.7&&f.y<.86)c=mix(c,vec3(h11(sd*5.),h11(sd*6.),h11(sd*8.))*.25+.02,.8);

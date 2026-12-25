@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';
 import {clamp,lerp,C} from './util.js';
-import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';
+import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';import {initRelief,stepRelief,reliefInfo} from './relief.js';
 const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas:$('#view'),antialias:matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
 R.toneMapping=T.CustomToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -104,7 +104,7 @@ D.init({playing:()=>playing,turn:(a,b)=>turn(a,b,1),yaw:()=>pl.yaw,pitch:()=>pl.
  help:()=>{document.exitPointerLock?.();$('#help').hidden=false}});
 // ---- frame ----
 let last=0,slow=0,fast=0,clock=0,orb=0;
-function draw(){for(const o of B.lod){const d=(o.c.x-cam.position.x)**2+(o.c.z-cam.position.z)**2+(o.c.y-cam.position.y)**2;o.m.visible=d<(o.d+o.r)**2&&!(o.n&&d<o.n*o.n)}dome.position.copy(cam.position);if(level<2&&comp)comp.render();else R.render(scene,cam)}
+function draw(){stepRelief(cam.position,level<3&&!pl.up);for(const o of B.lod){const d=(o.c.x-cam.position.x)**2+(o.c.z-cam.position.z)**2+(o.c.y-cam.position.y)**2;o.m.visible=d<(o.d+o.r)**2&&!(o.n&&d<o.n*o.n)}dome.position.copy(cam.position);if(level<2&&comp)comp.render();else R.render(scene,cam)}
 function sim(dt){clock+=dt;M.U.uTime.value=clock;stepSky(dt);D.poll(dt);Tr.stepTrains(dt,cam.position);Pr.stepTraffic(dt,clock,playing&&!pl.up?pl:null,cam.position);step(dt);stepRooms();stepDoors(dt,K.active.values(),pl);if(playing){look();K.camera(cam,dt,first);hud(dt)}else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=false}
   R.toneMappingExposure=expo;stepSun()}
 let fpsN=0,fpsT=0;
@@ -120,7 +120,7 @@ async function boot(saved){try{
   await say('Bridging the river',.64);B.surroundings();await say('Laying track',.7);Tr.buildTransit();await say('Planting trees and parking cars',.8);const s=Pr.props();s.leaves=buildDoors();self.stats={...s,buildings:P.buildings.length,enter:E.length};B.flush();B.flushSigns();drawMap();await say('Turning on the lights',.93);
   $('#facts').textContent=`${P.buildings.length.toLocaleString()} buildings, ${E.length.toLocaleString()} you can walk into (${Math.round(E.length/P.buildings.length*100)}%)`;
   const pc=$('#places');pc.replaceChildren(...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k),e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;toDoor(b);lock()};return e}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>{const e=document.createElement('button');e.textContent=s.name+(s.line==='sub'?' subway':' sky rail');e.onclick=()=>{$('#map').hidden=true;toStation(s);lock()};return e}));
-  expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
+  for(const m of initRelief(B.world))Pr.moving3.add(m);expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
   if(R.compileAsync)await R.compileAsync(scene,cam).catch(()=>{});
   $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1}
@@ -128,4 +128,4 @@ async function boot(saved){try{
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
 self.G={D,first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,
- now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,level:()=>level,rooms:()=>stepRooms(true)};
+ now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};

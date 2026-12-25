@@ -16,6 +16,8 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/props.js`: trees, lamps, traffic, street detail
 - `site/js/cars.js`: car bodies
 - `site/js/doors.js`: swinging doors
+- `site/js/relief.js`: 3D ledges, piers, window units and pipes on the fronts near the camera
+- `site/js/clutter.js`: rooftop equipment and street furniture
 - `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
 - `site/js/pad.js`: PlayStation 4 controller
