@@ -1,3 +1,4 @@
+import * as Sfx from './sound.js';
 // Fireworks over the harbour, and the plaza fountain. Every star is worked out on the graphics card from the moment its shell bursts.
 import * as T from 'three';
 import {RNG,clamp,lerp} from './util.js';
@@ -36,7 +37,7 @@ export function stop(){show.on=false;script=[];cues=[];for(const a of uA.value)a
 const fl=U.uFlC.value,fp=U.uFlP.value;let left=0;
 export function step(dt,time,cam,busy,H){now=time;if(!pts)return;const dark=U.uNight.value;pts.material.uniforms.uPx.value=H*.9;
  if(show.on){show.t+=dt;while(script.length&&script[0][0]<=show.t)shell(0,...script.shift().slice(1));if(!script.length&&show.t>76){show.on=false;show.next=240}}else if(!busy&&show.auto&&dark>.5){show.next-=dt;if(show.next<=0)start()}
- fl.multiplyScalar(Math.exp(-dt*2.6));if(fl.r+fl.g+fl.b<.004)fl.setRGB(0,0,0);for(let i=cues.length-1;i>=0;i--){const c=cues[i];if(now<c.t)continue;cues.splice(i,1);left=7;const g=.55*(.25+dark)*c.k;fl.setRGB(Math.min(2.2,fl.r+c.c[0]*g),Math.min(2.2,fl.g+c.c[1]*g),Math.min(2.2,fl.b+c.c[2]*g));fp.set(...c.p);F.puff(c.p[0],c.p[1],c.p[2],{n:5,v:9,r:6,life:7,size:14,grow:3.5,c:[.1+c.c[0]*.05,.1+c.c[1]*.05,.12+c.c[2]*.05],a:.13,drag:1.4,dir:[1.5,-.5,.5]})}
+ fl.multiplyScalar(Math.exp(-dt*2.6));if(fl.r+fl.g+fl.b<.004)fl.setRGB(0,0,0);for(let i=cues.length-1;i>=0;i--){const c=cues[i];if(now<c.t)continue;Sfx.at('boom',...c.p,.32,800,1.85,.28,true);cues.splice(i,1);left=7;const g=.55*(.25+dark)*c.k;fl.setRGB(Math.min(2.2,fl.r+c.c[0]*g),Math.min(2.2,fl.g+c.c[1]*g),Math.min(2.2,fl.b+c.c[2]*g));fp.set(...c.p);F.puff(c.p[0],c.p[1],c.p[2],{n:5,v:9,r:6,life:7,size:14,grow:3.5,c:[.1+c.c[0]*.05,.1+c.c[1]*.05,.12+c.c[2]*.05],a:.13,drag:1.4,dir:[1.5,-.5,.5]})}
  left-=dt;pts.visible=show.on||left>0}
 // ---- fountain ----
 export function fountain(x,y,z){const n=900,a=new Float32Array(n*4),r=RNG(4);for(let i=0;i<n;i++)a.set([r(),r(),i%13,r()],i*4);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aD',new T.BufferAttribute(a,4));g.boundingSphere=new T.Sphere(new T.Vector3(0,3,0),12);

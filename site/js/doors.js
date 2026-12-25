@@ -1,3 +1,4 @@
+import * as Sfx from './sound.js';
 // Street doors. Every building has them; the ones you can use swing open as you walk up.
 import * as T from 'three';
 import {Builder,C,clamp} from './util.js';
@@ -29,4 +30,4 @@ export function buildDoors(){const all=[],D=new Builder();
  const F=new T.Mesh(D.geo(),outdoor);F.receiveShadow=true;world.add(F);
  for(const l of all)if(l.b)(l.b.leaves||=[]).push(l);return all.length}
 /** swing the doors of buildings close to the player */
-export function stepDoors(dt,active,pl){for(const {b} of active)if(b.leaves){const dx=pl.x-b.door[0],dz=pl.z-b.door[1],near=!pl.up&&Math.abs(pl.y-b.y)<3.5&&dx*dx+dz*dz<(b.special?30:14.5),k=1-Math.exp(-dt*(near?9:3.2));for(const l of b.leaves){const t=near?1:0;if(Math.abs(t-l.open)<.002){if(l.open!==t){l.open=t;place(l);l.mesh.instanceMatrix.needsUpdate=true;if(l.pane)l.pane.instanceMatrix.needsUpdate=true}continue}l.open+=(t-l.open)*k;place(l);l.mesh.instanceMatrix.needsUpdate=true;if(l.pane)l.pane.instanceMatrix.needsUpdate=true}}}
+export function stepDoors(dt,active,pl){for(const {b} of active)if(b.leaves){const dx=pl.x-b.door[0],dz=pl.z-b.door[1],near=!pl.up&&Math.abs(pl.y-b.y)<3.5&&dx*dx+dz*dz<(b.special?30:14.5),k=1-Math.exp(-dt*(near?9:3.2));for(const l of b.leaves){const t=near?1:0;if(near&&l.open===0)Sfx.cue('door',.18,1.23,.8);if(Math.abs(t-l.open)<.002){if(l.open!==t){l.open=t;place(l);l.mesh.instanceMatrix.needsUpdate=true;if(l.pane)l.pane.instanceMatrix.needsUpdate=true}continue}l.open+=(t-l.open)*k;place(l);l.mesh.instanceMatrix.needsUpdate=true;if(l.pane)l.pane.instanceMatrix.needsUpdate=true}}}

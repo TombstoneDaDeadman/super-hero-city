@@ -1,3 +1,4 @@
+import * as Sfx from './sound.js';
 // Short-lived effects: dust, sparks, smoke, spray, tracers, beams and shock rings. All drawn from two instanced pools.
 import * as T from 'three';
 import {clamp} from './util.js';
@@ -48,7 +49,7 @@ const DUST=[.27,.25,.22],SMOKE=[.06,.06,.065];
 export function dust(x,y,z,k=1){puff(x,y+.5*k,z,{n:Math.ceil(11*k),v:3.2*k,flat:1,dir:[0,.95,0],r:.6*k,life:1.3,size:.8*k,grow:1.5,c:DUST,a:.2,drag:1.6})}
 export function sparks(x,y,z,k=1,d){puff(x,y,z,{n:Math.ceil(14*k),v:9,dir:d,life:.55,size:.07,c:[5,2.6,.9],a:1,add:1,g:14,drag:.6,shape:2,floor:y-6})}
 export function chips(x,y,z,k=1,c=[.25,.3,.34],fl){puff(x,y,z,{n:Math.ceil(12*k),v:7,life:1.6,size:.12,c,a:1,g:16,drag:.3,shape:1,floor:fl})}
-export function boom(x,y,z,k=1){puff(x,y,z,{n:26*k,v:9*k,r:.5,life:.55,size:1.9*k,grow:3,c:[6,2.4,.6],a:.9,add:.85,drag:3.5});puff(x,y+.5,z,{n:22*k,v:5*k,dir:[0,3,0],r:1,life:2.6,size:2.2*k,grow:2.2,c:SMOKE,a:.55,drag:1.6});sparks(x,y,z,2*k);ring(x,y+.1,z,9*k,{c:[2.4,1.4,.7]})}
+export function boom(x,y,z,k=1){Sfx.at('boom',x,y,z,.55,160,1,.19);puff(x,y,z,{n:26*k,v:9*k,r:.5,life:.55,size:1.9*k,grow:3,c:[6,2.4,.6],a:.9,add:.85,drag:3.5});puff(x,y+.5,z,{n:22*k,v:5*k,dir:[0,3,0],r:1,life:2.6,size:2.2*k,grow:2.2,c:SMOKE,a:.55,drag:1.6});sparks(x,y,z,2*k);ring(x,y+.1,z,9*k,{c:[2.4,1.4,.7]})}
 export function spray(x,y,z,k=1,d){puff(x,y,z,{n:Math.ceil(16*k),v:3.4+2.2*k,dir:d||[0,4+2.2*k,0],r:.35*k,life:.9+.2*k,size:.075,c:[.75,.85,.9],a:.7,g:13,drag:.35,shape:2});puff(x,y+.2,z,{n:Math.ceil(7*k),v:1.6*k,dir:[0,2.2*k,0],r:.4*k,life:.8,size:.6*k,grow:1.4,c:[.6,.68,.74],a:.16,g:5,drag:1.2})}
 /** a fireball tens of metres across that climbs as it burns */
 export function inferno(x,y,z,k=1){puff(x,y+3*k,z,{n:70,v:15*k,dir:[0,13*k,0],r:3*k,life:1.9,size:7*k,grow:7*k,c:[5,1.9,.45],a:.75,add:.75,drag:1.9});puff(x,y+2*k,z,{n:26,v:7*k,r:2*k,life:.8,size:9*k,grow:9,c:[8,4.5,1.6],a:.8,add:1,drag:2});puff(x,y+9*k,z,{n:34,v:9*k,dir:[0,12*k,0],r:5*k,life:4.2,size:8*k,grow:4.5*k,c:[.1,.085,.08],a:.32,drag:1.1});puff(x,y+2,z,{n:60,v:34*k,dir:[0,20*k,0],life:1.8,size:.5*k,c:[6,3,1],a:1,add:1,g:16,drag:.5,shape:2})}

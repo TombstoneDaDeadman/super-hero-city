@@ -1,3 +1,4 @@
+import * as Sfx from './sound.js';
 // Water that moves: rolling waves on the harbour, and a ripple field around the player that anything can disturb.
 // Ripples travel, fade and bounce off the sea wall and the lake shore. waterY() gives the same surface the shader draws.
 import * as T from 'three';
@@ -23,7 +24,7 @@ function ripple(x,z){if(!mode)return 0;const a=x/CS-ox-.0,b=z/CS-oz,i=Math.floor
 /** surface height at a spot over the harbour or the lake */
 export function waterY(x,z){if(inLake(x,z))return LAKEY+ripple(x,z);const t=U.uTime.value;let y=0;for(const [a,b,A,w] of W)y+=A*Math.sin(a*x+b*z-w*t);return y+ripple(x,z)}
 /** something hits the water */
-export function splash(x,z,speed,size=1){const k=clamp(speed/9,.25,2.6)*clamp(size,.5,2.4)*.8;disturb(x,z,.7*size+.4,clamp(speed*.035,.05,.55));spray(x,waterY(x,z)+.1,z,k)}
+export function splash(x,z,speed,size=1){Sfx.at('splash',x,waterY(x,z),z,Math.min(.4,Math.abs(speed)/28),55,1,.25);const k=clamp(speed/9,.25,2.6)*clamp(size,.5,2.4)*.8;disturb(x,z,.7*size+.4,clamp(speed*.035,.05,.55));spray(x,waterY(x,z)+.1,z,k)}
 export function stepWater(dt,x,y,z){const lake=Math.hypot((x-P.LAKE.x)/(P.LAKE.rx+34),(z-P.LAKE.z)/(P.LAKE.rz+34))<1,sea=x<P.westX(z)+40||x>P.eastX(z)-40||z<P.LZ0+40||z>P.LZ1-40,m=y>90?0:lake?2:sea?1:0;
   sheet.position.x=x;sheet.position.z=z;if(m!==mode){mode=m;h.fill(0);vel.fill(0);ox=oz=1e9;busy=0;tex.needsUpdate=true;rip.value.z=0}if(!mode)return;centre(x,z);rip.value.z=SPAN;rip.value.w=mode===2?1:0;
   if(busy<=0)return;acc=Math.min(acc+dt,.05);let n=0,top=0;while(acc>=1/60&&n++<3){acc-=1/60;top=wave()}if(n){busy=top>.0015?4:busy-1;if(busy<=0){h.fill(0);vel.fill(0)}tex.needsUpdate=true}}
