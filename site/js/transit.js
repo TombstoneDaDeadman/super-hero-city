@@ -18,6 +18,12 @@ function subPath(){const zN=sub[0].z-62,zS=sub[sub.length-1].z+62,p=[],loop=(z,d
   const cr=(L)=>{const c=new T.CatmullRomCurve3(L.map(a=>new T.Vector3(a[0],0,a[1])));return c.getSpacedPoints(60).map(v=>[v.x,v.z])};
   for(let z=zS;z>zN;z-=5)p.push([X0+2.4,z]);p.push(...cr(loop(zN,-1,1)).slice(0,-1));for(let z=zN;z<zS;z+=5)p.push([X0-2.4,z]);p.push(...cr(loop(zS,1,-1)).slice(0,-1));return p.map(a=>[a[0],railY(a[1]),a[1]])}
 export const subLine=new Path(subPath());
+// ---- the running tunnels as walkable space: half width 2.35 m, floor .2 m under the rails, 4.1 m high ----
+export const TUBE={w:2.35,floor:-.2,roof:3.9};
+const bins=new Map(),BIN=10;{const p=subLine.p,n=p.length;for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n];for(let k=Math.floor((Math.min(a[2],b[2])-4)/BIN);k<=Math.floor((Math.max(a[2],b[2])+4)/BIN);k++){let q=bins.get(k);if(!q)bins.set(k,q=[]);q.push(i)}}}
+/** nearest tunnel to a spot: {d: signed distance from its centre line, y: rail height, px,pz: centre point, nx,nz: across}, or null */
+export function tunnel(x,z,o={}){const L=bins.get(Math.floor(z/BIN));if(!L)return null;let bd=36,hit=false;const p=subLine.p,n=p.length;for(const i of L){const a=p[i],b=p[(i+1)%n],ex=b[0]-a[0],ez=b[2]-a[2],l2=ex*ex+ez*ez||1,t=clamp(((x-a[0])*ex+(z-a[2])*ez)/l2,0,1),px=a[0]+ex*t,pz=a[2]+ez*t,d=(x-px)**2+(z-pz)**2;if(d<bd){bd=d;hit=true;const l=Math.sqrt(l2);o.px=px;o.pz=pz;o.y=a[1]+(b[1]-a[1])*t;o.nx=-ez/l;o.nz=ex/l;o.dx=ex/l;o.dz=ez/l;o.d=(x-px)*o.nx+(z-pz)*o.nz}}return hit?o:null}
+export const inStation=(x,z)=>Math.abs(x-X0)<13.4&&sub.some(s=>Math.abs(z-s.z)<HL);
 // sky rail centre line
 const sk=TRANSIT.sky,xA=ax(sk.a0),xB=ax(sk.a1),zA=S[sk.j0].z,zB=S[sk.j1].z,RR=sk.R;
 const skyPts=(()=>{const p=[],arc=(cx,cz,a0)=>{for(let i=1;i<12;i++){const a=a0+i/12*Math.PI/2;p.push([cx+Math.cos(a)*RR,cz+Math.sin(a)*RR])}},ln=(a,b)=>{const n=Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let i=0;i<=n;i++)p.push([lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)])};
@@ -62,8 +68,8 @@ export function buildTransit(){
    for(let q=-3;q<=3;q++){if(q===0||q===1)continue;const zz=s.z+q*11,L=5;const xx=Wl-k*.05;k>0?sign(s.name,[xx,y+2.5,zz-L/2],[0,L],.45,ST.sub):sign(s.name,[xx,y+2.5,zz+L/2],[0,-L],.45,ST.sub)}
    for(const q of[-20,20]){const zz=s.z+q,x=X0+k*7.2;for(const d of[1,-1])sign(k>0?'Uptown  ·  The Heights':'Downtown  ·  Harbor Point',[x-d*1.7,c-1.05,zz+d*.05],[d*3.4,0],.42,['#101214','#ffffff']);w(x-1.75,c-1.1,zz-.045,x+1.75,c-.6,zz+.045,C('#101214'),5);w(x-1.4,c-.6,zz-.02,x-1.36,c,zz+.02,dark,5);w(x+1.36,c-.6,zz-.02,x+1.4,c,zz+.02,dark,5)}}
   // track bed
-  B.quad([X0-3.95,ry-.2,z1],[X0+3.95,ry-.2,z1],[X0+3.95,ry-.2,z0],[X0-3.95,ry-.2,z0],C('#3b3834'),10);solid({x0:X0-4,y0:ry-2,z0,x1:X0+4,y1:ry-.2,z1});for(let q=0;q<15;q++){const zz=lerp(z0+2,z1-2,q/14);w(X0-.15,ry-.2,zz-.15,X0+.15,c,zz+.15,C('#1d5a4c'),5)}
-  for(const zz of[z0,z1]){box(X0-4.9,ry-1,zz-.6,X0+4.9,c+1,zz+.6);const d=zz===z0?1:-1;const q=(a,b,u,v)=>d>0?B.quad([a,u,zz],[b,u,zz],[b,v,zz],[a,v,zz],con,10):B.quad([b,u,zz],[a,u,zz],[a,v,zz],[b,v,zz],con,10);q(X0-4.9,X0+4.9,ry+3.9,c);q(X0-4.9,X0-4.75,ry-.2,ry+3.9);q(X0+4.75,X0+4.9,ry-.2,ry+3.9);q(X0-.1,X0+.1,ry-.2,ry+3.9)}
+  B.quad([X0-3.95,ry-.2,z1],[X0+3.95,ry-.2,z1],[X0+3.95,ry-.2,z0],[X0-3.95,ry-.2,z0],C('#3b3834'),10);solid({x0:X0-4,y0:ry-2,z0,x1:X0+4,y1:ry-.2,z1});for(let q=0;q<15;q++){const zz=lerp(z0+2,z1-2,q/14);w(X0-.15,ry-.2,zz-.15,X0+.15,c,zz+.15,C('#1d5a4c'),5);box(X0-.15,ry-.2,zz-.15,X0+.15,c,zz+.15)}
+  for(const zz of[z0,z1]){box(X0-4.9,ry+3.9,zz-.6,X0+4.9,c+1,zz+.6);const d=zz===z0?1:-1;const q=(a,b,u,v)=>d>0?B.quad([a,u,zz],[b,u,zz],[b,v,zz],[a,v,zz],con,10):B.quad([b,u,zz],[a,u,zz],[a,v,zz],[b,v,zz],con,10);q(X0-4.9,X0+4.9,ry+3.9,c);q(X0-4.9,X0-4.75,ry-.2,ry+3.9);q(X0+4.75,X0+4.9,ry-.2,ry+3.9);q(X0-.1,X0+.1,ry-.2,ry+3.9)}
  }
  // running tunnels
  {const L=subLine,n=Math.floor(L.L/5),h=2.35;const inSt=z=>sub.some(s=>Math.abs(z-s.z)<HL-.01);let prev=null;for(let i=0;i<=n;i++){const s=i/n*L.L,p=L.at(s,[]),q=L.at(s+1,[]),d=[q[0]-p[0],q[2]-p[2]],l=Math.hypot(...d),r=[-d[1]/l,d[0]/l];const st=inSt(p[2])&&Math.abs(p[0]-X0)<2.6;const cur={p,r,st,s};

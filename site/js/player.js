@@ -4,7 +4,7 @@ import {Builder,C,clamp,lerp,polyArea} from './util.js';
 import * as P from './plan.js';
 import {near,ramps,holes,world} from './build.js';
 import {outdoor} from './shaders.js';
-import {trains,sub} from './transit.js';
+import {trains,sub,tunnel,inStation,TUBE} from './transit.js';
 import {cars} from './props.js';
 export const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:-.08,face:0,fly:false,ground:true,ride:null,up:null,indoor:0,under:false,speed:0};
 export const active=new Map(); // building id -> built ground floor
@@ -31,8 +31,11 @@ export function shellOf(b,room){const y0=b.y-3,y1=b.y+b.gh,o=[];const f=(x0,z0,x
   if(fd<2){f(b.x0,b.z0,x0,b.z1);f(x1,b.z0,b.x1,b.z1);fd===0?f(x0,b.z0,x1,z0):f(x0,z1,x1,b.z1)}else{f(b.x0,b.z0,b.x1,z0);f(b.x0,z1,b.x1,b.z1);fd===2?f(b.x0,z0,x0,z1):f(x1,z0,b.x1,z1)}o.push({x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:b.y-3,y1:b.y});return o}
 // ---- collision core ----
 // The rule that keeps you in the world: every small step starts from a spot that is known to be good and may only end in one.
-const STEP=.5,X0S=P.ax(P.TRANSIT.sub.ave);
-const inSub=(x,z,y,t)=>y<t-1.6&&Math.abs(x-X0S)<13.4&&sub.some(s=>Math.abs(z-s.z)<42);
+const STEP=.5;
+const tn={},SLACK=TUBE.w-RAD;
+/** inside a running tunnel, between stations */
+export const tube=(x,z,y,m=0)=>{const t=tunnel(x,z,tn);return t&&!inStation(x,z)&&Math.abs(t.d)<SLACK+m&&y>t.y-1.4&&y<t.y+TUBE.roof+.3?t:null};
+const inSub=(x,z,y,t)=>y<t-1.6&&(inStation(x,z)||!!tube(x,z,y,.06));
 const pushAt=[0,0,0];
 /** how far a standing body reaches into solid o; the way out goes to pushAt */
 function reach(o,x,z){if(o.poly){const p=polyPush(o.poly,x,z,RAD);if(!p)return 0;pushAt[0]=p[0];pushAt[1]=p[1];return RAD-p[2]}
@@ -44,7 +47,7 @@ const blocks=(o,y)=>o.y1>y+STEP&&o.y0<y+H-.05;
 function bank(x,y,z){if(pl.up)return false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1)return false;if(inHole(x,z))return false;const t=terrain(x,z);return t>y+.75&&!inSub(x,z,y,t)}
 export function clear(x,y,z,L,tol=.03){for(const o of L)if(blocks(o,y)&&reach(o,x,z)>tol)return false;return !bank(x,y,z)}
 function groundAt(x,z,y,L){let g=-1e9;if(pl.up)g=pl.up.y;else{let room=false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1){room=true;if(a.b.y<=y+1.2)g=a.b.y}
-   if(!room&&!inHole(x,z)){const t=terrain(x,z);if(!inSub(x,z,y,t))g=t}
+   if(!room&&!inHole(x,z)){const t=terrain(x,z);if(!inSub(x,z,y,t))g=t;else if(!inStation(x,z)&&tube(x,z,y,.06))g=tn.y+TUBE.floor}
    for(const r of ramps)if(x>=r.x0-.1&&x<=r.x1+.1&&z>=r.z0&&z<=r.z1){const t=r.axis==='z'?(z-r.z0)/(r.z1-r.z0):(x-r.x0)/(r.x1-r.x0),h=lerp(r.a,r.b,t);if(h<=y+.75&&h>g)g=h}}
   for(const o of L)if(o.y1<=y+STEP&&o.y1>g){if(o.poly){if(!polyPush(o.poly,x,z,.05))continue}else if(!inR(o,x,z,RAD*.6))continue;g=o.y1}return g}
 const safe={x:0,y:0,z:0,ok:false};
@@ -64,10 +67,13 @@ export function move(dt,wish,jump,down){
   const sx=pl.x,sz=pl.z,n=clamp(Math.ceil(Math.hypot(pl.vx,pl.vy,pl.vz)*dt/.2),1,48),h=dt/n;
   for(let s=0;s<n;s++){const ox=pl.x,oy=pl.y,oz=pl.z;let x=ox+pl.vx*h,z=oz+pl.vz*h;const L=solids(x,z);
     for(let it=0;it<5;it++){let hit=false;for(const o of L)if(blocks(o,oy)&&reach(o,x,z)>1e-4){x+=pushAt[0];z+=pushAt[1];hit=true}if(!hit)break}
+    // tunnel walls: slide along them
+    const low=!pl.up&&oy<P.G(ox,oz)-1.6,hug=()=>{if(low&&!inStation(x,z)&&tube(x,z,oy,1.6)&&Math.abs(tn.d)>SLACK-.01){const q=(SLACK-.01)*Math.sign(tn.d)-tn.d;x+=tn.nx*q;z+=tn.nz*q}};hug();
     // carriages with closed doors are solid; open doors let you in
     if(!pl.up)for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>130||oy<c.pos[1]-1.6||oy>c.pos[1]+3)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),lx=ex*cs-ez*sn,lz=ex*sn+ez*cs,hw=t.g.w,hl=t.g.L/2;if(Math.abs(lx)>hw+RAD||Math.abs(lz)>hl+.2)continue;
       if(oy>c.pos[1]+2)continue;
       const door=t.open>.6&&lx<0&&t.g.doors.some(d=>Math.abs(lz-d)<t.g.dw-.12);if(door&&oy>c.pos[1]-.5){if(lx>-hw+.25){pl.ride={t,c,x:lx,z:lz};pl.y=c.pos[1];pl.vx=pl.vz=pl.vy=0;pl.fly=false;pl.x=x;pl.z=z;return}}else{const s=Math.abs(lx)>=hw-.4||Math.abs(lz)<hl-1?Math.sign(lx||1):0;if(s){const nx=s*(hw+RAD+.01)-lx;x+=nx*cs;z-=nx*sn}}}
+    hug();
     // railings along the shore: you can jump over them, not walk through them
     const kept=!pl.up&&oy<terrain(ox,oz)+1&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
     x=clamp(x,-2350,2350);z=clamp(z,-2350,2350);
@@ -76,6 +82,7 @@ export function move(dt,wish,jump,down){
     let y=oy+pl.vy*h,g=groundAt(x,z,oy,L);
     if(g>oy+.02&&!clear(x,g,z,L)){x=ox;z=oz;g=groundAt(x,z,oy,L)}
     if(pl.vy>0)for(const o of L)if(o.y0>=oy+H-.12&&o.y0<y+H&&(o.poly?polyPush(o.poly,x,z,.1):inR(o,x,z,RAD*.7))){y=Math.max(oy,Math.min(y,o.y0-H-.01));pl.vy=0}
+    if(low&&!inStation(x,z)&&tube(x,z,oy,.1)&&y>tn.y+TUBE.roof-H-.05){y=Math.max(oy>tn.y+TUBE.roof-H-.05?tn.y+TUBE.roof-H-.05:oy,tn.y+TUBE.roof-H-.05);pl.vy=Math.min(0,pl.vy)}
     if(!pl.up&&g<=.01&&wet(x,z)){if(pl.fly){g=.6;if(y<g){y=g;pl.vy=Math.max(0,pl.vy)}pl.ground=false;pl.x=x;pl.y=y;pl.z=z;continue}if(y<=0){pl.x=x;pl.z=z;return ashore()}}
     if(y<=g+(pl.ground&&!pl.fly&&pl.vy<=0?.42:0)&&pl.vy<=.01){y=g;pl.vy=0;pl.ground=true;if(pl.fly&&down)pl.fly=false}else pl.ground=false;if(y<g)y=g;
     pl.x=x;pl.y=Math.min(y,900);pl.z=z}
@@ -89,7 +96,7 @@ function rideMove(dt,w){const r=pl.ride,c=r.c,t=r.t;const cs=Math.cos(c.yaw),sn=
   pl.x=c.pos[0]+r.x*cs+r.z*sn;pl.z=c.pos[2]-r.x*sn+r.z*cs;pl.y=c.pos[1]-Math.sin(c.pitch)*r.z;pl.ground=true;pl.vx=pl.vz=lx*0;pl.speed=Math.hypot(lx,lz)*3;pl.under=t.line==='sub'}
 // ---- camera ----
 function inTrain(x,y,z){for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>90||y<c.pos[1]-1||y>c.pos[1]+3.1)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);if(Math.abs(ex*cs-ez*sn)<t.g.w+.2&&Math.abs(ex*sn+ez*cs)<t.g.L/2+.2)return true}return false}
-function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;return false}
+function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<P.G(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
 let camD=5;const buf=[];
 export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62;let want=first?0:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?6.5+Math.min(4,pl.speed*.03):4.6;
   const sh=first||pl.ride?0:.42,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
