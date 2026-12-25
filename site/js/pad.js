@@ -56,7 +56,7 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
     pad.move=stick(ax[0],ax[1],.15,1.25);const l=stick(ax[2],ax[3],.12,1.9),k=[.6,1,1.5][+opt.look]??1;pad.look=[l[0]*3.1*k*dt,l[1]*2*k*dt*(opt.flip==='1'?-1:1)];
     if(l[0]||l[1])recentre=null;h.turn(pad.look[0],pad.look[1]);
     if(hit(L1))recentre=h.face();if(recentre!=null){let d=recentre-h.yaw();d=Math.atan2(Math.sin(d),Math.cos(d));const q=1-Math.exp(-dt*10);h.turn(d*q,h.pitch()*q+.08*q);if(Math.abs(d)<.02)recentre=null}
-    if(hit(X))h.jump();if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(CIRCLE))h.use();if(hit(R3))h.first();if(hit(UP))h.time();if(hit(DOWN))h.fly();
+    if(hit(X))h.jump();if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(CIRCLE))h.use();if(hit(R3))h.first();if(hit(UP))h.time();if(hit(DOWN))h.down();
     if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
     if(hit(SQUARE))h.press('melee');if(hit(TRI))h.press('tri');if(hit(L2))h.press('aim');if(hit(R1))h.press('a3');if(hit(R2))h.press('fire');if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.melee=pad.b[SQUARE];
     pad.rise=pad.b[X];pad.sink=pad.b[CIRCLE]}

@@ -5,6 +5,7 @@ import {clamp,lerp} from './util.js';
 import {U,patch,TOP,pool,paneMat} from './shaders.js';
 import {world} from './build.js';
 import * as F from './fx.js';
+import * as Li from './lightning.js';
 import * as B from './bodies.js';
 import {pl,ray,terrain,wet as onWater} from './player.js';
 import {scare} from './people.js';
@@ -56,15 +57,14 @@ function splashes(){const n=900,q=new T.PlaneGeometry(1,1),g=new T.InstancedBuff
   }`}));m.frustumCulled=false;m.renderOrder=6;m.visible=false;group.add(m);return m}
 // ---- lightning ----
 const rn=(a,b)=>a+(b-a)*Math.random();
-export const BLUE=[1.6,3.1,7.5],WHITE=[7,9,13];
 /** a flash that lights streets, walls and water from where it happens */
 export function flash(x,y,z,k=1){U.uFlP.value.set(x,y,z);U.uFlC.value.setRGB(Math.min(2.4,.62*k),Math.min(2.2,.8*k),Math.min(3,1.2*k))}
-/** jagged lightning between two points, thick in the middle, with side branches. o: w width, j sideways, n joints, br branches, life */
-export function jag(a,b,o={}){const n=o.n??12,L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),j=o.j??L*.045,w=o.w??.3,life=o.life??.26,al=o.a??1;let p=a,ox=0,oy=0,oz=0;for(let i=1;i<=n;i++){const t=i/n,e=i===n?0:1;ox=ox*.6+rn(-j,j);oy=oy*.6+rn(-j,j)*.6;oz=oz*.6+rn(-j,j);const q=[a[0]+(b[0]-a[0])*t+ox*e,a[1]+(b[1]-a[1])*t+oy*e,a[2]+(b[2]-a[2])*t+oz*e];F.streak(p,q,{w:w*4.2,c:BLUE,a:.16*al,life:life*1.25});F.streak(p,q,{w,c:WHITE,a:al,life});
-  if(o.br&&i>1&&i<n&&Math.random()<o.br/n){let s=q;const m=3+(Math.random()*3|0),d=[(b[0]-a[0])/L,(b[1]-a[1])/L,(b[2]-a[2])/L],sx=rn(-1,1),sz=rn(-1,1);for(let k=0;k<m;k++){const u=L/n*.8,e2=[s[0]+(d[0]+sx*.8)*u+rn(-j,j)*.6,s[1]+d[1]*u*.8+rn(-j,j)*.4,s[2]+(d[2]+sz*.8)*u+rn(-j,j)*.6];F.streak(s,e2,{w:w*.45*(1-k/m*.6),c:[4,5.5,10],a:.8*al,life:life*.8});s=e2}}p=q}}
-/** a bolt from the clouds to a point */
-export function bolt(x,y,z,o={}){const h=o.h??230,k=o.k??1,top=[x+rn(-45,45),y+h,z+rn(-45,45)];jag(top,[x,y,z],{w:(o.w??.3)*k,n:o.n??30,br:o.br??7,life:.3,j:h*.022});flash(x,y+45,z,1.6*k);now.fla=Math.max(now.fla,(o.fla??.75)*k);again=.13;
- if(!o.far){F.puff(x,y+.4,z,{n:2,v:0,life:.16,size:5*k,c:[2.4,3.6,7],a:.9,add:1});F.puff(x,y+.4,z,{n:26,v:11,life:.5,size:.12,c:[4,6,12],a:1,add:1,g:12,drag:.8,shape:2,floor:y-4});F.ring(x,y+.15,z,9*k,{c:[1.2,2,4],life:.45})}}
+/** lightning between two points or two moving things; see strike() in lightning.js */
+export const jag=Li.strike;
+/** a bolt from the clouds to a point (or to something that moves) */
+export function bolt(x,y,z,o={}){const h=o.h??230,k=o.k??1,top=[x+rn(-45,45),y+h,z+rn(-45,45)];Li.strike(top,o.to||[x,y,z],{w:(o.w??.085)*k,br:o.br??11,sky:1,rough:.10,halo:o.far?.8:1});flash(x,y+45,z,1.6*k);now.fla=Math.max(now.fla,(o.fla??.75)*k);again=.13;
+ if(!o.far){/* it runs out along the ground */for(let i=0;i<6;i++){const a=i*1.05+rn(-.4,.4),r=rn(1.6,4.6)*k;Li.strike([x,y+.12,z],[x+Math.cos(a)*r,y+rn(.05,.25),z+Math.sin(a)*r],{w:.016,br:2,life:rn(.16,.34),halo:.5})}
+  F.puff(x,y+.3,z,{n:2,v:0,life:.13,size:2.6*k,c:[1.8,2.7,5.6],a:.7,add:1});F.puff(x,y+.3,z,{n:30,v:12,life:.55,size:.07,c:[5,6,9],a:1,add:1,g:14,drag:.7,shape:2,floor:y-4});F.ring(x,y+.12,z,8*k,{c:[.8,1.3,2.6],life:.35,a:.35})}}
 /** where a line straight down from the sky first lands */
 export function under(x,z){const g=onWater(x,z)?W.waterY(x,z):terrain(x,z),r=ray(x,g+300,z,[0,-1,0],300);return Math.max(g,r?r.y:g)}
 const near=(a,b,k)=>Math.abs(b-a)<.002?b:a+(b-a)*k;
@@ -78,9 +78,9 @@ export function step(dt,cam,low,busy){const M=MODES[now.mode],hi=low?1-clamp((ca
  if(drops){drops.visible=now.r>.03&&low&&hi>.5;drops.material.uniforms.uA.value=now.r}
  if(low&&hi>.4){
   // the storm throws its own bolts, near and far
-  if(M.b&&now.g>.5&&(boltT-=dt)<=0){boltT=rn(2.2,6.5)/M.b;const a=rn(0,6.283),d=rn(90,430),x=cam.x+Math.cos(a)*d,z=cam.z+Math.sin(a)*d;bolt(x,under(x,z),z,{far:1,w:.34+d*.0024,h:rn(230,330),fla:.35+.45*(1-d/430),br:8})}
+  if(M.b&&now.g>.5&&(boltT-=dt)<=0){boltT=rn(2.2,6.5)/M.b;const a=rn(0,6.283),d=rn(90,430),x=cam.x+Math.cos(a)*d,z=cam.z+Math.sin(a)*d;bolt(x,under(x,z),z,{far:1,w:.11+d*.0008,h:rn(230,330),fla:.35+.45*(1-d/430),br:14})}
   // in a thunderstorm the sky picks out enemies by itself
-  if(M.id==='storm'&&now.g>.6&&(foeT-=dt)<=0){foeT=rn(2.6,4.2);const L=hooks.foes.filter(f=>!f.dead&&!f.quiet&&f.kind!=='bomb'&&Math.hypot(f.p.x-pl.x,f.p.z-pl.z)<90);if(L.length){const f=L[Math.random()*L.length|0];bolt(f.p.x,f.p.y+(f.eye||0),f.p.z,{k:.8});f.hit(2,'bolt');scare(f.p.x,f.p.z,22,4,f.p.y)}}
+  if(M.id==='storm'&&now.g>.6&&(foeT-=dt)<=0){foeT=rn(2.6,4.2);const L=hooks.foes.filter(f=>!f.dead&&!f.quiet&&f.kind!=='bomb'&&Math.hypot(f.p.x-pl.x,f.p.z-pl.z)<90);if(L.length){const f=L[Math.random()*L.length|0];bolt(f.p.x,f.p.y+(f.eye||0),f.p.z,{k:.8,to:()=>f.gone?null:[f.p.x,f.p.y+(f.eye||0),f.p.z]});f.hit(2,'bolt');scare(f.p.x,f.p.z,22,4,f.p.y)}}
   // hurricane: everything that is loose starts to move
   if(now.w>.55){for(const b of B.bodies)if(!b.held&&!b.gone&&!b.sleep){const a=dt*now.w*9*clamp(500/b.mass,.18,2.2);b.v.x+=DIR[0]*a;b.v.z+=DIR[1]*a;if(b.mass<400&&b.v.y<2)b.v.y+=dt*11*now.w}
    if(!pl.up&&!pl.indoor&&!pl.under&&(gustT-=dt)<=0){gustT=rn(.7,1.5);const a=rn(-1.1,1.1),d=rn(9,34),x=pl.x-Math.sin(pl.yaw+a)*-d,z=pl.z-Math.cos(pl.yaw+a)*d,y=terrain(x,z);if(!onWater(x,z)){if(B.bodies.length<26)hooks.blast(x,y+.6,z,8.5,11,{dir:[DIR[0],0,DIR[1]],up:.75,max:2700,kind:'punch'});scare(x,z,20,8,y);F.dust(x,y,z,1.3);F.puff(x,y+1.5,z,{n:14,v:3,dir:[DIR[0]*17,3,DIR[1]*17],r:4,life:1.5,size:.12,c:[.10,.09,.06],a:1,shape:1,g:2,drag:.3});for(let i=0;i<5;i++){const u=rn(-7,7),v=rn(-7,7),h=rn(.4,4);F.streak([x+u,y+h,z+v],[x+u+DIR[0]*7,y+h+rn(-.3,.6),z+v+DIR[1]*7],{w:.05,c:[.6,.63,.68],a:.22,add:.4,life:.35})}hooks.rumble(.12,.2,120)}}}

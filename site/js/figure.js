@@ -55,10 +55,15 @@ const MOVES={
  back:[mv({la:1.2,lo:.7,le:1.9,tw:.6}),mv({la:1.55,lo:-.75,le:.1,tw:-.65,ln:.16,ra:.2,ro:.5,re:1.3,ll:.6,lk:-.7})],
  slam:[mv({la:3,lo:-.1,le:.5,ra:3,ro:.1,re:.5,bw:.25,ln:-.15,dy:.16,ll:.1,lk:-.6,rl:.1,rk:-.8,tw:0}),mv({la:.85,lo:-.08,le:.05,ra:.85,ro:.08,re:.05,bw:-.45,ln:.42,dy:-.34,ll:1.15,lk:-1.7,rl:-.1,rk:-1.25,tw:0})],
  clap:[mv({la:1.25,lo:-1.35,le:.35,ra:1.25,ro:1.35,re:.35,tw:0,bw:.24,ln:-.14,dy:.03,ll:.35,lk:-.45,rl:-.3,rk:-.35}),mv({la:1.5,lo:.2,le:.12,ra:1.5,ro:-.2,re:.12,tw:0,bw:-.22,ln:.24,dy:-.14,ll:.85,lk:-1.05,rl:-.55,rk:-.45})],
+ // with the hammer: across, back across, up from below, down from above
+ hamA:[mv({ra:.75,ro:1.5,re:1.25,tw:-1,ln:-.06,dy:-.12,la:.9,le:1.5}),mv({ra:1.45,ro:-.55,re:.2,tw:1.05,ln:.26,dy:-.16,la:-.4,lo:-.5,le:1.3,ll:.85,lk:-.95,rl:-.7,rk:-.2})],
+ hamB:[mv({ra:1.35,ro:-.95,re:1.35,tw:.95,dy:-.12,la:.2,le:1.4}),mv({ra:1.4,ro:1.05,re:.12,tw:-.85,ln:.18,dy:-.12,la:.9,lo:-.4,le:1.2,ll:.7,lk:-.8,rl:-.55})],
+ hamU:[mv({ra:-1.0,ro:.25,re:.35,tw:-.6,dy:-.26,bw:-.35,ll:.8,lk:-1.3,rl:.1,rk:-1.1,la:.9}),mv({ra:2.75,ro:.02,re:.15,tw:.55,ln:-.14,dy:.12,bw:.14,la:-.5,lo:-.5,le:.7,ll:-.05,lk:-.1,rl:-.35,rk:-.3})],
+ hamS:[mv({la:2.6,lo:.15,le:1.0,ra:2.95,ro:-.05,re:1.0,bw:.28,ln:-.18,dy:.2,ll:.3,lk:-.9,rl:-.1,rk:-1.0,tw:-.15}),mv({la:-.4,lo:-.7,le:.7,ra:.95,ro:-.12,re:.05,bw:-.55,ln:.48,dy:-.4,ll:1.25,lk:-1.75,rl:-.2,rk:-1.3,tw:.35})],
  charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.16,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
 function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
- const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam'||m.n==='clap';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
+ const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='clap';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
 export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic'};
@@ -81,7 +86,7 @@ const TV=[];for(let i=0;i<8;i++)TV.push(new T.Vector3());const o_=o=>o.wing?1:0;
 // ---- poses ----
 let ph=0,lean=0,roll=0,ty=0;export const act={m:null,arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0,zapL:0,zapR:0,call:0};
 /** st: name of the current state; k: extra numbers {aim: camera pitch} */
-export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.order='YXZ';const sp=pl.speed,mv=sp>.3;let d=((-pl.face-fig.rotation.y+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const turn=d;fig.rotation.y+=d*(1-Math.exp(-dt*(st==='aim'?22:12)));
+export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.order='YXZ';const sp=pl.speed,mv=sp>.3;let d=((-pl.face-fig.rotation.y+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const turn=d;fig.rotation.y+=d*(1-Math.exp(-dt*(k.beam?40:st==='aim'?22:12)));if(turned&&!k.beam){const h=L.head.rotation,q=Math.exp(-dt*10);h.y*=q;h.z*=q;if(Math.abs(h.y)<.01){h.y=0;turned=0}}
  const E=1-Math.exp(-dt*(st==='run'?26:12)),s=(o,a,v)=>o.rotation[a]+=(v-o.rotation[a])*E,A=(o,x,z=0,y=0)=>{s(o,'x',x);s(o,'z',z);s(o,'y',y)};let ln=0,rl=0,drop=0;const {ll,lr,al,ar,body,head}=L;let hz=0,bz=0,by=0;
  const legs=(a,b,c,e,z=0)=>{A(ll,a,-z);A(lr,b,z);A(ll.shin,c);A(lr.shin,e)},arms=(a,b,za,zb,fa,fb)=>{A(al,a,za);A(ar,b,zb);A(al.fore,fa);A(ar.fore,fb)};
  if(st==='fly'){const f=clamp(sp/28,0,1);/* point the way you fly: upright going up, head first going down */ln=f*clamp(1.32-Math.asin(clamp(pl.vy/(sp||1),-1,1))*.94,-.05,2.75);drop=f*clamp(ln-1.4,0,1.35)*1.15;rl=clamp(-turn*1.2,-.6,.6)*f;legs(-.05,.22*(1-f*.6),-.08,-.5*(1-f));arms(lerp(-.1,-.2,f),lerp(-.1,2.95,f),-.22*(1-f*.5),.22*(1-f),.15,.1);A(head,f*.95);A(body,0)}
@@ -99,6 +104,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  else if(k.carry==='mind'){A(ar,1.5+pl.pitch*.6,.05);A(ar.fore,.15);A(al,.7,-.5);A(al.fore,1.1)}
  for(const q of['punch','cast','throw_','armL','armR','zapL','zapR','call'])act[q]=Math.max(0,act[q]-dt);
  if(act.throw_>0){const t=act.throw_/.3;A(al,1.1+1.9*t,-.15);A(ar,1.1+1.9*t,.15);A(body,-.35*(1-t))}
+/* the hammer drawn back over the shoulder, ready to be thrown */if(act.load>0){const u=.35;ar.rotation.x=lerp(ar.rotation.x,2.55,u);ar.rotation.z=lerp(ar.rotation.z,.55,u);ar.fore.rotation.x=lerp(ar.fore.rotation.x,1.25,u);al.rotation.x=lerp(al.rotation.x,1.35,u);al.fore.rotation.x=lerp(al.fore.rotation.x,.2,u);s(body,'y',-.55);s(body,'x',.12)}
  if(act.punch>0){const t=1-act.punch/.32;const e=t<.3?-1.1+t*2:1.62;ar.rotation.x=lerp(ar.rotation.x,e,.55);ar.fore.rotation.x=lerp(ar.fore.rotation.x,t<.3?1.7:.05,.55);s(body,'y',t<.3?-.5:.45)}
  if(act.cast>0){const u=1.55+pl.pitch*.9;ar.rotation.x=lerp(ar.rotation.x,u,.5);ar.fore.rotation.x=lerp(ar.fore.rotation.x,.08,.5)}
  for(const [q,o,s_] of[['zapR',ar,1],['zapL',al,-1]])if(act[q]>0){const u=1.55+pl.pitch+(st==='fly'?ln:0);o.rotation.x=lerp(o.rotation.x,u,.6);o.rotation.z=lerp(o.rotation.z,-.05*s_,.5);o.fore.rotation.x=lerp(o.fore.rotation.x,.06,.6);s(body,'y',.28*s_)}
@@ -114,4 +120,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
 export function hand(i,o=new T.Vector3(),len=L.hand||.33){if(cape===elastic){const e=elastic.hand(i,o);if(e)return e}const a=i<0?L.al:L.ar;a.fore.updateWorldMatrix(true,false);return o.set(0,-len,0).applyMatrix4(a.fore.matrixWorld)}
 /** world position of an eye */
 export function eye(i,o=new T.Vector3()){L.head.updateWorldMatrix(true,false);const e=L.eye;return(e?o.set(i*e[0],e[1],e[2]):o.set(i*.033,.12,-.105)).applyMatrix4(L.head.matrixWorld)}
+/** turn the head so that the eyes face a point, as far as a neck allows */
+const gq=new T.Quaternion(),gv=new T.Vector3();export function gaze(p){const h=L.head;for(let i=0;i<2;i++){eye(0,gv);h.parent.getWorldQuaternion(gq).invert();gv.set(p[0]-gv.x,p[1]-gv.y,p[2]-gv.z).normalize().applyQuaternion(gq);h.rotation.order='YXZ';h.rotation.set(clamp(Math.asin(clamp(gv.y,-1,1)),-1.1,1.45),clamp(Math.atan2(-gv.x,-gv.z),-1.35,1.35),0);turned=1}h.updateWorldMatrix(false,true)}
+let turned=0;
 export const getCape=()=>cape;

@@ -32,6 +32,8 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/bodies.js`: loose objects that can be lifted, thrown and knocked about
 - `site/js/people.js`: civilians
 - `site/js/water.js`: waves, ripples, splashes
+- `site/js/lightning.js`: every lightning bolt in the game. Bolts are grown by halving, branch, and stay tied to a hand, a hammer or an enemy. Test: `moortest.js` at 160x90 (beams and lightning start on the body in every movement)
+- `site/js/hammer.js`, `hammer-data.js`: Thor's hammer from `herobake/design-hammer.png` (`paint_hammer.py`). `Thor.hammer(true or false)` in `thor.js` gives or takes it; a mission can call it too
 - `site/js/fx.js`: dust, sparks, smoke, beams
 - `site/js/melee.js`: four-hit combos per hero, charged fists
 - `site/js/missions.js`: one mission per hero, the street fight, enemies, health

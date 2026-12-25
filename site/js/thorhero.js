@@ -12,7 +12,7 @@ const QUILT=`vec3 quilt(vec2 p){vec2 q=vec2(p.x/15.2+p.y/17.,p.x/15.2-p.y/17.);v
 // iron is told from leather and skin by having no colour of its own
 const IRON=`vec3 V=normalize(cameraPosition-vWP);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));float fe=iron*(1.-smoothstep(.16,.36,(hi-lo)/(hi+.004)))*smoothstep(.022,.075,hi);gR=mix(.62,.34,fe);gM=.62*fe;c*=1.+.35*fe;gE+=envCol(reflect(-V,normalize(vWN)),.32)*c*fe*.95;`;
 const END=`float rim=pow(clamp(1.-abs(dot(normalize(vWN),V)),0.,1.),3.);gE+=c*(.34*uMid+.14*uNight)+(c*.6+vec3(.005,.006,.008))*rim*(.3+.6*uMid)+vec3(.10,.35,.9)*rim*uChg*.35;diffuseColor.rgb=c;`;
-const body={...skin,fd:'uniform sampler2D uL,uB,uSk,uSp;uniform float uK,uChg;flat varying float vK;varying vec3 vB,vBn;'+CUT+QUILT,
+const body={...skin,vc:skin.vc.replace('abs(position.x)>.304','abs(position.x)>(position.y<.818?.26:.3035)'),fd:'uniform sampler2D uL,uB,uSk,uSp;uniform float uK,uChg;flat varying float vK;varying vec3 vB,vBn;'+CUT+QUILT,
  fc:MAP+`int k=int(vK+.5);vec3 c;float iron=1.,ru=0.;const vec2 sL=vec2(1824.,2000.),sB=vec2(1600.,1220.),sK=vec2(2176.,768.),sP=vec2(1872.,660.);
  if(k==0||k==5){vec2 q=k==5&&abs(vB.x)<.09?vec2(fx,fr.y):vec2(fx,fr.y);c=cz>0.?cut(uB,sB,800.,800.,vec2(1086.,130.),5.,vec2(bx,fr.y)):cut(uB,sB,0.,800.,vec2(100.,130.),5.,q);
   if(k==0){vec3 s=quilt(vec2(sx,fr.y));if(fr.y>292.)s=vec3(.075,.040,.024)*(.75+.5*vn(vec2(sx*.5,fr.y*1.3)));c=mix(c,s,smoothstep(.84,.95,cs));if(fr.y<147.)c=vec3(.30,.13,.075);}

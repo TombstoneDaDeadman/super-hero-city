@@ -13,6 +13,7 @@ const r=await p.evaluate(()=>{self.__stop=1;const G=self.G,pl=G.pl,o=[],ok=(n,c,
  tap(10);run(40);ok('L3 fast run',pl.speed>14,pl.speed.toFixed(1));tap(10);run(40);ok('L3 again, normal',pl.speed<8);ax(0,0,0,0);run(20);
  let y=pl.yaw;ax(0,0,1,0);run(30);ok('right stick turns',pl.yaw-y>1,(pl.yaw-y).toFixed(2));let q=pl.pitch;ax(0,0,0,-1);run(15);ok('right stick up looks up',pl.pitch>q+.2);
  ax(0,0,0,0);tap(4);run(60);let d=Math.atan2(Math.sin(pl.face-pl.yaw),Math.cos(pl.face-pl.yaw));ok('L1 centres camera',Math.abs(d)<.03,d.toFixed(3));
+ G.pickHero('thor');const h0=!!G.H.st.hammer;tap(13);ok('D-pad down: Thor with or without his hammer',!!G.H.st.hammer!==h0&&!pl.fly);tap(13);G.pickHero('power');
  base();y=pl.y;tap(0);ok('X jumps',!pl.ground&&!pl.fly);run(10);tap(0);ok('X again flies',pl.fly);B(0,true);run(60);B(0,false);run(5);ok('hold X rises',pl.y>y+15,(pl.y-y).toFixed(0));
  run(60);q=pl.y;B(1,true);run(60);B(1,false);ok('hold Circle sinks',pl.y<q-5,(pl.y-q).toFixed(1));ax(0,-1,0,0);run(60);let s1=pl.speed;tap(10);run(60);ok('L3 boosts flight',pl.speed>s1*2,s1.toFixed(0)+' > '+pl.speed.toFixed(0));tap(10);ax(0,0,0,0);
  G.drop(-60,-420,60,0);tap(13);ok('D-pad down starts flight',pl.fly);tap(13);ok('D-pad down stops flight',!pl.fly);self.rum=0;run(300);ok('hard landing rumbles',pl.ground&&self.rum>0,self.rum);
