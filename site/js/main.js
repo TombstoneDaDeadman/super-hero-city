@@ -149,5 +149,5 @@ async function boot(saved){try{
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
-self.G={D,Fw,RIDES,Fi:{cape:getCape,hand},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,L:L0,pickHero,
+self.G={pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,hand},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,L:L0,pickHero,
  now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};

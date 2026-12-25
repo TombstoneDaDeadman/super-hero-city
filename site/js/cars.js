@@ -54,7 +54,7 @@ const mats=[];export const carMat=k=>mats[k]||=(K=>patch(new T.MeshStandardMater
    bool side=si>6.12&&si<8.05&&h>.12;bool top=si>=8.05;bool gl=false;float edge=0.;
    if(side){float a=${kindGlassSide(k)};gl=a>0.&&si>6.22&&si<7.9;for(int i=0;i<3;i++){float dz=i==0?${fl(K.doors[0])}:i==1?${fl(K.doors[1])}:${fl(K.doors[2])};if(abs(z-dz)<.045)gl=false;}if(!gl)edge=a>-.05?1.:0.;}
    if(si>8.55){if(z>z2+.05&&z<z3-.045){gl=true;}else if(z>z2-.0&&z<z3+.02)edge=1.;if(z<z1-.05&&z>z0+.05&&${k===2?'false':'true'}){gl=true;}else if(z<z1&&z>z0&&${k===2?'false':'true'})edge=1.;}
-   vec3 R=reflect(V,N);float nv=clamp(-dot(N,V),0.,1.),F=.045+.955*pow(1.-nv,5.);vec3 E=envCol(normalize(R),.31);
+   vec3 R=reflect(V,N);float nv=clamp(-dot(N,V),0.,1.),F=.045+.955*pow(clamp(1.-nv,0.,1.),5.);vec3 E=envCol(normalize(R),.31);
    if(gl){vec3 t=vec3(.012,.015,.017);float seat=smoothstep(.35,.4,vn(vec2(z*3.3,x*3.)+vF*9.))*.012;c=t+seat*uDay;gE+=E*max(F,.09)*(top?.75:1.);gR=.06;}
    else if(edge>.5){c=vec3(.008);gR=.4;gE+=E*F*.3;}
    else{float fk=nr*(h21(floor(vWP.xz*700.)+floor(vWP.y*700.))-.5);c*=1.+.12*fk;gR=.42;gM=.25;gE+=E*mix(F,1.,.05)*(.85);
