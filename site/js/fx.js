@@ -24,7 +24,7 @@ const rn=(a,b)=>a+(b-a)*Math.random();
 export function puff(x,y,z,o={}){const n=o.n??8;for(let i=0;i<n;i++){const p=P[head];head=(head+1)%N;const u=rn(-1,1),t=rn(0,6.283),s=Math.sqrt(1-u*u),v=(o.v??2)*rn(.35,1),r=o.r??.1,d=o.dir||[0,0,0];
   p.x=x+rn(-r,r);p.y=y+rn(-r,r)*(o.flat?0:1);p.z=z+rn(-r,r);p.vx=s*Math.cos(t)*v+d[0]*rn(.6,1.2);p.vy=(o.flat?.15:1)*u*v+d[1]*rn(.6,1.2);p.vz=s*Math.sin(t)*v+d[2]*rn(.6,1.2);p.life=p.max=(o.life??.8)*rn(.6,1.2);p.size=(o.size??.4)*rn(.6,1.35);p.grow=o.grow??0;p.c=o.c||[1,1,1];p.b=rn(.8,1.15);p.a=o.a??.6;p.add=o.add??0;p.g=o.g??0;p.drag=o.drag??1;p.sh=o.shape??0;p.q=rn(0,6.3);p.w=rn(-3,3)*(p.sh===1?3:.25);p.fl=o.floor??-1e9}}
 // ---- streaks ----
-const M=260,S=[];let sh=0;for(let i=0;i<M;i++)S.push({life:0});
+const M=420,S=[];let sh=0;for(let i=0;i<M;i++)S.push({life:0});
 const sg=new T.InstancedBufferGeometry();sg.index=quad.index;sg.setAttribute('position',quad.attributes.position);const aA=dyn(sg,'iA',4,M),aB=dyn(sg,'iB',4,M),aD=dyn(sg,'iD',4,M);
 const sm=new T.ShaderMaterial({...blend,side:T.DoubleSide,vertexShader:`attribute vec4 iA,iB,iD;varying vec2 vQ;varying vec4 vC;varying float vG;void main(){vQ=position.xy*2.;vC=vec4(iD.rgb,iB.w);vG=iD.a;vec3 a=(viewMatrix*vec4(iA.xyz,1.)).xyz,b=(viewMatrix*vec4(iB.xyz,1.)).xyz;vec3 p=mix(a,b,position.y+.5);vec3 d=b-a;vec3 s=cross(length(d)>1e-4?normalize(d):vec3(0.,1.,0.),normalize(p));float l=length(s);s=l>1e-3?s/l:vec3(1.,0.,0.);p+=s*position.x*iA.w;gl_Position=projectionMatrix*vec4(p,1.);}`,
  fragmentShader:`varying vec2 vQ;varying vec4 vC;varying float vG;void main(){float a=smoothstep(1.,.0,abs(vQ.x));a*=vC.a;if(a<.004)discard;gl_FragColor=vec4(vC.rgb,1.);${TAIL}

@@ -8,8 +8,20 @@ const up=(t,y,z,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.drop(-60,${
 const far=(t,p,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(300);G.Sp.reset();pl.fly=true;pl.x=pl.z=0;pl.y=9990;run(.1);pl.y=10010;run(.1);G.Sp.S.p.set(${p});pl.yaw=pl.face=${yaw};pl.pitch=${pitch};run(.6);${more}`;
 const moon=(t,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(5);const y0=pl.yaw;k.KeyC=1;run(2.5);k.KeyC=0;pl.yaw=pl.face=y0+${yaw};pl.pitch=${pitch};run(.6);${more}`;
 const fightAt=(h,n,u,a=.9)=>[1,`H.choose('${h}');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('${h}','fight');run(1.2);while(H.foes.length>1){const f=H.foes[1];G.Mi.group.remove(f.m);H.foes.splice(1,1)}const f=H.foes[0];const put=()=>{f.p.set(pl.x+.1,pl.y,pl.z+1.75);f.v.set(0,0,0);f.wind=0;f.rest=2};put();run(.35,put);pl.yaw=Math.PI;const mv=G.Me.SETS['${h}'][${n}];for(let i=0;i<${n};i++){H.press('melee');for(let q=0;q<60&&G.Me.busy();q++){put();f.hp=5;G.sim(1/60)}}put();H.press('melee');f.hp=9;for(let q=0;q<${u}*mv.d*60;q++)G.sim(1/60);from(pl.face+${a},3.5,1.15,48,1.05)`];
+const fightAt2=(...a)=>{const f=fightAt(...a);return[f[0],f[1]+';from(pl.face+.5,6.5,1.6,56,1.2)']};
 const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
+const wx=(t,i,j)=>[t,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(${i});G.M.cloudy.fog=G.We.now.f;run(1.6);${j||''}`];
 const S={
+ th_clear:wx(1,0),th_rain:wx(1,1),th_storm:wx(1,2,`G.We.bolt(P.ax(3)+14,G.We.under(P.ax(3)+14,40),40,{far:1,w:.6});run(.04)`),th_snow:wx(1,3),th_hurricane:wx(1,4,`run(2)`),th_dayrain:wx(0,1),th_daysnow:wx(0,3),th_dayhur:wx(0,4,`run(3)`),th_nightstorm:wx(3,2),th_nightsnow:wx(3,3),th_top:wx(0,3,`cam.position.set(60,190,420);cam.lookAt(-60,20,60)`),th_toprain:wx(0,2,`cam.position.set(60,190,420);cam.lookAt(-60,20,60)`),
+ th_zap:[1,`H.choose('thor');G.Mi.start('thor','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(let i=0;i<4;i++){const c=cam.position;pl.yaw=Math.atan2(f.p.x-c.x,-(f.p.z-c.z));pl.pitch=Math.atan2(f.p.y+.5-c.y,Math.hypot(f.p.x-c.x,f.p.z-c.z));run(.07)}for(const f of H.foes)f.hp=30;k.fire=1;run(.98);from(pl.yaw+2.5,5,2,58,1.4)`],
+ th_bolt:[1,`H.choose('thor');street('car0',22);pl.pitch=-.03;run(.4);H.press('aim');run(.07)`],
+ th_dash:[1,`H.choose('thor');G.drop(P.ax(3)-1,170,null,0);run(.4);H.press('a3');run(.1);cam.position.set(P.ax(3)+7,pl.y+4,182);cam.lookAt(P.ax(3)-1,pl.y+1,150)`],
+ th_charge:[1,`H.choose('thor');G.drop(P.ax(3)-12,120,null,.12);k.KeyQ=1;H.press('melee');run(1.8);from(pl.yaw+.35,3.8,1.25,46,1.3)`],
+ th_clap:fightAt2('thor',3,.6),
+ th_lift:[1,`H.choose('thor');street('car0');H.press('tri');run(1.2);from(pl.face+.6,7,1.6,50,2.2)`],
+ th_fly:[1,`H.choose('thor');G.drop(60,-200,90,.4);pl.fly=true;k.KeyW=1;k.ShiftLeft=1;run(1.4);from(pl.yaw+2.2,6,1.6,58,1)`],
+ th_call:[2,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(2);G.M.cloudy.fog=2.4;run(1);G.Th.call();run(.13);from(pl.yaw+.4,5.5,.7,62,2.3)`],
+ th_pair:[0,`H.choose('thor');G.drop(P.ax(3)-12,120,null,.12);run(1);from(pl.yaw+.3,4.4,1.3,40,1.1)`],
  el_punch:[1,`H.choose('stretch');G.Mi.start('stretch');run(1.2);G.Mi.M.big=null;const f=H.foes.filter(f=>f.kind==='drone')[1];for(let i=0;i<3;i++){const c=cam.position;pl.yaw=Math.atan2(f.p.x-c.x,-(f.p.z-c.z));pl.pitch=Math.atan2(f.p.y-c.y,Math.hypot(f.p.x-c.x,f.p.z-c.z));run(.07)}H.press('fire');run(.14);from(pl.yaw+3.75,5,.9,64,3.2)`],
  el_barrage:[1,`H.choose('stretch');G.drop(P.ax(3)-1,150,null,.1);run(.5);k.fire=1;run(.72);from(pl.yaw+2.5,4.5,1.9,58,1.6)`],
  el_whip:wide(fightAt('stretch',1,.42),-2.3,6.5,2.2,52,1.1),el_blade:wide(fightAt('stretch',2,.40),2.2,5,1.5,56,1.5),el_hammer:wide(fightAt('stretch',3,.36),1.25,7.5,1.3,58,2.1),
