@@ -6,7 +6,7 @@ import {pic} from './powerhero.js';
 // S and Q are metres to a pixel for the bow and the quiver; the bow lies in x,y: +y the upper limb, +x towards the archer
 const S=.00193,Q=.00108,CX=137,CY=380.5;
 /** where the string rests, how far she draws it, and how long an arrow is */
-export const REST=(246-CX)*S,DRAW=.46,LEN=.8;
+export const REST=(246-CX)*S,DRAW=.53,LEN=.8;
 // height, left edge, right edge and half the width of a limb
 const LIMB=[[44.5,232,235,2.5],[47,232,238,5],[52,233,241.5,6.5],[62,235,245.5,7.5],[72,239,246,8],[82,240,246.5,7.5],[92,238,245.5,7.5],[104,233.5,243,8],[116,228,239,8.5],[130,219,230,9.5],[144,206.5,218,10],[158,191.5,205,10.5],[172,178.5,191,11],[186,167.5,180,11.5],[200,157,168.5,12],[214,147.5,160,13],[228,140.5,153,14],[242,134.5,148,15],[256,129.5,144,16],[270,126.5,142,17],[284,123,142.5,17.5],[298,119.5,144.5,18],[312,117.5,149.5,18.5],[321,117,152.5,19],[325,118,152.5,18.5],[337,124,150,13.5],[341,124,149.5,13],[380.5,124.5,150.5,13.5]];
 class Mesh_{constructor(){this.p=[];this.n=[];this.k=[]}

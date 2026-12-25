@@ -27,7 +27,7 @@ const free=()=>!pl.ride&&!pl.up&&!pl.swim&&!st.hold&&!st.hoist&&!st.climb;
 /** the bow is in her hand, not on her back */
 export const inHand=()=>!!kit&&!st.hold&&!pl.ride&&!pl.swim;
 // ---- where the bow and the arms are ----
-const GR=new V3(.022,-.335,-.018),A=new V3(),C=new V3(),D_=new V3(),E_=new V3(),N_=new V3(),U_=new V3(),X_=new V3(),q0=new T.Quaternion(),q1=new T.Quaternion(),q2=new T.Quaternion(),mx=new T.Matrix4(),UP=new V3(0,1,0);let kept=null,w=0,pull=0,aim=new V3(0,0,-1),roll=2.5,tilt=.6;
+const GR=new V3(.022,-.335,-.018),A=new V3(),C=new V3(),D_=new V3(),E_=new V3(),N_=new V3(),U_=new V3(),X_=new V3(),q0=new T.Quaternion(),q1=new T.Quaternion(),q2=new T.Quaternion(),mx=new T.Matrix4(),UP=new V3(0,1,0);const FRONT=.17,REACH=.608;let kept=null,w=0,pull=0,aim=new V3(0,0,-1),roll=2.5,tilt=.6;
 /** give the arms back to the pose; called before the next one is worked out */
 function undo(){if(!kept)return;for(const [o,q]of kept)o.quaternion.copy(q);kept=null}
 export {undo};
@@ -39,13 +39,15 @@ export function late(dt){const L=joints();if(!kit)return;const {bow,quiver}=kit;
  if(!hand){if(bow.parent!==L.body)L.body.add(bow);bow.position.set(-.02,.24,.36);bow.rotation.set(0,-Math.PI/2,.62,'ZXY');kit.pull(Bw.REST,false,0);return}
  if(bow.parent!==L.al.fore)L.al.fore.add(bow);bow.position.copy(GR);let D=aim;
  if(w>0){L.body.updateWorldMatrix(true,true);kept=[L.al,L.ar,L.al.fore,L.ar.fore].map(o=>[o,o.quaternion.clone()]);D=aim;U_.copy(UP).addScaledVector(D,-D.y);if(U_.lengthSq()<.02)U_.set(Math.sin(pl.yaw),0,-Math.cos(pl.yaw));U_.normalize();X_.crossVectors(D,U_).normalize();
-  // left arm straight at the target
-  q0.setFromAxisAngle(E_.set(1,0,0),.05);L.al.fore.quaternion.slerp(q0,w);setWorld(L.al,X_,E_.copy(D).negate(),N_.copy(U_).negate(),w)}
+  // the arrow lies in front of her chest and under her chin, so the bow hand goes to that line, not straight out from the shoulder
+  const SL=L.al.getWorldPosition(new V3()),mid=L.ar.getWorldPosition(new V3()).add(SL).multiplyScalar(.5),fw=new V3(0,0,-1).transformDirection(L.body.matrixWorld);fw.addScaledVector(D,-fw.dot(D));if(fw.lengthSq()<.03)fw.copy(X_);fw.normalize();
+  const go=mid.addScaledVector(fw,FRONT).addScaledVector(U_,-.02).sub(SL),al=go.dot(D),R=REACH;go.addScaledVector(D,-al);go.addScaledVector(D,Math.sqrt(Math.max(.05,R*R-go.lengthSq()))).normalize();
+  q0.setFromAxisAngle(E_.set(1,0,0),.05);L.al.fore.quaternion.slerp(q0,w);N_.copy(U_).negate().addScaledVector(go,U_.dot(go)).normalize();setWorld(L.al,X_.crossVectors(E_.copy(go).negate(),N_),E_,N_,w);X_.crossVectors(D,U_).normalize()}
  // how the bow sits in the fist
  const m=arms.m?.n;tilt=lerp(tilt,m?.startsWith('bow')?.25:pl.speed>8?.35:.72,1-Math.exp(-dt*14));roll=lerp(roll,m?.startsWith('bow')?0:pl.speed>8?2.9:2.45,1-Math.exp(-dt*12));const s=Math.sin(tilt),c=Math.cos(tilt);mx.makeBasis(E_.set(0,c,-s),N_.set(0,-s,-c),C.set(-1,0,0));bow.quaternion.setFromRotationMatrix(mx).multiply(q0.setFromAxisAngle(UP,roll));
  if(w>0){mx.makeBasis(E_.copy(D).negate(),U_,N_.copy(X_).negate());q1.setFromRotationMatrix(mx);L.al.fore.getWorldQuaternion(q2).invert();q1.premultiply(q2);bow.quaternion.slerp(q1,w)}
  bow.updateWorldMatrix(true,false);const x=Bw.REST+pull*Bw.DRAW;
- if(w>0){/* right hand to the string: two bones, the elbow straight behind the arrow */const back=S.t<0?Bw.DRAW*.96:x,G=A.set(back,0,0).applyMatrix4(bow.matrixWorld).clone(),T0=G.clone(),a=L.ar.fore.position.length(),h=C.set(-.03,-.335,-.018),b=h.length();for(let i=0;i<3;i++){const P=L.ar.getWorldPosition(new V3()),d=T0.clone().sub(P),l=clamp(d.length(),.12,a+b-.012);d.normalize();const ca=clamp((a*a+l*l-b*b)/(2*a*l),-1,1),sa=Math.sqrt(1-ca*ca),/* the forearm wants to lie in line with the arrow */pole=T0.clone().addScaledVector(D,-b).addScaledVector(U_,.05).sub(P);pole.addScaledVector(d,-pole.dot(d)).normalize();const e=d.clone().multiplyScalar(ca).addScaledVector(pole,sa),f=T0.clone().sub(P).addScaledVector(e,-a).normalize(),y=e.clone().negate(),z=f.clone().addScaledVector(e,-f.dot(e)).negate();if(z.lengthSq()<1e-5)z.copy(U_).negate();z.normalize();const xx=new V3().crossVectors(y,z);
+ if(w>0){/* right hand to the string: two bones, the elbow straight behind the arrow */const back=S.t<0?Bw.DRAW*.96:x,G=A.set(back,0,0).applyMatrix4(bow.matrixWorld).clone(),T0=G.clone(),a=L.ar.fore.position.length(),h=C.set(-.03,-.335,-.018),b=h.length();for(let i=0;i<3;i++){const P=L.ar.getWorldPosition(new V3()),d=T0.clone().sub(P),l=clamp(d.length(),.12,a+b-.012);d.normalize();const ca=clamp((a*a+l*l-b*b)/(2*a*l),-1,1),sa=Math.sqrt(1-ca*ca),/* the forearm wants to lie in line with the arrow */pole=T0.clone().addScaledVector(D,-b-.12).addScaledVector(U_,-.10).sub(P);pole.addScaledVector(d,-pole.dot(d)).normalize();const e=d.clone().multiplyScalar(ca).addScaledVector(pole,sa),f=T0.clone().sub(P).addScaledVector(e,-a).normalize(),y=e.clone().negate(),z=f.clone().addScaledVector(e,-f.dot(e)).negate();if(z.lengthSq()<1e-5)z.copy(U_).negate();z.normalize();const xx=new V3().crossVectors(y,z);
    if(i){L.ar.quaternion.copy(kept[1][1]);L.ar.fore.quaternion.copy(kept[3][1])}q0.setFromAxisAngle(E_.set(1,0,0),Math.acos(clamp(f.dot(e),-1,1)));L.ar.fore.quaternion.slerp(q0,w);setWorld(L.ar,xx,y,z,w);L.ar.fore.updateWorldMatrix(true,false);T0.add(G).sub(N_.copy(h).applyMatrix4(L.ar.fore.matrixWorld))}
   if(L.grip)L.grip.value=1}
  const has=S.t>=0&&shoot&&w>.5;kit.pull(has?x:Bw.REST,has,has?pull:0);if(L.grip)L.grip.value=Math.max(L.grip.value,.92);if(w>.6)gaze([pl.x+D.x*60,pl.y+1.6+D.y*60,pl.z+D.z*60]);
