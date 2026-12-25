@@ -20,6 +20,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/clutter.js`: rooftop equipment and street furniture
 - `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
+- `site/js/shore.js`: sea wall, promenade, paths and rocks. `site/js/harbor.js`: Lantern Pier, halls, stalls, marina, boats, gulls. `site/js/rides.js`: the rides. `site/js/fireworks.js`: the fireworks
 - `site/js/heroes.js`: the four heroes and their powers
 - `site/js/figure.js`: hero bodies, capes and poses
 - `site/js/bodies.js`: loose objects that can be lifted, thrown and knocked about
@@ -49,4 +50,4 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
 
-Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node hud.mjs OUTDIR` takes pictures with the on-screen display.
+Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Waterfront: `node shot.mjs index.html 160x90 @piertest.js` walks the pier and takes every ride. Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node hud.mjs OUTDIR` takes pictures with the on-screen display.

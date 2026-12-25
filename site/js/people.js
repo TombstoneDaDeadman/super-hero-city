@@ -55,7 +55,7 @@ export function people(){for(const b of P.blocks)if(!b.site)rings.push({pad:b.pa
  for(let i=0;i<N;i++)folk.push({i,on:false,x:0,y:0,z:0,yaw:0,ph:R()*6,h:R.r(.92,1.07),sp:R.r(1.15,1.65),d:R.r(2.25,3.75),pose:0,t:0,fear:0,fall:0,look:R(),off:0,under:false});return N}
 /** walks on the waterfront: loops on the pier, in the market halls and along the promenade */
 const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)rings.push({pad,c:-9,r:-9,w,park:1,fest:1,...o})};
- add([-600,287.8,-517,316.2],9,5);add([-730.5,278.4,-601,325.6],9,7);add([-727,325.6,-603,372.6],9,5);add([-810,282.6,-764,321.4],9,2);add([-471.5,281,-435,323],9,3);add([-518,225.4,-434.5,378.6],9,3);
+ add([-600,287.8,-517,316.2],9,5);add([-730.5,278.4,-601,325.6],9,7);add([-727,325.6,-603,372.6],9,5);add([-810,282.6,-764,321.4],9,2);add([-471.5,281,-435,323],9,3);const L=P.LAKE,k=P.PARK,o=(x0,z0,x1,z1,w,n)=>{const c=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];for(let i=0;i<n;i++)rings.push({pad:Object.assign([x0,z0,x1,z1],{c}),c:-9,r:-9,w,park:1,fest:1})};o(L.x-L.rx-12,L.z-L.rz-12,L.x+L.rx+12,L.z+L.rz+12,3,2);o(-24,k.z0+201,24,k.z0+249,3,1);o(k.x0+22,k.z0+30,k.x1-22,k.z1-26,3,2);add([-518,225.4,-434.5,378.6],9,3);
  for(const h of HALLS)add([h.x0+6.7,h.z0+3,h.x1-6.7,h.z1-3],9,2);
  for(const s of[-1,1])for(let z=-930;z<930;z+=58){const e=s<0?P.westX:P.eastX,q=(o,a)=>[e(a)-s*o,a],c=[q(2.4,z),q(5.9,z),q(5.9,z+54),q(2.4,z+54)],X=c.map(p=>p[0]);rings.push({pad:Object.assign([Math.min(...X),z,Math.max(...X),z+54],{c}),c:-9,r:-9,w:s<0&&z>-60&&z<620?1.7:.7,park:1,fest:1})}}
 const gy=(x,z)=>P.onPier(x,z)?PR:G(x,z)+.15;

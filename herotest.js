@@ -7,7 +7,7 @@ T('punch moves a car',()=>{street('car0',1.9,5);const n=G.L.bodies.length;H.pres
 T('take a car out of traffic',()=>{const c=G.Pr.cars.find(c=>c.l.axis==='z'&&Math.abs(c.pos[2])<700),n=G.Pr.cars.length;const b=G.L.wakeCar(c);run(2);return[G.Pr.cars.length===n-1&&!!b]});
 T('vigilante cannot lift a car',()=>{G.pickHero('vigil');street('car0',1.9,7);return[!H.st.near]});
 T('speedster speed',()=>{G.pickHero('speed');G.drop(P.ax(2)+4,900,null,0);k.KeyW=k.ShiftLeft=1;run(4);const a=pl.speed;k.fire=1;run(5);return[a>50&&pl.speed>180,f1(a),f1(pl.speed)]});
-T('speedster runs on water',()=>{G.drop(P.westX(300)+30,300,null,-Math.PI/2);k.KeyW=k.ShiftLeft=1;run(4);const w=G.K.wet(pl.x,pl.z)&&!pl.swim;k.KeyW=0;run(4);const s=pl.swim;k.KeyW=1;run(3);return[w&&s&&!pl.swim,w,s,pl.swim]});
+T('speedster runs on water',()=>{G.drop(P.westX(600)+30,600,null,-Math.PI/2);k.KeyW=k.ShiftLeft=1;run(4);const w=G.K.wet(pl.x,pl.z)&&!pl.swim;k.KeyW=0;run(4);const s=pl.swim;k.KeyW=1;run(3);return[w&&s&&!pl.swim,w,s,pl.swim]});
 T('slow the world',()=>{k.aim=1;run(1);const s=H.st.slow;k.aim=0;run(2);return[s<.2&&H.st.slow===1,f1(s)]});
 T('whirlwind',()=>{street('bin',3);const n=G.L.bodies.length;H.press('a1');run(1);return[G.L.bodies.length>n,G.L.bodies.length-n]});
 T('long leap',()=>{G.pickHero('vigil');G.drop(P.ax(3),200,null,0);k.KeyW=k.ShiftLeft=1;run(1);G.jump();const x=pl.x,z=pl.z,y=pl.y;let t=0;while(pl.y>y-.1&&t<4||t<.3){G.sim(1/30);t+=1/30}return[Math.hypot(pl.x-x,pl.z-z)>24,f1(Math.hypot(pl.x-x,pl.z-z))+' m at the same height']});
@@ -19,7 +19,7 @@ T('take hold from afar',()=>{G.pickHero('magic');street('car0',8,9);pl.pitch=-.0
 T('teleport',()=>{run(1);G.drop(P.ax(3)-3,120,null,.1);run(.3);const x=pl.x,z=pl.z;H.press('a3');run(.1);return[Math.hypot(pl.x-x,pl.z-z)>8,f1(Math.hypot(pl.x-x,pl.z-z))]});
 T('energy bolt',()=>{street('car0',8,3);pl.pitch=-.08;run(.4);const n=G.L.bodies.length;H.press('fire');run(1);return[G.L.bodies.length>n]});
 T('shield',()=>{H.press('a2');run(.3);const s=H.st.shield;H.press('a2');return[s]});
-T('swim and climb out',()=>{const r=[];for(const h of H.ORDER){G.pickHero(h);G.drop(P.westX(300)-14,300,2,Math.PI/2);pl.ground=false;run(1.5);const s=pl.swim;k.KeyW=1;run(9);k.KeyW=0;r.push(s&&!pl.swim&&!G.K.wet(pl.x,pl.z))}return[r.every(Boolean),r]});
+T('swim and climb out',()=>{const r=[];for(const h of H.ORDER){G.pickHero(h);G.drop(P.westX(600)-14,600,2,Math.PI/2);pl.ground=false;run(1.5);const s=pl.swim;k.KeyW=1;run(9);k.KeyW=0;r.push(s&&!pl.swim&&!G.K.wet(pl.x,pl.z))}return[r.every(Boolean),r]});
 T('people',()=>{G.drop(P.ax(3)-13,94,null,0);run(5);const q=G.Pe.folk.filter(p=>p.on),n=q.filter(p=>Math.hypot(p.x-pl.x,p.z-pl.z)<80).length;H.explode(pl.x,pl.y,pl.z-9);run(.2);return[n>60&&q.some(p=>p.fear>0),n+' near']});
 T('changing hero mid-air is safe',()=>{for(const h of['power','vigil','speed','magic','power']){G.drop(60,-200,60,0);pl.ground=false;G.pickHero(h);run(4);if(!isFinite(pl.y)||pl.y<-8)return[false,h]}return[true]});
 T('walk along the bridge',()=>{G.pickHero('power');G.drop(500,302,13.2,Math.PI/2);k.KeyW=k.ShiftLeft=1;let lo=99;run(5,()=>lo=Math.min(lo,pl.y));return[lo>13&&pl.x>570,f1(lo),f1(pl.x)]});

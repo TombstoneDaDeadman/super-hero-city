@@ -80,7 +80,7 @@ export function stepTraffic(dt,time,pl,eye){for(const m of meshes)m.count=0;cons
  for(const m of meshes)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;beams.instanceMatrix.needsUpdate=true}
 
 function lights(L,PL,PK){const o=[];const n=(x,z)=>{const e=3;return new T.Vector3(-(G(x+e,z)-G(x-e,z))/(2*e),1,-(G(x,z+e)-G(x,z-e))/(2*e)).normalize()};
-  for(const l of L){const x=l.x+Math.sin(l.r)*2,z=l.z+Math.cos(l.r)*2;o.push([x,G(x,z)+.17,z,17,17,[7,4.6,2.5],n(x,z)])}for(const l of PL)o.push([l.x,G(l.x,l.z)+.19,l.z,11,11,[5,3.4,1.9],n(l.x,l.z)]);
+  for(const l of L){const x=l.x+Math.sin(l.r)*2,z=l.z+Math.cos(l.r)*2;o.push([x,G(x,z)+.17,z,17,17,[5.2,3.9,2.4],n(x,z)])}for(const l of PL)o.push([l.x,G(l.x,l.z)+.19,l.z,11,11,[5,3.4,1.9],n(l.x,l.z)]);
   PK.forEach((a,k)=>{for(const c of a){const s=Math.abs(Math.sin(c.r))>.5,w=k===2?3.1:2.7,h=k===2?7.4:5.7;c.ao=o.length;o.push([c.x,G(c.x,c.z)+.05,c.z,s?h:w,s?w:h,[-.86,-.86,-.84],n(c.x,c.z)])}});
   for(const b of P.buildings)if(b.enter&&b.fr){const d=[[0,1],[0,-1],[1,0],[-1,0]][b.dir],x=b.door[0]+d[0]*.6,z=b.door[1]+d[1]*.6,w=Math.min(b.fr.rw,18)*(b.type==='home'?.7:1.25),q=b.type==='home'?2.5:5.5;o.push([x,G(x,z)+.19,z,b.dir<2?w:9,b.dir<2?9:w,[q,q*.76,q*.5],n(x,z)])}
   const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const I=new T.InstancedMesh(g,pool,o.length),M=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),c=new T.Color();o.forEach((a,i)=>{q.setFromUnitVectors(up,a[6]);M.compose(new T.Vector3(a[0],a[1],a[2]),q,new T.Vector3(a[3],1,a[4]));I.setMatrixAt(i,M);I.setColorAt(i,c.setRGB(...a[5]))});I.frustumCulled=false;I.renderOrder=3;world.add(I);PK.flat().forEach(c=>c.ao=[I,c.ao])}

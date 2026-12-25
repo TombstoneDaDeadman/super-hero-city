@@ -14,6 +14,10 @@ pdfmetrics.registerFontFamily('T',normal='T',bold='TB',italic='TI',boldItalic='T
 t=open('/tmp/ex.txt').read();o=json.JSONDecoder().raw_decode(t[t.index('{"b"'):])[0]
 B=o['b'];S=o['S'];ax=o['ax'];AV=o['ave'];ST=o['north'];ft=lambda m:round(m*3.2808)
 D={'heights':'The Heights','uptown':'Uptown','midtown':'Midtown','docks':'West Docks','lofts':'Foundry District','oldtown':'Old Town','financial':'Harbor Point'}
+import re
+hb=open('site/js/harbor.js').read();seen=lambda t:list(dict.fromkeys(t))
+STALLS={'market':re.findall(r"n:'([^']+)'",hb[hb.index("'HARBOR MARKET HALL',["):hb.index("'TIDEWATER ARCADE',[")]),'arcade':re.findall(r"n:'([^']+)'",hb[hb.index("'TIDEWATER ARCADE',["):].split('\n')[0]),'pier':seen(re.findall(r"\['([^']+)','(?:food|game|shop|goods)'\]",hb))}
+near_=sorted(range(len(S)),key=lambda j:abs(S[j]['z']-302))[:2];PIERST=ST[near_[0]] if abs(S[near_[0]]['z']-302)<14 else 'the block between '+' and '.join(ST[j] for j in sorted(near_))
 CODE={'heights':'HT','uptown':'UP','midtown':'MT','docks':'WD','lofts':'FD','oldtown':'OT','financial':'HP'}
 def where(b):
     x,z=b['door'] if not b['poly'] else (b['x'],b['z'])
@@ -42,6 +46,8 @@ class Map(Flowable):
         for z,w,e in L:p.lineTo(X(w),Y(z))
         for z,w,e in L[::-1]:p.lineTo(X(e),Y(z))
         p.close();c.setFillColor(H('#e6e3da'));c.drawPath(p,0,1)
+        c.setFillColor(H('#c9a57c'))
+        for x0,z0,x1,z1 in o['pier']:c.rect(X(x0),Y(z1),(x1-x0)*k,(z1-z0)*k,0,1)
         col={'heights':'#e9c9b4','uptown':'#efdcae','park':'#b9d3a0','midtown':'#c9bfe4','docks':'#c6cdd3','lofts':'#eab9a4','oldtown':'#f0cfd0','financial':'#b3cfe3'}
         for r in range(24):
             for q in range(7):
@@ -59,7 +65,7 @@ class Map(Flowable):
         # names
         c.setFillColor(INK)
         for j,n in enumerate(ST):
-            w=o['strAt'][j];a=min(i for i in range(7) if w[i]);c.setFont('TB' if not n[0].isdigit() else 'T',7);x=min(X(ax[0])-16,X(o['coast'][min(132,max(0,int((S[j]['z']+995)/15)))][1])-4);c.drawRightString(x,Y(S[j]['z'])-2.3,n);c.setStrokeColor(LINE);c.setLineWidth(.4);c.line(x+2,Y(S[j]['z']),X(ax[a])-10*k,Y(S[j]['z']))
+            w=o['strAt'][j];a=min(i for i in range(7) if w[i]);c.setFont('TB' if not n[0].isdigit() else 'T',7);x=min(X(ax[0])-16,X(o['coast'][min(132,max(0,int((S[j]['z']+995)/15)))][1])-4+(9 if n=='Bridge St' else 0));c.drawRightString(x,Y(S[j]['z'])-2.3,n);c.setStrokeColor(LINE);c.setLineWidth(.4);c.line(x+2,Y(S[j]['z']),X(ax[a])-10*k,Y(S[j]['z']))
         for i,n in enumerate(AV):
             for z,up in((S[1]['z']-22 if i in(0,7) else S[0]['z']-12,1),):
                 c.saveState();c.translate(X(ax[i])+2.3,Y(z));c.rotate(90 if up else -90);c.setFont('TB',7);c.setFillColor(INK);c.drawString(0,0,n);c.restoreState()
@@ -69,7 +75,7 @@ class Map(Flowable):
         for n,(b) in enumerate([b for b in B if b['s']],1):
             x,z=X(b['x']),Y(b['z']);c.setFillColor(INK);c.circle(x,z,5.4,0,1);c.setFillColor(white);c.setFont('TB',7.5);c.drawCentredString(x,z-2.6,str(n))
         x,z=X(122),Y((S[11]['z']+S[12]['z'])/2);c.setFillColor(H('#c9722c'));c.circle(x,z,5.4,0,1);c.setFillColor(white);c.setFont('TB',7.5);c.drawCentredString(x,z-2.6,'9')
-        c.setFillColor(H('#3a6a8c'));c.setFont('TI',9);c.drawString(6,Y(-560),'The harbor');c.drawRightString(W-6,Y(-560),'East River');c.setFont('TI',8);c.drawRightString(W-4,Y(S[16]['z'])+6,'East River Bridge');c.drawString(6,16,'South: harbor island with lighthouse')
+        lab(-700,196,'LANTERN PIER',7);c.setFillColor(H('#3a6a8c'));c.setFont('TI',9);c.drawString(6,Y(-560),'The harbor');c.drawRightString(W-6,Y(-560),'East River');c.setFont('TI',8);c.drawRightString(W-4,Y(S[16]['z'])+6,'East River Bridge');c.drawString(6,16,'South: harbor island with lighthouse')
         c.setFillColor(INK);c.setFont('TB',10);c.drawCentredString(W-20,s.h-16,'N');c.setStrokeColor(INK);c.setLineWidth(1.2);c.line(W-20,s.h-42,W-20,s.h-20);c.line(W-20,s.h-20,W-23.5,s.h-26);c.line(W-20,s.h-20,W-16.5,s.h-26)
         a=304.8*k;c.line(W-12-a,14,W-12,14);c.setFont('T',7.5);c.drawCentredString(W-12-a/2,17,'1,000 ft')
 def pic(n,w,h=None):
@@ -91,7 +97,8 @@ A(P('<b>Landmarks:</b> '+'; '.join(f"{i} {b['n']}" for i,b in enumerate(sp,1))+'
 A(PageBreak());A(P('The city at a glance',h1))
 A(tab(['Fact','In the game'],[
 ['Shape','One long island, about 1.2 miles north to south and up to about 0.65 miles across. The Heights in the north sit about 60 ft higher than the flat south end.'],
-['Water','The harbor on the west side, the East River on the east side. Water moves and splashes, and people can swim in it.'],
+['Water','The harbor on the west side, the East River on the east side. Water moves and splashes, and people can swim in it. A stone sea wall and a brick promenade, the Harborwalk, run around the shore.'],
+['Waterfront','Lantern Pier, a festival pier with rides, shops, food and fireworks, stands on the west side. See the next chapters.'],
 ['Streets','8 avenues run north to south, 25 cross streets run west to east, and one old diagonal road cuts through the grid.'],
 ['Block size','Avenues are about 400 ft apart. Cross streets are about 245 to 265 ft apart.'],
 ['Buildings',f'{len(B):,} in total. {ent:,} can be entered ({round(100*ent/len(B))}%), with furniture inside. The other {len(B)-ent} are closed.'],
@@ -136,19 +143,34 @@ rw=[]
 for d in ['heights','uptown','midtown','docks','lofts','oldtown','financial']:
     q=[b for b in B if b['d']==d];rw.append([f'<b>{D[d]}</b><br/>{desc[d][0]}',desc[d][1],f"{len(q)} buildings, {sum(b['e'] for b in q)} can be entered. Average height {ft(sum(b['h'] for b in q)/len(q))} ft, tallest {ft(max(b['h'] for b in q))} ft."])
 A(tab(['District and limits','What it is like','Numbers'],rw,[150,W-290,140]))
-A(P('Sentinel Park',h2));pk=o['PARK'];A(P(f"The park runs from Liberty Ave to Union Ave and from 20th St to Parkside St, about {round(ft(pk['x1']-pk['x0']),-1):,} ft wide and {round(ft(pk['z1']-pk['z0']),-1):,} ft long. It has winding paths, hundreds of trees, an open lawn, a round stone fountain near the middle, a rocky hill in the north-west and a lake in the southern half that you can swim in. Few people walk in the middle of the park at the moment, so it is a quiet place."))
+A(P('Sentinel Park',h2));pk=o['PARK'];A(P(f"The park runs from Liberty Ave to Union Ave and from 20th St to Parkside St, about {round(ft(pk['x1']-pk['x0']),-1):,} ft wide and {round(ft(pk['z1']-pk['z0']),-1):,} ft long. It has winding paths, hundreds of trees, an open lawn, a round stone fountain near the middle, a rocky hill in the north-west and a lake in the southern half that you can swim in. People stroll around the lake and the fountain, and it is quieter than the streets."))
 E(pics([20,14],'Sentinel Park and Midtown from the north, and the East River Bridge at dusk.'))
 A(PageBreak());A(P('Landmarks',h1));A(P('There is only one of each of these. All of them can be entered except the construction site and the lighthouse, and the lift goes to the roof.'))
 ins={'hospital':'Reception, waiting area and a row of beds with monitors.','museum':'Columned hall with a large dinosaur skeleton on a plinth in the middle.','press':'The city newspaper. Lobby with a big globe, and newsroom-style office floors above.','tower':'The tallest building in the city. Prewar setback tower with a grand columned lobby and a golden sunburst wall.','police':'Front desk, waiting chairs, rows of desks and a holding cell with bars.','library':'Long rows of bookshelves and reading tables with green lamps.','glasstower':'A twisting all-glass tower. Lobby only: the lift goes straight from the lobby to the roof.','cityhall':'Columned hall with a red carpet, a front desk, benches and flags.'}
 rw=[[f"{i} <b>{b['n']}</b>",addr(b)+f" ({D[b['d']]})",f"{b['fl']} floors, {ft(b['h'])} ft",ins[b['s']]] for i,b in enumerate(sp,1)]
 rw+=[['9 <b>Construction site</b>','The block between Meridian Ave and Union Ave, from Parkside St to 13th St (Midtown)','22 floors, 290 ft. Crane about 400 ft','A steel tower going up behind a green fence. The lower floors are bare concrete slabs, the top is open steel. A red tower crane stands beside it. No lift.'],
 ['<b>Lighthouse island</b>','In the harbor, south of the island','Lighthouse about 150 ft','A small grass island with a red and white lighthouse and one brick house. Reached by flying, swimming or running on water. The buildings are closed.'],
+['<b>Lantern Pier</b>','West waterfront, off Tidewater Ave at '+PIERST,'About 1,000 ft out into the harbor. The wheel is about 200 ft tall','A wooden festival pier with a lit entrance arch. It has its own page after the landmarks.'],
 ['<b>East River Bridge</b>','East end of Bridge St','Two towers, about 200 ft above the road','A suspension bridge with lights along its cables.']]
 A(tab(['Landmark','Where','Size','What is there'],rw,[112,140,92,W-344]))
 A(P('The tallest roofs you can reach by lift',h2))
 rw=[[i,b['n'],addr(b)+f" ({D[b['d']]})",f"{b['fl']} floors, {ft(b['h'])} ft"] for i,b in enumerate(sorted([b for b in B if b['e']],key=lambda b:-b['h'])[:12],1)]
 A(tab(['','Building','Where','Height'],rw,[20,120,W-240,100]))
 A(P('Rooftops in general',h2));A(P('Almost every building has a roof you can stand on. Most have a low wall around the edge. Roofs carry water tanks, air coolers, ducts, satellite dishes, skylights, solar panels, antennas and wooden decks. Buildings that can be entered have a lift, or the vigilante can climb the outside of any building.'))
+A(PageBreak());A(P('The waterfront',h1))
+A(P('The west shore is where the city goes to have fun. Tourists come for the rides and the view, and locals come for the food, the market and the fireworks. All of these places were added after the first version of this guide. No street or building name has changed.'))
+E(pics([83,87],'The festival deck during the fireworks, and inside Harbor Market Hall.'))
+A(P('Lantern Pier',h2));A(P('The entrance is on the west side of Tidewater Ave, at '+PIERST+'. Going out from the street, a visitor passes these places in order:'))
+E(bul('<b>The festival plaza.</b> Brick paving, a fountain, trees and parasol tables, between two halls.','<b>Harbor Market Hall</b>, north of the plaza. An open-sided brick market with a glass roof ridge. Counters: '+', '.join(STALLS['market'])+'.','<b>Tidewater Arcade</b>, south of the plaza. The same kind of hall, with small craft and gift shops. Counters: '+', '.join(STALLS['arcade'])+'.','<b>The arch.</b> Two towers and a lit sign with the name of the pier.','<b>The food walk.</b> Striped stalls on both sides of the narrow part of the pier.','<b>The festival deck.</b> The wide part, with the rides, game stalls, a carousel and strings of lights.','<b>The pier head.</b> A red and white pier light with a sweeping beam, and a bandstand. This is the best place to watch the fireworks.'))
+A(P('Stalls on the pier: '+', '.join(STALLS['pier'])+'.'))
+A(P('The rides',h2));A(tab(['Ride','What it is','For a story'],[
+['<b>Skylark Wheel</b>','A big wheel with 30 glass cabins. One turn takes about a minute and a half.','A slow, high place with the whole skyline in view. Good for a meeting, or a cabin that has to be saved.'],
+['<b>Tidebreaker</b>','A white wooden roller coaster over the north edge of the deck. One lap takes about a minute, at up to 47 mph.','A runaway train, or a chase along the track.'],
+['<b>Gravity Bell</b>','A drop tower. The seats rise to about 150 ft and fall.','A lookout, a sniper nest, or people stuck at the top.'],
+['<b>Wave Swinger</b>','Chairs on long chains that swing out as the top turns.','Crowded and easy to sabotage.'],
+['<b>Carousel</b>','A painted carousel with horses. It turns but cannot be ridden yet.','A quiet place for a memory from childhood.']],[92,W-92-200,200]))
+A(P('On the water',h2));E(bul('<b>Tidewater Marina</b>, south of the pier. Two long docks with moored boats.','<b>The Morning Star</b>, a three-masted tall ship tied to the Harborwalk north of the pier. Visitors can walk aboard.','<b>The Harbor Belle</b>, a white dinner boat tied to the pier.','<b>The fireworks barge</b>, moored out in the harbor beyond the pier head. A show goes up every few minutes at dusk and at night, and a player can start one from the pier.','Sailing boats, a water taxi and tugboats move around the harbor.'))
+A(P('<b>The Harborwalk</b> is the brick promenade along the stone sea wall. It has railings, lamps and benches, lawns with winding paths, and basketball courts. People walk, sit and stop to watch the fireworks. No mission uses the waterfront yet.'))
 A(P('Transit',h1));A(P('<b>Meridian Line (subway).</b> Runs under Union Ave. Stations from north to south, each with stairs from the street: '+', '.join(q['n'] for q in o['st'] if q['line']=='sub')+'. Heroes can run or fly through the tunnels between stations while trains are running.'))
 A(P('<b>Skyline Loop (sky rail).</b> A loop above the streets: along Highland Blvd, down Citadel Ave, along Exchange St and back up Foundry Ave. Stations:'))
 E(bul('On Foundry Ave: 17th St, 11th St, 6th St.','On Citadel Ave: 17th St, 11th St, 6th St.','On Highland Blvd, between Beacon Ave and Meridian Ave: Highland.','On Exchange St, between Beacon Ave and Meridian Ave: Exchange.'))
