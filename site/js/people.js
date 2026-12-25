@@ -28,8 +28,9 @@ const JOINT=`attribute vec2 aM;attribute vec4 iA,iF;attribute vec3 iS,iT,iL,iH;v
   if(po>.5&&po<1.5&&s>0.){ua=2.5+.12*sin(uTime*3.+iF.w*9.);fa=.15;}              // pointing up
   else if(po>1.5&&po<2.5&&arm){ua=1.05;fa=1.35;az=-s*.22;}                          // filming with a phone
   else if(po>2.5&&po<3.5&&arm){ua=1.9;fa=1.5;az=-s*.25;}                            // arms over the head
+  else if(po>8.5&&arm){ua=2.7+.22*sin(uTime*10.+iF.w*20.+s);fa=.3;az=s*.28;}                  // cheering
   else if(po>3.5&&po<4.5&&arm&&s>0.){ua=.55;fa=1.75;az=-.2;}                        // phone or coffee
-  if(po>6.5){bool gr=po>7.5;if(leg){th=gr?1.42+s*.1:1.5;sh=gr?-.75-s*.35:-1.45;}if(arm){ua=gr?(s>0.?.75:-.55):.62;fa=gr?(s>0.?.5:.05):.75;az=gr?s*.2:-s*.1;}}   // sitting: on a bench, on the grass
+  if(po>6.5&&po<8.5){bool gr=po>7.5;if(leg){th=gr?1.42+s*.1:1.5;sh=gr?-.75-s*.35:-1.45;}if(arm){ua=gr?(s>0.?.75:-.55):.62;fa=gr?(s>0.?.5:.05):.75;az=gr?s*.2:-s*.1;}}   // sitting: on a bench, on the grass
   if(leg){if(j==2||j==4){vec3 k=vec3(s*.088,.48,0.);p=rx(sh)*(p-k)+k;n=rx(sh)*n;}vec3 k=vec3(s*.088,.93,0.);p=rx(th)*(p-k)+k;n=rx(th)*n;}
   if(arm){if(j==6||j==8){vec3 k=vec3(s*.215,1.1,0.);p=rx(fa)*(p-k)+k;n=rx(fa)*n;}vec3 k=vec3(s*.2,1.36,0.);mat3 m=rz(az)*rx(ua);p=m*(p-k)+k;n=m*n;}
   if(r==6){float k=smoothstep(1.,.62,p.y);p.z+=k*(.05*w*A+.03);p.x*=1.+.12*k;}
@@ -37,7 +38,7 @@ const JOINT=`attribute vec2 aM;attribute vec4 iA,iF;attribute vec3 iS,iT,iL,iH;v
   if(leg==false){vec3 k=vec3(0.,.95,0.);mat3 m=rx(-.05*A-.16*run-(po>2.5&&po<3.5?.35:0.));p=m*(p-k)+k;n=m*n;}
   if(po>4.5&&po<6.5){float a=clamp(po-5.,0.,1.);p=rx(-1.5*a)*p;p.y+=.14*a;n=rx(-1.5*a)*n;}                 // knocked over
   p.x*=iF.y>.5?1.04:1.;p.y+=abs(q)*.03*A;
-  if(po>6.5)p.y-=po>7.5?.78:.40;vCol=r==0?iS:r==1?iT:r==2?iL:r==3?vec3(.03):r==4||r==5?iH:r==6?iT*.92:r==7?vec3(.015):r==8?iH*.5+vec3(.05,.03,.02):(iF.w>.45?iT:iS);vReg=float(r);}`;
+  if(po>8.5)p.y+=abs(sin(uTime*7.+iF.w*20.))*.08;if(po>6.5&&po<8.5)p.y-=po>7.5?.78:.40;vCol=r==0?iS:r==1?iT:r==2?iL:r==3?vec3(.03):r==4||r==5?iH:r==6?iT*.92:r==7?vec3(.015):r==8?iH*.5+vec3(.05,.03,.02):(iF.w>.45?iT:iS);vReg=float(r);}`;
 function mat(){const m=new T.MeshStandardMaterial();patch(m,'ped',{vd:JOINT.replace('attribute vec2 aM;','uniform float uTime;attribute vec2 aM;'),fd:'varying vec3 vCol;varying float vReg;',fc:`vec3 c=vCol;float n=vn(vWP.xy*60.+vWP.z*40.);if(vReg>.5&&vReg<2.5)c*=.85+.3*n;c*=.9+.2*vn(vWP.xz*9.+vWP.y*7.);gR=vReg<.5||vReg>8.5?.55:.85;gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`});
  const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvec3 pj=position;bend(pj,objectNormal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=pj;')};return m}
 function depth(){const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});m.customProgramCacheKey=()=>'pedD';m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;'+JOINT).replace('#include <begin_vertex>','vec3 transformed=position;{vec3 nn=vec3(0.,1.,0.);bend(transformed,nn);}')};return m}
@@ -70,13 +71,21 @@ function platform(p,x,z){const s=sub.reduce((a,b)=>Math.abs(b.z-z)<Math.abs(a.z-
 let crowd=N;export const setCrowd=n=>crowd=Math.min(N,n);
 /** frighten everyone within R of a spot; those very close are knocked over */
 export function scare(x,z,Rr=22,hard=0,y=null){for(const p of folk){if(!p.on||y!=null&&Math.abs(p.y-y)>9)continue;const d=Math.hypot(p.x-x,p.z-z);if(d>Rr)continue;p.fear=R.r(5,10);p.pose=0;p.t=0;p.idle=p.under?1e9:0;if(d<hard&&!p.fall)p.fall=2.6;if(p.ring?.roam){K.next(p,[x,z]);continue}if(p.ring&&!p.cross&&d>.1){/* turn round if the way ahead leads towards the noise */const a=(p.to[0]-p.x)*(x-p.x)+(p.to[1]-p.z)*(z-p.z);if(a>0){p.k=(p.k+p.dir+4)%4;p.dir=-p.dir;p.to=cornerAt(p.ring.pad,p.k+p.dir,p.d)}}}}
+/** someone in a scene: stands at a spot, faces a way and holds a pose until let go. pose 3 arms over the head, 9 cheering */
+export function cast(x,z,yaw,pose=0){let best=null,b=-1;for(const p of folk){if(p.act||p.i>=Math.min(crowd,80))continue;const d=p.on?Math.hypot(p.x-lx,p.z-lz):1e3;if(d>b){b=d;best=p}}const p=best;if(!p)return null;Object.assign(p,{act:{pose},on:true,seen:true,under:false,x,z,y:gy(x,z),yaw,pose,fear:0,fall:0,t:0,idle:0,cross:0,wait:0,sit:0,ip:0,gr:null,bench:null,ring:null,off:0});return p}
+/** back to ordinary life: walk on along the pavement, or where there is none, stay until the hero has gone */
+export function letGo(p){if(!p?.act)return;let b=null,m=5;for(const r of rings){if(r.park)continue;const q=r.pad,d=Math.max(q[0]-p.x,p.x-q[2],q[1]-p.z,p.z-q[3],Math.min(p.x-q[0],q[2]-p.x,p.z-q[1],q[3]-p.z)-6);if(d<m&&open(r,0,1)&&open(r,1,1)&&open(r,2,1)&&open(r,3,1)){m=d;b=r}}
+ if(!b){p.act.free=true;return}p.act=null;p.ring=b;p.dir=1;p.pose=0;p.fear=0;p.d=clamp(p.d||3,2.25,3.75);const k=[0,1,2,3].map(k=>[k,cornerAt(b.pad,k,p.d)]).sort((u,w)=>Math.hypot(u[1][0]-p.x,u[1][1]-p.z)-Math.hypot(w[1][0]-p.x,w[1][1]-p.z))[0];p.k=(k[0]+3)%4;p.to=k[1]}
+/** everybody near who has seen it is glad */
+export function cheer(x,z,r=26){for(const p of folk)if(p.on&&!p.act&&!p.under&&!p.sit&&!p.cross&&Math.hypot(p.x-x,p.z-z)<r&&p.look<.85){p.fear=p.fall=0;p.t=R.r(3,7);p.pose=9}}
 const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),SC=new T.Vector3();
 let lx=0,lz=0;
 export function stepPeople(dt,time,pl,eye,hero){if(!mesh)return;const under=pl.under,far=pl.y>150&&!under;const sig=phase(time),since=((time%40)+40)%40;let seen=0,nc=0;/* a jump across town brings a new street, already full of people */if(Math.hypot(pl.x-lx,pl.z-lz)>70)for(const p of folk)p.on=p.seen=false;lx=pl.x;lz=pl.z;
- for(const p of folk){if(p.i>=crowd||far){p.on=false}else{const D=Math.hypot(p.x-pl.x,p.z-pl.z);if(!p.on||p.under!==under&&(under||D>30)||D>128){if(under)p.i<60?platform(p,pl.x,pl.z):p.on=false;else place(p,pl.x,pl.z,p.fresh?55:p.on===false&&!p.seen?5:55,118,pl.yaw||0);p.seen=true}}
+ for(const p of folk){if(p.act&&p.act.free&&Math.hypot(p.x-pl.x,p.z-pl.z)>60){p.act=null;p.on=false}if(p.act){p.on=!far&&!under&&Math.hypot(p.x-pl.x,p.z-pl.z)<220}else if(p.i>=crowd||far){p.on=false}else{const D=Math.hypot(p.x-pl.x,p.z-pl.z);if(!p.on||p.under!==under&&(under||D>30)||D>128){if(under)p.i<60?platform(p,pl.x,pl.z):p.on=false;else place(p,pl.x,pl.z,p.fresh?55:p.on===false&&!p.seen?5:55,118,pl.yaw||0);p.seen=true}}
   if(!p.on){M.makeScale(0,0,0);mesh.setMatrixAt(p.i,M);continue}seen++;
   let v=0;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);p.fear=Math.max(0,p.fear-dt);
   if(p.fall>0){p.fall-=dt}
+  else if(p.act){p.fear=0;p.pose=p.act.pose;if(p.act.at){const a=Math.atan2(p.act.at.x-p.x,-(p.act.at.z-p.z))-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5)}}
   else if(p.under){v=0;if(p.fear)p.pose=3;else p.pose=p.phone?4:0;if(d<4&&!p.fear){const a=Math.atan2(dx,-dz);let q=a-p.yaw;p.yaw+=Math.atan2(Math.sin(q),Math.cos(q))*Math.min(1,dt*3)}}
   else{ // notice heroes
    if(show.on&&!p.fear&&p.t<=0&&!p.sit&&p.ring?.fest&&p.x<0&&p.look<.8){p.t=R.r(4,14);p.pose=p.look<.25?1:p.look<.5?2:6;p.gaze=[-930,302]}else if(!show.on)p.gaze=null;
