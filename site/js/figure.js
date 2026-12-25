@@ -71,6 +71,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  else if(st==='hover'){const f=clamp(sp/40,0,1),q=Math.sin(k.t*1.7);ln=f*.75;rl=clamp(-turn,-.4,.4)*f;legs(.12+q*.03,.5-f*.4,-.35,-1.05+f*.6);arms(.25+q*.05,.25-q*.05,-.55+f*.2,.55-f*.2,.75,.75);A(head,f*.55);A(body,0);drop=q*.05}
  else if(st==='glide'){ln=1.18+clamp(-pl.pitch,-.25,.6)*.35;rl=clamp(-turn*1.6,-.7,.7);legs(-.05,-.05,-.12,-.12,.12);arms(.25,.25,-1.42,1.42,.12,.12);A(head,.85);A(body,0)}
  else if(st==='climb'){ph+=dt*(k.moving?7.5:0);const w=Math.sin(ph);ln=0;legs(.75+w*.45,.75-w*.45,-1.35-w*.3,-1.35+w*.3,.28);arms(2.35-w*.5,2.35+w*.5,-.32,.32,.75+w*.35,.75-w*.35);A(head,.25);A(body,-.1)}
+ else if(st==='sit'){legs(1.42,1.42,-1.35,-1.35,.05);arms(1.05,1.05,-.12,.12,.5,.5);A(head,0);A(body,.08);drop=-.42}
  else if(st==='swim'){const f=clamp(sp/2.2,0,1);ph+=dt*lerp(2.4,6.4,f);const w=Math.sin(ph),c=Math.cos(ph);ln=lerp(.12,1.38,f);legs(lerp(.4+w*.35,w*.3,f),lerp(.4-w*.35,-w*.3,f),lerp(-.8,-.15,f),lerp(-.8,-.15,f),.1);if(f>.5)arms(1.55+1.6*w,1.55-1.6*w,-.12,.12,.35+.4*Math.max(0,c),.35+.4*Math.max(0,-c));else arms(.9+c*.2,.9+c*.2,-.9-w*.35,.9+w*.35,.6,.6);A(head,f*.75);A(body,0,Math.sin(ph)*.12*f)}
  else if(st==='air'){const up=pl.vy>0;legs(up?.9:.55,up?-.25:.15,up?-1.25:-.7,-.45);arms(up?1.4:.4,up?-.5:.5,-.35,.55,.7,.6);ln=.1;A(body,-.08);A(head,.05)}
  else if(st==='zip'){ln=.9;legs(-.1,.35,-.2,-.9);arms(.1,2.8,-.25,.05,.3,.1);A(head,.7);A(body,0)}

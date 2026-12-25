@@ -22,10 +22,21 @@ LAKE.y=G0(LAKE.x,LAKE.z+30)-.6;
 /** ground height: harbour flats in the south, a mild rise under Midtown, bedrock heights in the north */
 export function G(x,z){let g=G0(x,z);if(x>PARK.x0&&x<PARK.x1&&z>PARK.z0&&z<PARK.z1){const r=Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz);if(r<1.7)g=lerp(g,LAKE.y-1.8,1-smooth(.86,1.35,r));
   const k=Math.hypot((x+95)/46,(z-PARK.z0-95)/40);if(k<1)g+=7*(1-smooth(0,1,k))}return g}
-const W=[[-1000,-110],[-965,-300],[-921,-350],[-850,-470],[-600,-505],[0,-530],[500,-512],[790,-478],[858,-352],[925,-240],[990,-80]],
-  E=[[-1000,90],[-965,280],[-921,360],[-850,474],[-500,520],[0,500],[400,520],[790,480],[858,356],[925,238],[990,70]];
-const ev=(t,z)=>{if(z<=t[0][0])return t[0][1];for(let k=1;k<t.length;k++)if(z<=t[k][0]){const f=(z-t[k-1][0])/(t[k][0]-t[k-1][0]);return lerp(t[k-1][1],t[k][1],f*f*(3-2*f))}return t[t.length-1][1]};
-export const westX=z=>ev(W,z),eastX=z=>ev(E,z),LZ0=-1000,LZ1=990;
+const W=[[-1000,-40],[-997,-105],[-988,-190],[-965,-290],[-921,-368],[-850,-462],[-700,-497],[-500,-514],[0,-530],[500,-516],[700,-498],[790,-468],[858,-392],[925,-268],[965,-160],[985,-88],[990,-40]],
+  E=[[-1000,20],[-997,85],[-988,170],[-965,272],[-921,362],[-850,462],[-700,502],[-500,520],[0,508],[400,520],[700,502],[790,470],[858,392],[925,264],[965,150],[985,78],[990,30]];
+/* smooth curve through the points that never overshoots them, so the shore has no bumps or corners */
+const tang=t=>{const n=t.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((t[i+1][1]-t[i][1])/(t[i+1][0]-t[i][0]));for(let i=0;i<n;i++)m.push(i===0?d[0]:i===n-1?d[n-2]:d[i-1]*d[i]<=0?0:3*(t[i+1][0]-t[i-1][0])/((2*(t[i+1][0]-t[i][0])+t[i][0]-t[i-1][0])/d[i-1]+(t[i+1][0]-t[i][0]+2*(t[i][0]-t[i-1][0]))/d[i]));return m},Wm=tang(W),Em=tang(E);
+const ev=(t,m,z)=>{if(z<=t[0][0])return t[0][1];for(let k=1;k<t.length;k++)if(z<=t[k][0]){const h=t[k][0]-t[k-1][0],f=(z-t[k-1][0])/h,f2=f*f,f3=f2*f;return t[k-1][1]*(2*f3-3*f2+1)+m[k-1]*h*(f3-2*f2+f)+t[k][1]*(3*f2-2*f3)+m[k]*h*(f3-f2)}return t[t.length-1][1]};
+export const westX=z=>ev(W,Wm,z),eastX=z=>ev(E,Em,z),LZ0=-1000,LZ1=990;
+/** the pier on the harbour side: planks at height y over these rectangles [x0,z0,x1,z1], and the festival ground on land in front of it */
+export const PIER={y:3.62,z:302,rects:[[-606,285,-514,319],[-760,230,-600,374],[-814,282,-754,322]],land:[-520,224,-434,380]};
+export const onPier=(x,z,m=0)=>PIER.rects.some(r=>x>r[0]+m&&x<r[2]-m&&z>r[1]+m&&z<r[3]-m);
+/** gaps in the harbour railing [z, half width]: the pier, the tall ship's gangway and the two marina ramps */
+export const GATES=[[302,16.5],[156,2.2],[436,2.4],[492,2.4]];
+export const atGate=(x,z)=>x<-500&&x>westX(z)-2&&GATES.some(g=>Math.abs(z-g[0])<g[1]-.9);
+/** inside the pier's railings; the three parts run into each other, so only the outer sides count */
+export const inPier=(x,z,m)=>{const [n,d,h]=PIER.rects;return x>n[0]&&x<n[2]&&z>n[1]+m&&z<n[3]-m||x>d[0]+m&&x<d[2]-m&&z>d[1]+m&&z<d[3]-m||x>h[0]+m&&x<h[2]&&z>h[1]+m&&z<h[3]-m};
+export const inFest=(x,z,m=0)=>x>PIER.land[0]-m&&x<PIER.land[2]+m&&z>PIER.land[1]-m&&z<PIER.land[3]+m;
 export const onLand=(x,z)=>z>LZ0&&z<LZ1&&x>westX(z)&&x<eastX(z);
 
 // Old diagonal road that predates the grid (as Broadway does), Midtown to Old Town

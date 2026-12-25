@@ -53,12 +53,12 @@ export function groundAt(x,z,y,L){let g=-1e9;if(pl.up)g=pl.up.y;else{let room=fa
   for(const o of L)if(o.y1<=y+pl.step&&o.y1>g){if(o.poly){if(!polyPush(o.poly,x,z,.05))continue}else if(!inR(o,x,z,RAD*.6))continue;g=o.y1}return g}
 const safe={x:0,y:0,z:0,ok:false};
 /** put the body on the nearest good spot when something has closed around it */
-export function settle(){const ok=(x,y,z)=>{const L=solids(x,z);if(!clear(x,y,z,L,.01))return null;const g=groundAt(x,z,y,L);return g>-1e8&&(pl.up||wet(x,z)===false)?Math.max(g,pl.fly?y:g):null};
+export function settle(){const ok=(x,y,z)=>{const L=solids(x,z);if(!clear(x,y,z,L,.01))return null;const g=groundAt(x,z,y,L);return g>-1e8&&(pl.up||g>-20)?Math.max(g,pl.fly?y:g):null};
   if(pl.up){const u=pl.up;for(const [x,z] of[[pl.x,pl.z],u.lift,[(u.x0+u.x1)/2,(u.z0+u.z1)/2]])for(let r=0;r<3;r+=.25)for(let k=0;k<12;k++){const X=clamp(x+Math.cos(k*.524)*r,u.x0+.4,u.x1-.4),Z=clamp(z+Math.sin(k*.524)*r,u.z0+.4,u.z1-.4),g=ok(X,u.y,Z);if(g!=null){pl.x=X;pl.z=Z;pl.y=g;return true}}return false}
   for(let r=0;r<6;r+=.2)for(const up of[0,.55,1.15,1.75])for(let k=0;k<(r?16:1);k++){const x=pl.x+Math.cos(k*.3927)*r,z=pl.z+Math.sin(k*.3927)*r,g=ok(x,pl.y+up,z);if(g!=null&&pl.y-g<3){pl.x=x;pl.z=z;pl.y=g;return true}}
   if(safe.ok&&Math.hypot(safe.x-pl.x,safe.z-pl.z)<60){pl.x=safe.x;pl.y=safe.y;pl.z=safe.z;pl.vx=pl.vy=pl.vz=0;return true}
   let y=terrain(pl.x,pl.z);for(const o of solids(pl.x,pl.z))if(inR(o,pl.x,pl.z)&&o.y1>y)y=o.y1;pl.y=y;return true}
-export const inland=(x,z)=>z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
+export const inland=(x,z)=>P.inPier(x,z,.55)||P.atGate(x,z)||z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
 /** true over open water */
 export const wet=(x,z)=>!Sp.S.mode&&!P.onLand(x,z)&&farLand(x,z)===null;
 export function move(dt,wish,jump,down){
@@ -75,7 +75,7 @@ export function move(dt,wish,jump,down){
       const door=t.open>.6&&lx<0&&t.g.doors.some(d=>Math.abs(lz-d)<t.g.dw-.12);if(door&&oy>c.pos[1]-.5){if(lx>-hw+.25){pl.ride={t,c,x:lx,z:lz};pl.y=c.pos[1];pl.vx=pl.vz=pl.vy=0;pl.fly=false;pl.x=x;pl.z=z;return}}else{const s=Math.abs(lx)>=hw-.4||Math.abs(lz)<hl-1?Math.sign(lx||1):0;if(s){const nx=s*(hw+RAD+.01)-lx;x+=nx*cs;z-=nx*sn}}}
     hug();
     // railings along the shore: you can jump over them, not walk through them
-    const kept=!pl.up&&!pl.skim&&oy<terrain(ox,oz)+1&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
+    const kept=!pl.up&&!pl.skim&&(P.onLand(ox,oz)?oy<terrain(ox,oz)+1:Math.abs(oy-P.PIER.y)<1&&P.onPier(ox,oz))&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
     x=clamp(x,-2350,2350);z=clamp(z,-2350,2350);
     if(!fits(x,z)){const X=ox+pl.vx*h,Z=oz+pl.vz*h;if(fits(X,oz)){x=X;z=oz}else if(fits(ox,Z)){x=ox;z=Z}else{x=ox;z=oz}}
     // up and down
@@ -91,7 +91,10 @@ export function move(dt,wish,jump,down){
   const ax=(pl.x-sx)/dt,az=(pl.z-sz)/dt;if(Math.abs(ax)<Math.abs(pl.vx)-.01)pl.vx=ax*pl.vx>0?ax:0;if(Math.abs(az)<Math.abs(pl.vz)-.01)pl.vz=az*pl.vz>0?az:0;
   pl.under=!pl.up&&pl.y<P.G(pl.x,pl.z)-1.4&&!(pl.y>-4&&wet(pl.x,pl.z));
   if(pl.ground&&!pl.up){safe.x=pl.x;safe.y=pl.y;safe.z=pl.z;safe.ok=true}}
-function rideMove(dt,w){const r=pl.ride,c=r.c,t=r.t;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);const lx=w[0]*cs-w[1]*sn,lz=w[0]*sn+w[1]*cs;r.x+=lx*3*dt;r.z+=lz*3*dt;const hw=t.g.w-.38,hl=t.g.L/2-.4;pl.yaw+=clamp(c.dyaw||0,-.2,.2);
+/** sit down in one of the pier's rides, and get off again */
+export function board(R){R.start();pl.ride={seat:R,o:{},t:{line:'ride',g:{w:1,L:1,h:3}},c:{pos:[0,0,0],yaw:0,pitch:0}};pl.vx=pl.vy=pl.vz=0;pl.fly=pl.swim=false;R.pose(pl.ride.o);if(pl.ride.o.yaw==null){pl.yaw=pl.face=R.yaw;pl.pitch=-.05}else{pl.yaw=pl.face=pl.ride.y0=pl.ride.o.yaw;pl.pitch=-.1}rideMove(0,[0,0])}
+export function leave(){const R=pl.ride?.seat;if(!R)return;pl.ride=null;[pl.x,pl.y,pl.z]=R.exit;pl.yaw=pl.face=R.yaw;pl.pitch=0;pl.vx=pl.vy=pl.vz=0;pl.ground=true}
+function rideMove(dt,w){if(pl.ride.seat){const r=pl.ride,o=r.o;r.seat.pose(o);if(o.over)return leave();pl.x=o.x;pl.y=o.y;pl.z=o.z;pl.speed=0;pl.ground=true;pl.under=false;if(o.yaw!=null){const d=o.yaw-r.y0;pl.yaw+=Math.atan2(Math.sin(d),Math.cos(d));r.y0=pl.face=o.yaw}return}const r=pl.ride,c=r.c,t=r.t;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);const lx=w[0]*cs-w[1]*sn,lz=w[0]*sn+w[1]*cs;r.x+=lx*3*dt;r.z+=lz*3*dt;const hw=t.g.w-.38,hl=t.g.L/2-.4;pl.yaw+=clamp(c.dyaw||0,-.2,.2);
   const door=t.open>.7&&t.g.doors.some(d=>Math.abs(r.z-d)<t.g.dw-.1);if(r.x<-hw&&door){if(r.x<-t.g.w-.05){const X=-t.g.w-.55;pl.x=c.pos[0]+X*cs+r.z*sn;pl.z=c.pos[2]-X*sn+r.z*cs;pl.y=c.pos[1]+.05;pl.ride=null;pl.under=pl.y<P.G(pl.x,pl.z)-1.4;return}}else r.x=clamp(r.x,-hw,hw);if(r.x>hw)r.x=hw;r.z=clamp(r.z,-hl,hl);
   // seats
   pl.x=c.pos[0]+r.x*cs+r.z*sn;pl.z=c.pos[2]-r.x*sn+r.z*cs;pl.y=c.pos[1]-Math.sin(c.pitch)*r.z;pl.ground=true;pl.vx=pl.vz=lx*0;pl.speed=Math.hypot(lx,lz)*3;pl.under=t.line==='sub'}
@@ -103,6 +106,7 @@ let camD=5;const buf=[];
 let sh1=.42;
 export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;
   sh1+=((pl.side||.42)-sh1)*(1-Math.exp(-dt*9));const sh=first||pl.ride?0:sh1,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
+  if(pl.ride?.seat){const s=pl.ride,o=s.o,p=pl.pitch+(o.pitch||0)*.85,c=Math.cos(p),e=[Math.sin(pl.yaw)*c,Math.sin(p),-Math.cos(pl.yaw)*c],D=first||s.seat.still?0:3.3;camD=D;cam.position.set(ox-e[0]*D+(o.up?o.up.x*.9:0),pl.y+(s.seat.still?1.5:1.55)-e[1]*D,oz-e[2]*D+(o.up?o.up.z*.9:0));cam.up.set(0,1,0);if(o.up){s.u||=o.up.clone();s.u.lerp(o.up,1-Math.exp(-dt*6));cam.up.copy(s.u)}cam.lookAt(cam.position.x+e[0],cam.position.y+e[1],cam.position.z+e[2]);fig.visible=D>.7;return}
   if(pl.ride){let D=want;const c=pl.ride.c,t=pl.ride.t,cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);for(let q=want;q>0;q-=.1){const x=ox-d[0]*q-c.pos[0],z=oz-d[2]*q-c.pos[2],y=oy-d[1]*q-c.pos[1];D=q;if(Math.abs(x*cs-z*sn)<t.g.w-.16&&Math.abs(x*sn+z*cs)<t.g.L/2-.2&&y<t.g.h-.25&&y>.25)break}camD=D;cam.position.set(ox-d[0]*D,oy-d[1]*D,oz-d[2]*D)}
   else{buf.length=0;buf.push(...solids(pl.x,pl.z));if(want>3.5||pl.fly)for(const o of near(pl.x-d[0]*want,pl.z-d[2]*want))if(!(o.b&&active.has(o.b.id))&&!buf.includes(o))buf.push(o);
    let sx=0,sz=0;for(let q=1;q<=4;q++){if(blocked(ox+rx*q/4,oy,oz+rz*q/4,buf))break;sx=rx*q/4;sz=rz*q/4}ox+=sx;oz+=sz;let D=0;for(let q=.12;q<=want+.01;q+=.12){if(blocked(ox-d[0]*q,oy-d[1]*q,oz-d[2]*q,buf))break;D=q}camD=D<camD?D:lerp(camD,D,1-Math.exp(-dt*6));cam.position.set(ox-d[0]*camD,oy-d[1]*camD,oz-d[2]*camD)}

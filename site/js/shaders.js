@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {STY} from './plan.js';
 const c3=h=>new T.Color(h),d3=(az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
-export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()}};
+export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()},/* hub of the big wheel */uHub:{value:new T.Vector3()},/* flash of a firework: where and how bright */uFlP:{value:new T.Vector3(0,99,0)},uFlC:{value:c3('#000')},/* boats under way: x, z, heading, strength of wake */uBo:{value:Array.from({length:10},()=>new T.Vector4())}};
 export const PRESETS=[
  {name:'Midday',zen:'#2a5c9f',mid:'#6d9cc9',hor:'#bccfdc',glow:'#ffeccb',cloud:'#ffffff',sun:d3(215,44),si:7.6,sc:'#ffecd2',hemi:2.3,hs:'#b4c6de',hg:'#857b6e',night:0,lit:.10,exp:1.12,fog:.00024},
  {name:'Violet dusk',zen:'#33559c',mid:'#8184bd',hor:'#d6a8ac',glow:'#ffab7c',cloud:'#f0b0bd',sun:d3(243,11),si:3.8,sc:'#ffa878',hemi:1.6,hs:'#9ba4d6',hg:'#8c7168',night:.62,lit:.42,exp:1.5,fog:.00036},
@@ -10,7 +10,7 @@ export const PRESETS=[
  {name:'Night',zen:'#050a18',mid:'#0d172e',hor:'#2a2f49',glow:'#33304a',cloud:'#1a2036',sun:d3(45,40),si:.4,sc:'#9db6ff',hemi:.9,hs:'#5a6ca4',hg:'#3a3238',night:1,lit:.44,exp:1.7,fog:.00038}];
 export const moonU={};
 export const COMMON=/*glsl*/`
-uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uDay,uVeil,uCut,uHigh;uniform vec4 uPk;
+uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uDay,uVeil,uCut,uHigh;uniform vec4 uPk;uniform vec3 uFlP,uFlC;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -35,15 +35,15 @@ export function patch(m,key,o){m.customProgramCacheKey=()=>key;m.onBeforeCompile
    #endif
    vWP=(modelMatrix*wp).xyz;vWN=normalize(mat3(modelMatrix)*wn);}`+(o.vc||''));
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;\n'+COMMON+FAR+(o.fd||'')+'\nfloat gR=.9,gM=0.,gW=0.;vec3 gE=vec3(0.),gN=vec3(0.);')
-   .replace('#include <color_fragment>','#include <color_fragment>\n{'+o.fc+'}\ngFar=farSh(vWP,normalize(vWN));').replace('#include <lights_fragment_begin>',LFB)
+   .replace('#include <color_fragment>','#include <color_fragment>\n{'+o.fc+'}\nif(uFlC.r+uFlC.g+uFlC.b>.001){vec3 fl=uFlP-vWP;gE+=diffuseColor.rgb*uFlC*max(.12+dot(normalize(vWN),normalize(fl)),0.)/(1.+dot(fl,fl)*4e-6);}\ngFar=farSh(vWP,normalize(vWN));').replace('#include <lights_fragment_begin>',LFB)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;')
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=haze(clamp(gl_FragColor.rgb,0.,14.),vWP);'+(m.transparent?'':'gl_FragColor.a=1.-gW;'))};return m}
 const VA='attribute vec2 aM;varying vec2 vM;',VB='\nvM=aM;';
 // ---- outdoor surfaces ----
-export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outdoor',{vd:VA,vc:VB,fd:'varying vec2 vM;',fc:/*glsl*/`
- int m=int(vM.x+.5);vec3 c=diffuseColor.rgb;vec3 P=vWP;float D=distance(cameraPosition,P);float nr=1.-smoothstep(30.,90.,D);
+export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outdoor',{vd:VA,vc:VB,fd:'varying vec2 vM;uniform vec3 uHub;',fc:/*glsl*/`
+ int m=int(vM.x+.5);float t17=uTime;vec3 c=diffuseColor.rgb;vec3 P=vWP;float D=distance(cameraPosition,P);float nr=1.-smoothstep(30.,90.,D);
  if(m==1){ // pavement: 5 ft concrete flags, scored joints, gum and stains
   vec2 q=P.xz/1.52;vec2 f=fract(q);float fw=max(fwidth(q.x),fwidth(q.y));float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
   float j=.6*(1.-smoothstep(.004,.005+fw*1.2,e))*(1.-smoothstep(.12,.5,fw));float t=h21(floor(q));
@@ -67,8 +67,33 @@ export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outd
  }else if(m==12){float ph=mod(uTime,40.);bool aG=ph<17.,aY=ph>=17.&&ph<20.,sG=ph>=20.&&ph<37.,sY=ph>=37.;int k=int(vM.y+.5);bool on=k==1?(!aG&&!aY):k==2?aY:k==3?aG:k==4?(!sG&&!sY):k==5?sY:sG;gE+=on?c*3.:c*.05;c*=.2;
  }else if(m==13){gR=.32;gM=.1;vec3 V=normalize(P-cameraPosition),N=normalize(vWN),R=reflect(V,N);float F=.05+.6*pow(clamp(1.-abs(dot(V,N)),0.,1.),4.);gE+=envCol(R,.3)*F;
  }else if(m==14){gE+=c*vM.y;c*=.3; // always lit
+ }else if(m==15){ // boardwalk: long planks, weathered silver and worn along the middle, with dark gaps and nail heads
+  if(vWN.y>.6){bool tz=vM.y>.5;vec2 pn=fract((P.xz-vec2(1.,-1.))/8.);float pe=9.;if(vM.y>1.5){vec2 pi=floor((P.xz-vec2(1.,-1.))/8.);tz=mod(pi.x+pi.y,2.)>.5;pe=min(min(pn.x,1.-pn.x),min(pn.y,1.-pn.y))*8.;c*=tz?1.08:.9;}vec2 q=tz?P.zx:P.xz;q.y/=.145;float k=floor(q.y);q.x=q.x/3.66+h11(k*.37)*7.;float b=floor(q.x),r=h21(vec2(b,k));vec2 f=vec2(fract(q.x),fract(q.y));vec2 fw=max(fwidth(q),1e-4);float a=1.-smoothstep(.15,.7,fw.y);
+   float kb=floor(P.z/1.1+(tz?P.x/1.1-P.z/1.1:0.)),ab=1.-smoothstep(.25,1.2,max(fwidth(P.x),fwidth(P.z))/1.1);c*=mix(.8,.62+.62*r,a)*mix(1.,.82+.36*h21(vec2(kb,floor((tz?P.z:P.x)/3.66))),ab);c=mix(c,vec3(dot(c,vec3(.4)))*vec3(1.05,1.,.93),.35+.4*h11(k*3.1+b));float gr=vn(vec2(q.x*9.+r*40.,q.y*7.+k));c*=1.+a*.5*(gr-.5)*nr+.25*(fbm(P.xz*.25)-.5);
+   float pw=max(fwidth(P.x),fwidth(P.z));if(pe<.14+pw)c*=mix(.62,1.,smoothstep(.1,.14+pw,pe));c*=mix(.8,1.12,smoothstep(.3,.7,fbm(P.xz*.07+3.)));float gap=max(1.-smoothstep(.02,.05+fw.y,min(f.y,1.-f.y)),1.-smoothstep(.0008,.0016+fw.x,min(f.x,1.-f.x)));c*=1.-.8*gap*a;float nl=length(vec2((min(f.x,1.-f.x)-.012)*3.66,(abs(f.y-.5)-.27)*.145));c*=1.-.6*nr*(1.-smoothstep(.004,.009,nl));
+   gN=nr*a*vec3(0.,0.,0.)+a*nr*(tz?vec3(h21(vec2(k,b)+3.)-.5,0.,0.):vec3(0.,0.,h21(vec2(k,b)+3.)-.5))*.12;gR=.8;gW=.16*uNight*smoothstep(.45,.75,fbm(P.xz*.09+3.));gE+=c*vec3(1.,.62,.3)*.5*uNight*uNight*(.55+.45*vn(P.xz*.12));
+  }else{float u=abs(vWN.x)>.5?P.z:P.x;c*=.7+.4*h11(floor(P.y*4.))+.2*nr*(vn(vec2(u*2.,P.y*24.))-.5);}
+ }else if(m==16){ // clay pavers in a herringbone
+  vec2 q=P.xz/.105;q=mat2(.7071,.7071,-.7071,.7071)*q;vec2 i=floor(q);float s=mod(i.x-i.y,4.);vec2 o=s<1.?vec2(0.,0.):s<2.?vec2(-1.,0.):s<3.?vec2(0.,-1.):vec2(0.,0.);bool hz=s<2.;vec2 id=i+o;vec2 f=q-id;vec2 sz=hz?vec2(2.,1.):vec2(1.,2.);if(s>=3.){f=q-i;}
+  float fw=max(fwidth(q.x),fwidth(q.y)),a=1.-smoothstep(.25,1.1,fw);float e=min(min(f.x,sz.x-f.x),min(f.y,sz.y-f.y));c*=mix(1.,.7+.55*h21(id+(hz?0.:91.)),a);c*=1.-.5*a*(1.-smoothstep(.03,.09+fw*.5,e));c*=.82+.34*fbm(P.xz*.3);gN=a*nr*vec3(h21(id+2.)-.5,0.,h21(id+7.)-.5)*.1;gR=.85;gW=.18*uNight*smoothstep(.5,.75,fbm(P.xz*.07+3.));
+ }else if(m==17){ // coloured bulbs: whole numbers pick the programme, the fraction is the place along the string
+  float md=floor(vM.y),ph=fract(vM.y),on=1.;vec3 k=c;if(md<1.)on=.25+.75*step(.5,fract(ph*12.-t17*1.2));else if(md<2.){vec2 r2=P.zy-uHub.zy;float r=length(r2),a=atan(r2.y,r2.x),q=floor(mod(t17/9.,5.)),w=t17;
+    if(q<1.)k=.5+.5*cos(6.283*(a/6.283*2.+r*.03-w*.16+vec3(0.,.33,.67)));else if(q<2.){k=vec3(1.,.72,.38);on=.15+pow(.5+.5*sin(r*.38-w*3.2),3.)*1.2;}else if(q<3.){k=mix(vec3(1.,.15,.45),vec3(.25,.35,1.),step(0.,cos(a*6.+w*.8)));on=.5+.6*step(0.,cos(a*6.+w*.8)*cos(r*.23));}
+    else if(q<4.){k=mix(vec3(.45,.12,1.),vec3(.1,.8,1.),.5+.5*sin(r*.22-w));}else{k=vec3(1.,.95,.85);on=.1+1.6*step(.82,h21(floor(vec2(a*18.,r*.9)+floor(w*5.))));}}
+  else if(md<3.){k=.5+.5*cos(6.283*(ph+t17*.08+vec3(0.,.33,.67)));}else on=.45+.55*sin(ph*6.283+t17*2.);
+  gE+=k*on*(.18+2.6*uNight*uNight);c*=.35;
+ }else if(m==18){ // cut stone in courses, dark and green where the tide reaches
+  float u=abs(vWN.x)>abs(vWN.z)?P.z:P.x,rr=P.y/.55,k=floor(rr);vec2 q=vec2(u/1.35+h11(k)*3.,rr),i=floor(q),f=fract(q);float fw=max(fwidth(q.x)*1.35,fwidth(q.y)*.55),a=1.-smoothstep(.05,.3,fw);float e=min(min(f.x,1.-f.x)*1.35,min(f.y,1.-f.y)*.55);
+  c*=mix(1.,.72+.5*h21(i),a);c*=.8+.4*fbm(vec2(u,P.y)*.9);c*=1.-.55*a*(1.-smoothstep(.008,.03+fw,e));gN=a*nr*(vec3(vn(vec2(u,P.y)*9.)-.5,vn(vec2(P.y,u)*9.)-.5,vn(vec2(u,P.y)*9.+4.)-.5)*.5-vec3(0.,1.,0.)*(1.-smoothstep(.02,.07,f.y*.55))*.5);
+  float n=fbm(vec2(u*.8,P.y*2.));float td=1.-smoothstep(.55,1.35,P.y+n*.7);c=mix(c,vec3(.035,.045,.022)*(.6+n),td*.9);c*=1.-.25*smoothstep(.45,.75,vn(vec2(u*1.9,P.y*.25)));gR=mix(.88,.35,td);
+ }else if(m==19){ // tarred timber piles
+  float u=atan(vWN.z,vWN.x)*3.;c*=.65+.6*vn(vec2(u*4.,P.y*.8))*(1.-.0)+.15*nr*(vn(vec2(u*18.,P.y*2.))-.5);float n=vn(vec2(u*2.,P.y*5.));float td=1.-smoothstep(.5,1.1,P.y+n*.5);c=mix(c,vec3(.05,.06,.03)*(.5+n),td*.85);c=mix(c,vec3(.3,.29,.26),.5*step(.72,n)*step(.2,P.y)*td);gR=mix(.9,.4,td);
+ }else if(m==20){ // canvas and cloth: woven, a little light comes through
+  c*=.88+.2*vn(P.xy*7.+P.z*5.)+nr*.12*(vn(P.xz*60.+P.y*60.)-.5);gR=.95;gE+=c*uGlow*.10*uDay+c*vec3(1.,.7,.42)*.42*uNight*uNight;
+ }else if(m==21){ // lit window seen from outside
+  vec3 V=normalize(P-cameraPosition),N=normalize(vWN),R=reflect(V,N);float F=.08+.92*pow(clamp(1.-abs(dot(V,N)),0.,1.),5.);gE+=envCol(R,.4)*F+c*vec3(1.,.8,.55)*(.05+.9*uNight)*(.8+.3*vn(P.xz*1.3+P.y));c*=.1;gR=.2;
  }else{c*=.92+.16*fbm(P.xz*.6+P.y*.4);}
- if(m!=10&&m!=12&&m!=14)gE+=c*vec3(1.,.66,.36)*.26*uNight*uNight*max(vWN.y,.35)*exp(-max(P.y-24.,0.)*.03);
+ if(m!=10&&m!=12&&m!=14&&m!=17)gE+=c*vec3(1.,.66,.36)*.26*uNight*uNight*max(vWN.y,.35)*exp(-max(P.y-24.,0.)*.03);
  diffuseColor.rgb=c;`});
 export const parkMat=map=>patch(new T.MeshStandardMaterial({map}),'park',{fc:/*glsl*/`
  vec3 c=diffuseColor.rgb;vec3 P=vWP;float nr=1.-smoothstep(25.,90.,distance(cameraPosition,P));float gr=step(c.r*1.12,c.g);

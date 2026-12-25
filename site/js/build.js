@@ -22,7 +22,7 @@ class Fac{constructor(){this.p=[];this.n=[];this.u=[];this.a=[];this.b=[];this.c
     for(const [x,y,z,u,v] of[[xa,y0,za,u0,v0],[xb,y0,zb,u0+L,v0],[xb,y1,zb,u0+L,v0+y1-y0],[xa,y1,za,u0,v0+y1-y0]]){this.p.push(x,y,z);this.n.push(nx,0,nz);this.u.push(u,v);this.a.push(st,seed,bay,fh);this.b.push(col[0],col[1],col[2],id);this.c.push(fl,c1,top,c3)}this.i.push(k,k+1,k+2,k,k+2,k+3)}
   geo(){const g=new T.BufferGeometry(),f=(a,n)=>new T.BufferAttribute(new Float32Array(a),n);g.setAttribute('position',f(this.p,3));g.setAttribute('normal',f(this.n,3));g.setAttribute('uv2f',f(this.u,2));g.setAttribute('aA',f(this.a,4));g.setAttribute('aB',f(this.b,4));g.setAttribute('aC',f(this.c,4));g.setIndex(this.i);g.computeBoundingSphere();return g}}
 const chunks=new Map();export const lod=[];
-function chunk(x,z){const k=Math.floor(x/200)+'_'+Math.floor(z/200);let c=chunks.get(k);if(!c)chunks.set(k,c={f:new Fac(),o:new Builder(),d:new Builder(),e:new Builder(),s:[]});return c}
+export function chunk(x,z){const k=Math.floor(x/200)+'_'+Math.floor(z/200);let c=chunks.get(k);if(!c)chunks.set(k,c={f:new Fac(),o:new Builder(),d:new Builder(),e:new Builder(),s:[]});return c}
 export function addMesh(g,m,o={}){const k=new T.Mesh(g,m);k.castShadow=!!o.cast;k.receiveShadow=o.recv!==false;(o.parent||world).add(k);if(o.dist){lod.push({m:k,c:g.boundingSphere.center,r:g.boundingSphere.radius,d:o.dist})}return k}
 
 /** pour a draped surface over the terrain; lift = height above ground */
@@ -59,16 +59,12 @@ export function ground(){
  const cover=(xi,zi)=>{const i=(xi-1)/2,j=(zi-1)/2,ave=xi%2===1&&xi<xs.length-1,str=zi%2===1&&zi<zs.length-1;const c=xi/2-1,r=zi/2-1;
   if(ave&&str)return P.interAt(i,j);if(ave)return P.aveAt(i,r);if(str)return c>=0&&c<7&&(P.strAt(j,c)||(P.isPark(c,j-1)&&P.isPark(c,j)));return c>=0&&c<7&&P.hasBlock(c,r)};
  const inPark=(x,z)=>x>PARK.x0-.1&&x<PARK.x1+.1&&z>PARK.z0-.1&&z<PARK.z1+.1;
- for(let zi=0;zi<zs.length-1;zi++){const n=Math.ceil((zs[zi+1]-zs[zi])/10);for(let k=0;k<n;k++){const a=lerp(zs[zi],zs[zi+1],k/n),b=lerp(zs[zi],zs[zi+1],(k+1)/n),wa=P.westX(a),wb=P.westX(b),ea=P.eastX(a),eb=P.eastX(b);
+ for(let zi=0;zi<zs.length-1;zi++){const n=Math.ceil((zs[zi+1]-zs[zi])/10*clamp(Math.abs(P.westX(zs[zi+1])-P.westX(zs[zi]))/(zs[zi+1]-zs[zi])*2,1,5));for(let k=0;k<n;k++){const a=lerp(zs[zi],zs[zi+1],k/n),b=lerp(zs[zi],zs[zi+1],(k+1)/n),wa=P.westX(a),wb=P.westX(b),ea=P.eastX(a),eb=P.eastX(b);
    for(let xi=0;xi<xs.length-1;xi++){if(cover(xi,zi)||inPark((xs[xi]+xs[xi+1])/2,(a+b)/2))continue;const l=[Math.max(xs[xi],wa),Math.max(xs[xi],wb)],r=[Math.min(xs[xi+1],ea),Math.min(xs[xi+1],eb)];if(l[0]>=r[0]&&l[1]>=r[1])continue;
      const m=Math.max(1,Math.ceil((r[0]-l[0])/9));for(let q=0;q<m;q++){const X=(f,s)=>s?lerp(l[1],r[1],f):lerp(l[0],r[0],f),f0=q/m,f1=(q+1)/m;const A=[X(f0,1),b],D=[X(f1,1),b],E=[X(f1,0),a],F=[X(f0,0),a];const mx=(A[0]+E[0])/2,edge=Math.min(mx-P.westX((a+b)/2),P.eastX((a+b)/2)-mx)<9,nr=xi>0&&xi<xs.length-2;
        let pave=edge;const ox=mx<0?xs.filter(v=>v>mx)[0]:0;if(!edge&&(q===(mx<0?m-1:0)))pave=true;const V=v=>[v[0],G(v[0],v[1])+.15,v[1]];
        L.quad(V(A),V(D),V(E),V(F),pave?C('#9a9288'):C('#4d6b2c'),pave?9:3)}
-     if(q0(l,wa))wallS(L,wa,a,wb,b,1);if(r[0]===ea)wallS(L,ea,a,eb,b,-1)}}}
- function q0(l,w){return l[0]===w}
- function wallS(L,xa,za,xb,zb,s){const ya=G(xa,za)+.15,yb=G(xb,zb)+.15,hi=ya>8,c=hi?C('#6f685f'):C('#7d7a73'),m=hi?8:1;
-  s>0?L.quad([xa,-3,za],[xb,-3,zb],[xb,yb,zb],[xa,ya,za],c,m):L.quad([xb,-3,zb],[xa,-3,za],[xa,ya,za],[xb,yb,zb],c,m);
-  const i=s*.4,r=C('#2e3436');for(const h of[.55,1.05])L.beam([xa+i,ya+h,za],[xb+i,yb+h,zb],.06,r,5);L.box(xa+i-.05,ya,za-.05,xa+i+.05,ya+1.1,za+.05,r,5)}
+     }}}
  addMesh(L.geo(),outdoor);
  // park surface painted from a plan: paths, lawns, lake edge
  const cv=document.createElement('canvas');cv.width=1024;cv.height=1280;const c=cv.getContext('2d'),sx=1024/(PARK.x1-PARK.x0),sz=1280/(PARK.z1-PARK.z0),X=x=>(x-PARK.x0)*sx,Z=z=>(z-PARK.z0)*sz;

@@ -7,6 +7,8 @@ import {patch,U} from './shaders.js';
 import {phase} from './props.js';
 import {sub} from './transit.js';
 import {world} from './build.js';
+import {HALLS} from './harbor.js';
+import {show} from './fireworks.js';
 const {G}=P,N=300,X0=P.ax(P.TRANSIT.sub.ave);
 // regions (which colour): 0 skin 1 top 2 legs 3 shoes 4 hair 5 long hair 6 coat tail 7 dark 8 bag 9 short sleeve or skin
 // joints: 0 body 1/2 left thigh/shin 3/4 right 5/6 left arm/forearm 7/8 right 9 head
@@ -41,16 +43,25 @@ export let mesh=null;/* the few people close to the eye get the full body; the c
 const SKIN=['#f0c8a8','#d9a37c','#b97d55','#8d5a3b','#5f3b28','#3f281d','#e6b592'].map(C),TOP=['#23262b','#e8e4da','#7a2f2a','#2f4b6e','#4a5a3c','#8d8f92','#b98a3c','#5b3a5e','#1c3b3a','#a9c0cf','#c46a4a','#33302d'].map(C),LEG=['#1f2a3c','#2b2b2d','#4c4a44','#6d6555','#151617','#39506b'].map(C),HAIR=['#17110d','#2b1c12','#4a2f1b','#7a5230','#b08a50','#8c8a88','#5a2718'].map(C);
 const rings=[];const R=RNG(6061);
 /** the pavement around a block as a loop, d metres in from the kerb */
-const cornerAt=(b,k,d)=>[[b[0]+d,b[1]+d],[b[2]-d,b[1]+d],[b[2]-d,b[3]-d],[b[0]+d,b[3]-d]][(k%4+4)%4];
+const lane=(c,k,d)=>{const p=c[k],m=(c[0][0]+c[1][0]+c[2][0]+c[3][0])/4,n=(c[0][1]+c[2][1])/2,o=(d-3)*1.1;return[p[0]+Math.sign(m-p[0])*o,p[1]+Math.sign(n-p[1])*o]};
+const cornerAt=(b,k,d)=>b.c?lane(b.c,(k%4+4)%4,d):[[b[0]+d,b[1]+d],[b[2]-d,b[1]+d],[b[2]-d,b[3]-d],[b[0]+d,b[3]-d]][(k%4+4)%4];
 const open=(b,k,dir)=>!b.bad||!b.bad[dir>0?(k%4+4)%4:((k-1)%4+4)%4];
 export function people(){for(const b of P.blocks)if(!b.site)rings.push({pad:b.pad,/* sides cut by the diagonal avenue are left out */bad:b.polys&&[0,1,2,3].map(k=>{const a=cornerAt(b.pad,k,3),q=cornerAt(b.pad,k+1,3);for(let t=0;t<=1;t+=.05)if(Math.abs(P.diagDist(lerp(a[0],q[0],t),lerp(a[1],q[1],t)))<17)return true;return false}),c:b.c,r:b.r,w:({heights:.55,uptown:.9,oldtown:.9,lofts:1.1,midtown:1.7,financial:1.3,docks:.35})[b.d]||.8});rings.push({pad:[P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1],c:-9,r:-9,w:1.6,park:1});
+ strolls();
  const g=bodyGeo(1),in_=(n,k,f)=>{const a=new Float32Array(N*k);for(let i=0;i<N;i++)a.set(f(i),i*k);const q=new T.InstancedBufferAttribute(a,k);g.setAttribute(n,q);return q};
  aA=in_('iA',4,()=>[0,0,0,0]);aA.setUsage(T.DynamicDrawUsage);in_('iF',4,()=>[R.c(.45)?1:0,R.c(.3)?1:0,R.c(.35)?1:0,R()]);in_('iS',3,()=>R.p(SKIN));in_('iT',3,()=>R.p(TOP));in_('iL',3,()=>R.p(LEG));in_('iH',3,()=>R.p(HAIR));
  mesh=new T.InstancedMesh(g,mat(),N);mesh.customDepthMaterial=depth();mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;world.add(mesh);
  const h=bodyGeo();for(const [n,k] of[['iA',4],...KEYS]){const q=new T.InstancedBufferAttribute(new Float32Array(NC*k),k);q.setUsage(T.DynamicDrawUsage);h.setAttribute(n,q)}cA=h.attributes.iA;close=new T.InstancedMesh(h,mesh.material,NC);close.customDepthMaterial=mesh.customDepthMaterial;close.castShadow=close.receiveShadow=true;close.frustumCulled=false;close.count=0;world.add(close);
  for(let i=0;i<N;i++)folk.push({i,on:false,x:0,y:0,z:0,yaw:0,ph:R()*6,h:R.r(.92,1.07),sp:R.r(1.15,1.65),d:R.r(2.25,3.75),pose:0,t:0,fear:0,fall:0,look:R(),off:0,under:false});return N}
+/** walks on the waterfront: loops on the pier, in the market halls and along the promenade */
+const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)rings.push({pad,c:-9,r:-9,w,park:1,fest:1,...o})};
+ add([-600,287.8,-517,316.2],9,5);add([-730.5,278.4,-601,325.6],9,7);add([-727,325.6,-603,372.6],9,5);add([-810,282.6,-764,321.4],9,2);add([-471.5,281,-435,323],9,3);add([-518,225.4,-434.5,378.6],9,3);
+ for(const h of HALLS)add([h.x0+6.7,h.z0+3,h.x1-6.7,h.z1-3],9,2);
+ for(const s of[-1,1])for(let z=-930;z<930;z+=58){const e=s<0?P.westX:P.eastX,q=(o,a)=>[e(a)-s*o,a],c=[q(2.4,z),q(5.9,z),q(5.9,z+54),q(2.4,z+54)],X=c.map(p=>p[0]);rings.push({pad:Object.assign([Math.min(...X),z,Math.max(...X),z+54],{c}),c:-9,r:-9,w:s<0&&z>-60&&z<620?1.7:.7,park:1,fest:1})}}
+const gy=(x,z)=>P.onPier(x,z)?PR:G(x,z)+.15;
+let cand=[],cx0=1e9,cz0=1e9;const nearby=(x,z)=>{if(Math.hypot(x-cx0,z-cz0)>12){cx0=x;cz0=z;cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<118)}return cand.length?cand:rings};
 const byCell=(c,r)=>rings.find(b=>b.c===c&&b.r===r);
-function place(p,x,z,min,max,yaw=0){for(let k=0;k<14;k++){const b=R.p(rings),cx=clamp(x,b.pad[0],b.pad[2]),cz=clamp(z,b.pad[1],b.pad[3]);if(Math.hypot(cx-x,cz-z)>max||R()*1.7>b.w)continue;p.ring=b;p.k=R.i(0,3);p.dir=R.c(.5)?1:-1;p.d=R.r(2.25,3.75);if(!open(b,p.k,p.dir))continue;const a=cornerAt(b.pad,p.k,p.d),q=cornerAt(b.pad,p.k+p.dir,p.d),t=R();p.x=lerp(a[0],q[0],t);p.z=lerp(a[1],q[1],t);const D=Math.hypot(p.x-x,p.z-z);const hid=(p.x-x)*Math.sin(yaw)-(p.z-z)*Math.cos(yaw)<-D*.3;/* out of sight behind the camera is close enough */if(D<(hid?Math.min(min,16):min)||D>max||D>70&&R()<.45)continue;p.on=true;p.under=false;p.to=q;p.cross=0;p.fear=p.fall=0;p.pose=0;p.t=0;p.off=0;p.idle=R.c(.07)?R.r(8,40):0;p.phone=R.c(.16);p.yaw=Math.atan2(q[0]-p.x,-(q[1]-p.z));return true}p.on=false;return false}
+function place(p,x,z,min,max,yaw=0){for(let k=0;k<14;k++){const b=R.p(nearby(x,z)),cx=clamp(x,b.pad[0],b.pad[2]),cz=clamp(z,b.pad[1],b.pad[3]);if(Math.hypot(cx-x,cz-z)>max||R()*1.7>b.w)continue;p.ring=b;p.k=R.i(0,3);p.dir=R.c(.5)?1:-1;p.d=b.fest?R.r(1.6,4.4):R.r(2.25,3.75);if(b.fest){const u=cornerAt(b.pad,p.k,3),v=cornerAt(b.pad,p.k+p.dir,3),l=Math.hypot(u[0]-v[0],u[1]-v[1]);if(R()*Math.max(b.pad[2]-b.pad[0],b.pad[3]-b.pad[1])>l)continue}if(!open(b,p.k,p.dir))continue;const a=cornerAt(b.pad,p.k,p.d),q=cornerAt(b.pad,p.k+p.dir,p.d),t=R();p.x=lerp(a[0],q[0],t);p.z=lerp(a[1],q[1],t);const D=Math.hypot(p.x-x,p.z-z);const hid=(p.x-x)*Math.sin(yaw)-(p.z-z)*Math.cos(yaw)<-D*.3;/* out of sight behind the camera is close enough */if(D<(hid?Math.min(min,16):min)||D>max||D>70&&R()<.45)continue;p.on=true;p.under=false;p.to=q;p.cross=0;p.fear=p.fall=0;p.pose=0;p.t=0;p.off=0;p.idle=R.c(b.fest?.22:.07)?R.r(8,40):0;p.phone=R.c(.16);p.yaw=Math.atan2(q[0]-p.x,-(q[1]-p.z));return true}p.on=false;return false}
 function platform(p,x,z){const s=sub.reduce((a,b)=>Math.abs(b.z-z)<Math.abs(a.z-z)?b:a),k=R.c(.5)?1:-1;p.on=true;p.under=true;p.x=X0+k*R.r(6.4,9.6);p.z=s.z+R.r(-38,38);p.y=s.y;p.yaw=(k>0?-Math.PI/2:Math.PI/2)+R.r(-.7,.7);p.pose=0;p.phone=R.c(.4);p.idle=1e9;p.fear=p.fall=0;p.ring=null;p.off=0;p.st=s}
 let crowd=N;export const setCrowd=n=>crowd=Math.min(N,n);
 /** frighten everyone within R of a spot; those very close are knocked over */
@@ -64,8 +75,9 @@ export function stepPeople(dt,time,pl,eye,hero){if(!mesh)return;const under=pl.u
   if(p.fall>0){p.fall-=dt}
   else if(p.under){v=0;if(p.fear)p.pose=3;else p.pose=p.phone?4:0;if(d<4&&!p.fear){const a=Math.atan2(dx,-dz);let q=a-p.yaw;p.yaw+=Math.atan2(Math.sin(q),Math.cos(q))*Math.min(1,dt*3)}}
   else{ // notice heroes
+   if(show.on&&!p.fear&&p.t<=0&&p.ring?.fest&&p.x<0&&p.look<.8){p.t=R.r(4,14);p.pose=p.look<.25?1:p.look<.5?2:6;p.gaze=[-930,302]}else if(!show.on)p.gaze=null;
    if(!p.fear&&p.t<=0&&hero.wow&&d<34&&p.look<.55&&!p.cross){p.t=R.r(2.5,6);p.pose=R.c(.5)?1:2}
-   if(p.t>0){p.t-=dt;const a=Math.atan2(dx,-dz)-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5);if(p.t<=0){p.pose=0;p.look=R()}}
+   if(p.t>0){p.t-=dt;const a=(p.gaze?Math.atan2(p.gaze[0]-p.x,-(p.gaze[1]-p.z)):Math.atan2(dx,-dz))-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5);if(p.t<=0){p.pose=0;p.look=R()}}
    else if(p.idle>0&&!p.fear){p.idle-=dt;p.pose=4}
    else{v=p.fear?p.sp*3:p.sp;p.pose=p.fear&&p.look<.5?3:p.phone&&!p.fear?4:0;
     if(p.wait){v=0;const ok=p.wait===1?sig.str===2&&since<26:sig.ave===2&&since<6;if(ok||p.fear){p.wait=0;p.cross=1}}
@@ -80,8 +92,8 @@ export function stepPeople(dt,time,pl,eye,hero){if(!mesh)return;const under=pl.u
     else if(v){const a=Math.atan2(ex,-ez)-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*7);p.x+=ex/L*v*dt;p.z+=ez/L*v*dt}}
    // step out of the player's way
    if(d<1.25&&Math.abs(pl.y-p.y)<2){const k=(1.25-d)*Math.min(1,dt*9),l=d||1;let X=p.x-dx/l*k,Z=p.z-dz/l*k;if(p.ring&&!p.cross){const b=p.ring.pad;if(X<b[0]+.5||X>b[2]-.5||Z<b[1]+.5||Z>b[3]-.5){X=p.x;Z=p.z}const e=5.1;if(!p.ring.park&&X>b[0]+e&&X<b[2]-e&&Z>b[1]+e&&Z<b[3]-e){X=p.x;Z=p.z}}p.x=X;p.z=Z;if(pl.speed>14&&!p.fall){p.fall=2.4;p.fear=6}}}
-  if(!p.under){let g=G(p.x,p.z)+.15;if(p.cross){const q=p.ring.pad,n=p.nx.pad,on=b=>p.x>b[0]&&p.x<b[2]&&p.z>b[1]&&p.z<b[3];if(!on(q)&&!on(n))g-=.13}p.y=lerp(p.y||g,g,Math.min(1,dt*12));if(Math.abs(p.y-g)>1)p.y=g}
-  p.ph+=dt*(v?3.6+v*1.55:0);const A=v?(v>3?1.75:.55+v*.35):0;p.a=lerp(p.a||0,A,Math.min(1,dt*8));let po=p.pose;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
+  if(!p.under){let g=gy(p.x,p.z);if(p.cross){const q=p.ring.pad,n=p.nx.pad,on=b=>p.x>b[0]&&p.x<b[2]&&p.z>b[1]&&p.z<b[3];if(!on(q)&&!on(n))g-=.13}p.y=lerp(p.y||g,g,Math.min(1,dt*12));if(Math.abs(p.y-g)>1)p.y=g}
+  p.ph+=dt*(v?3.6+v*1.55:0);const A=v?(v>3?1.75:.55+v*.35):0;p.a=lerp(p.a||0,A,Math.min(1,dt*8));let po=p.pose===6?0:p.pose;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
   M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));aA.setXYZW(p.i,p.ph,p.a,po,0);
   if(nc<NC&&Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z)<(p.near?27:24)){p.near=true;close.setMatrixAt(nc,M);cA.setXYZW(nc,p.ph,p.a,po,0);const a=mesh.geometry.attributes,b=close.geometry.attributes;for(const [n,k] of KEYS)for(let j=0;j<k;j++)b[n].array[nc*k+j]=a[n].array[p.i*k+j];nc++;M.makeScale(0,0,0)}else p.near=false;mesh.setMatrixAt(p.i,M)}
  close.count=nc;close.visible=nc>0;if(nc){close.instanceMatrix.needsUpdate=true;cA.needsUpdate=true;for(const [n] of KEYS)close.geometry.attributes[n].needsUpdate=true}
