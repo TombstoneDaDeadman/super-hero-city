@@ -32,6 +32,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/moon.js`: the Moon's craters, ground, boulders and footprints
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
+- `docs`: the city and mission guide for story writing (PDF), and the scripts that build it from the game's map
 - `production-pictures`: numbered pictures of each stage
 
 ## Tests
