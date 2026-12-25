@@ -23,7 +23,7 @@ const S={
  guns:[3,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);k.fire=1;k.aim=1;run(1.2)`],
  gunsfront:[0,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);k.fire=1;run(1);from(pl.yaw+.6,3.2,1.5,50,1.2)`],
  grap:[1,`H.choose('vigil');G.drop(P.ax(3)-3,120,null,.6);pl.pitch=.5;run(.3);H.press('a3');run(.35)`],
- blast:[1,`H.choose('vigil');street('car0',8);pl.pitch=-.1;run(.3);H.press('a1');run(1.95)`],
+ blast:[1,`H.choose('vigil');const it=street('car0',9);pl.pitch=-.1;run(.3);H.explode(it.x,it.y+.3,it.z+1,7.5,17,1.15);run(.24)`],
  smoke:[0,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);pl.pitch=-.1;H.press('a2');run(2)`],
  mind:[3,`H.choose('magic');street('car0',6);pl.pitch=-.05;run(.5);H.press('a1');run(1.5);from(pl.yaw+2.6,6,2,60,1.8)`],
  bolt:[3,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(.2);H.press('fire');run(.22)`],
@@ -35,10 +35,10 @@ const S={
  seafly:[1,`H.choose('power');G.drop(P.westX(300)-60,300,2,.3);pl.fly=true;k.KeyW=k.ShiftLeft=1;pl.pitch=0;run(1.2)`],
  lake:[0,`H.choose('vigil');G.drop(P.LAKE.x,P.LAKE.z+P.LAKE.rz-6,null,0);k.KeyW=1;run(2)`],
  crowd:[1,`H.choose('power');G.drop(P.ax(3)-13,P.S[13].z+20,null,0);run(14)`],
- crowd2:[0,`H.choose('power');G.drop(P.ax(4)+13,P.S[15].z+20,null,3.1);run(14);const q=G.Pe.folk.filter(p=>p.on).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z))[1];cam.position.set(q.x+2.4,q.y+1.5,q.z+2.4);cam.lookAt(q.x,q.y+1,q.z)`],
+ crowd2:[1,`H.choose('power');G.drop(P.ax(4)+13,P.S[15].z+20,null,3.1);run(14);const q=G.Pe.folk.filter(p=>p.on).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z))[1];cam.position.set(q.x+2.4,q.y+1.5,q.z+2.4);cam.lookAt(q.x,q.y+1,q.z)`],
  panic:[1,`H.choose('power');G.drop(P.ax(4)+13,P.S[15].z+26,null,3.1);run(10);H.explode(pl.x-2,pl.y+.3,pl.z+16,7,17);run(1)`],
- f_power:[1,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(1);from(pl.yaw+.5,3,1.3,42,1)`],f_speed:[1,`H.choose('speed');G.drop(P.ax(3)-12,120,null,.12);run(1);from(pl.yaw+.5,3,1.3,42,1)`],
- f_vigil:[1,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);run(1);from(pl.yaw+.5,3,1.3,42,1)`],f_magic:[1,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(1);from(pl.yaw+.5,3,1.3,42,1)`]};
+ f_power:[1,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_speed:[1,`H.choose('speed');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],
+ f_vigil:[1,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_magic:[1,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`]};
 const list=Object.keys(S).filter(n=>!want.length||want.includes(n)),N=Math.min(3,list.length),t0=Date.now();
 await Promise.all(Array.from({length:N},(_,i)=>new Promise(r=>{const js=list.filter((_,j)=>j%N===i).map(n=>`${out}/${n}.jpg::(()=>{${pre}G.setTime(${S[n][0]});${S[n][1]};k.KeyW=k.ShiftLeft=k.fire=k.aim=k.Space=0;G.draw();if(H.st.hold)H.press('a1');cam.fov=62;return '${n} '+G.R.info.render.triangles+' '+[pl.x,pl.y,pl.z,pl.speed].map(v=>v.toFixed(1))+' '+(pl.swim?'swim ':'')+H.st.name})()`);const p=spawn('node',['shot.mjs','index.html',size,...js]);p.stdout.on('data',d=>{for(const l of String(d).split('\n'))if(l&&!/parallel_shader|404/.test(l))console.log(l.slice(0,260))});p.stderr.on('data',d=>console.log(String(d).slice(0,300)));p.on('close',r)})));
 console.log(((Date.now()-t0)/1000|0)+' s');

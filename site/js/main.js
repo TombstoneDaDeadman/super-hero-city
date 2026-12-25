@@ -2,7 +2,7 @@ import * as T from 'three';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';
 import {clamp,lerp,C} from './util.js';
 import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';import {initRelief,stepRelief,reliefInfo} from './relief.js';
-import * as H from './heroes.js';import {cloth,getCape} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';
+import * as H from './heroes.js';import {cloth,getCape,hand} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';
 const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas:$('#view'),antialias:matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
 R.toneMapping=T.CustomToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -133,5 +133,5 @@ async function boot(saved){try{
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
-self.G={D,Fi:{cape:getCape},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,H,F,W,Pe,L:L0,pickHero,
+self.G={D,Fi:{cape:getCape,hand},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,H,F,W,Pe,L:L0,pickHero,
  now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};

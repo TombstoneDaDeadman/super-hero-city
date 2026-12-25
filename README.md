@@ -20,6 +20,12 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/clutter.js`: rooftop equipment and street furniture
 - `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
+- `site/js/heroes.js`: the four heroes and their powers
+- `site/js/figure.js`: hero bodies, capes and poses
+- `site/js/bodies.js`: loose objects that can be lifted, thrown and knocked about
+- `site/js/people.js`: civilians
+- `site/js/water.js`: waves, ripples, splashes
+- `site/js/fx.js`: dust, sparks, smoke, beams
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
 - `production-pictures`: numbered pictures of each stage
@@ -35,3 +41,5 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 - `node intcheck.mjs`: every interior
 - `./views.sh shots/a [names]`: fixed camera spots for before and after pictures
 - `node ui.mjs`: computer and phone screens
+
+Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.

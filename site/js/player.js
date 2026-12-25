@@ -82,7 +82,7 @@ export function move(dt,wish,jump,down){
     if(g>oy+.02&&!clear(x,g,z,L)){x=ox;z=oz;g=groundAt(x,z,oy,L)}
     if(pl.vy>0)for(const o of L)if(o.y0>=oy+H-.12&&o.y0<y+H&&(o.poly?polyPush(o.poly,x,z,.1):inR(o,x,z,RAD*.7))){y=Math.max(oy,Math.min(y,o.y0-H-.01));pl.vy=0}
     if(low&&!inStation(x,z)&&tube(x,z,oy,.1)&&y>tn.y+TUBE.roof-H-.05){y=Math.max(oy>tn.y+TUBE.roof-H-.05?tn.y+TUBE.roof-H-.05:oy,tn.y+TUBE.roof-H-.05);pl.vy=Math.min(0,pl.vy)}
-    if(!pl.up&&!pl.skim&&wet(x,z)){const wy=waterY(x,z);if(pl.fly){if(y<wy+.35){y=wy+.35;pl.vy=Math.max(0,pl.vy)}pl.swim=false}else if(y<wy-.5)pl.swim=true;pl.ground=false;pl.x=x;pl.y=Math.min(y,900);pl.z=z;continue}pl.swim=false;
+    if(!pl.up&&!pl.skim&&g<-20&&wet(x,z)){const wy=waterY(x,z);if(pl.fly){if(y<wy+.35){y=wy+.35;pl.vy=Math.max(0,pl.vy)}pl.swim=false}else if(y<wy-.5)pl.swim=true;pl.ground=false;pl.x=x;pl.y=Math.min(y,900);pl.z=z;continue}pl.swim=false;
     if(y<=g+(pl.ground&&!pl.fly&&pl.vy<=0?.42:0)&&pl.vy<=.01){y=g;pl.vy=0;pl.ground=true;if(pl.fly&&down)pl.fly=false}else pl.ground=false;if(y<g)y=g;
     pl.x=x;pl.y=Math.min(y,900);pl.z=z}
 
