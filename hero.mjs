@@ -74,6 +74,7 @@ const S={
  crowd:[1,`H.choose('power');G.drop(P.ax(3)-13,P.S[13].z+20,null,0);run(14)`],
  crowd2:[1,`H.choose('power');G.drop(P.ax(4)+13,P.S[15].z+20,null,3.1);run(14);const q=G.Pe.folk.filter(p=>p.on).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z))[1];cam.position.set(q.x+2.4,q.y+1.5,q.z+2.4);cam.lookAt(q.x,q.y+1,q.z)`],
  panic:[1,`H.choose('power');G.drop(P.ax(4)+13,P.S[15].z+26,null,3.1);run(10);H.explode(pl.x-2,pl.y+.3,pl.z+16,7,17);run(1)`],
+ cs1:[0,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(2);from(pl.yaw+.45,3.4,1.2,42,1)`],cs2:[3,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(2);from(pl.yaw-.5,3.4,1.2,42,1)`],cs3:[1,`H.choose('power');G.drop(60,-200,90,.4);G.pl.fly=true;k.KeyW=1;run(1.2);from(pl.yaw+.9,5,1.2,48,1.2)`],cs4:[2,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);k.KeyW=k.ShiftLeft=1;run(.9);from(pl.yaw+2.5,4.5,1.2,46,1.1)`],
  f_power:[1,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_speed:[1,`H.choose('speed');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],
  f_vigil:[1,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_magic:[1,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`]};
 const list=Object.keys(S).filter(n=>!want.length||want.includes(n)),N=Math.min(3,list.length),t0=Date.now();

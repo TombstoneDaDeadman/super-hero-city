@@ -2,7 +2,7 @@ import * as T from 'three';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';
 import {clamp,lerp,C} from './util.js';
 import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';import {initRelief,stepRelief,reliefInfo} from './relief.js';
-import * as H from './heroes.js';import {cloth,getCape,hand} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';import * as Mi from './missions.js';import * as Sp from './space.js';import * as Me from './melee.js';import {shore} from './shore.js';import {harbor,stepHarbor,stepBeam} from './harbor.js';import {RIDES,stepRides} from './rides.js';import * as Fw from './fireworks.js';
+import * as H from './heroes.js';import {cloth,getCape,hand,loadComic,setLook,look as style} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';import * as Mi from './missions.js';import * as Sp from './space.js';import * as Me from './melee.js';import {shore} from './shore.js';import {harbor,stepHarbor,stepBeam} from './harbor.js';import {RIDES,stepRides} from './rides.js';import * as Fw from './fireworks.js';
 const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas:$('#view'),antialias:matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
 R.toneMapping=T.CustomToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -92,6 +92,9 @@ let lockWas=null;function lockHud(){const e=$('#lock'),f=playing&&!isOpen()?H.lo
 function way(text){{const w=$('#way');mv.project(cam);let x=mv.x,y=mv.y;if(mv.z>1){x=-x;y=-1}const e=Math.max(Math.abs(x)/.9,Math.abs(y)/.72);w.classList.toggle('off',e>1);if(e>1){x/=e;y/=e}w.style.transform=`translate(${(x*.5+.5)*innerWidth}px,${(.5-y*.5)*innerHeight}px)`;if(w.lastChild.textContent!==text)w.lastChild.textContent=text}}
 function pickHero(k){if(Mi.M.on&&k!==H.hero){D.toast('Leave the mission first to change hero.');return}if(k!=='power'&&(Sp.S.mode>1||Sp.S.mode&&pl.y>3500)){D.toast('Only the Powerhouse can be up here.');return}if(Sp.S.mode&&!H.HERO[k].fly){D.toast('Only a hero who flies can be up here.');return}if(k!==H.hero)H.choose(k,!playing);kit()}
 for(const q of['#cards','#who div'])$(q).replaceChildren(...H.ORDER.map(k=>{const e=document.createElement('button'),b=document.createElement('b'),t=document.createElement('span');e.dataset.hero=k;b.textContent=H.HERO[k].name;t.textContent=H.HERO[k].line;e.append(b,t);e.onclick=()=>{pickHero(k);if(playing){$('#who').hidden=true;lock()}};return e}));
+try{style.comic=localStorage.getItem('shc-suit')!=='stand-in'}catch{}
+const suit=()=>{for(const b of document.querySelectorAll('.suit'))b.textContent='Powerhouse look: '+(style.comic?'comic suit':'stand-in')};suit();
+for(const b of document.querySelectorAll('.suit'))b.onclick=()=>{setLook(!style.comic);suit();try{localStorage.setItem('shc-suit',style.comic?'comic':'stand-in')}catch{}if(style.comic)loadComic()};
 $('#bHero').onclick=()=>{document.exitPointerLock?.();$('#who').hidden=false};
 // ---- maps ----
 const MP={x0:-840,z0:-1020,w:1400,h:2030},big=document.createElement('canvas');big.width=1400;big.height=2030;
@@ -145,9 +148,9 @@ async function boot(saved){try{
   M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);Pe.people();Pr.moving3.add(Pe.mesh);Pr.moving3.add(Pe.close);Object.assign(L0.env,{traffic:Pr.cars,take:Pr.takeCar,water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});H.init(cam,{rumble:D.rumble,toast:D.toast});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
   if(R.compileAsync)await R.compileAsync(scene,cam).catch(()=>{});
-  $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1}
+  $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1;loadComic()}
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
-self.G={pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,hand},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,L:L0,pickHero,
+self.G={pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,hand,load:loadComic,style},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,L:L0,pickHero,
  now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};

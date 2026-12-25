@@ -1,0 +1,5 @@
+(async()=>{const out=[],ok=(n,v,x='')=>out.push((v?'ok   ':'FAIL ')+n+' '+x);G.begin?.();const H=G.H,S=G.Fi.style;ok('comic suit loads',await G.Fi.load());H.choose('power');
+const tri=()=>{let n=0,m=0;G.scene.traverse(o=>{if(o.isSkinnedMesh){n+=(o.geometry.index?.count||0)/3;m++}});return[n,m]};const a=tri();ok('comic suit is worn',a[1]>=1,a.join(' tris, ')+' skinned meshes');
+const b=document.querySelector('#who .suit');b.click();G.sim(.1);ok('switch goes to the stand-in',!S.comic&&tri()[0]<a[0],b.textContent);ok('both buttons agree',new Set([...document.querySelectorAll('.suit')].map(e=>e.textContent)).size===1);ok('remembered',localStorage.getItem('shc-suit')==='stand-in');
+H.choose('speed');b.click();ok('switching as another hero leaves them alone',S.now==='speed'&&S.comic);H.choose('power');ok('comic suit is back',tri()[0]===a[0],b.textContent);
+for(const h of['speed','vigil','magic','power'])H.choose(h);let bad=0;for(let i=0;i<120;i++){G.sim(1/30)}G.scene.traverse(o=>{if(o.isBone||o.isSkinnedMesh)for(const v of o.matrixWorld.elements)if(!Number.isFinite(v))bad++});ok('no broken joints',!bad);return out.join('\n')})()
