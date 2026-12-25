@@ -29,7 +29,8 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/fx.js`: dust, sparks, smoke, beams
 - `site/js/melee.js`: four-hit combos per hero, charged fists
 - `site/js/missions.js`: one mission per hero, the street fight, enemies, health
-- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon and back
+- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon, the Sun and back. Only the Powerhouse gets past the clouds (`S.free`)
+- `site/js/sun.js`: the Sun's boiling ground, corona and arches of fire
 - `site/js/moon.js`: the Moon's craters, ground, boulders and footprints
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
@@ -50,4 +51,4 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
 
-Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Waterfront: `node shot.mjs index.html 160x90 @piertest.js` walks the pier and takes every ride. Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node hud.mjs OUTDIR` takes pictures with the on-screen display.
+Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Waterfront: `node shot.mjs index.html 160x90 @piertest.js` walks the pier and takes every ride. Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home, and `@suntest.js` to the Sun and home (change '1' to '2' or '3' in it for sunset and night). Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node hud.mjs OUTDIR` takes pictures with the on-screen display.
