@@ -35,7 +35,7 @@ function menus(dt,hit,ax){const s=[...document.querySelectorAll('section')].find
   const y=stick(ax[2],ax[3],.16,1.4)[1];if(y)s.scrollTop+=y*900*dt;
   cross();
   if(hit(X)){if(useCross){if(!h.goMap(cx,cy))toast('That spot is in the water')}else if(sel?.tagName==='BUTTON')sel.click()}
-  else if(hit(CIRCLE)||hit(OPTIONS)&&s.id==='help'||(hit(TOUCH)||hit(SHARE))&&s.id==='map')s.querySelector('.close,.x').click();
+  else if(hit(CIRCLE)||hit(OPTIONS)&&s.id==='help'||hit(TOUCH)&&s.id==='map'||hit(SHARE)&&s.id==='brief')s.querySelector('.close,.x').click();
   for(const e of document.querySelectorAll('#keysPad [data-b]'))e.classList.toggle('lit',e.dataset.b.split(' ').some(i=>pad.b[i]));
   return true}
 
@@ -57,7 +57,7 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
     if(l[0]||l[1])recentre=null;h.turn(pad.look[0],pad.look[1]);
     if(hit(L1))recentre=h.face();if(recentre!=null){let d=recentre-h.yaw();d=Math.atan2(Math.sin(d),Math.cos(d));const q=1-Math.exp(-dt*10);h.turn(d*q,h.pitch()*q+.08*q);if(Math.abs(d)<.02)recentre=null}
     if(hit(X))h.jump();if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(CIRCLE))h.use();if(hit(R3))h.first();if(hit(UP))h.time();if(hit(DOWN))h.fly();
-    if(hit(TOUCH)||hit(SHARE))h.map();else if(hit(OPTIONS))h.help();
+    if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
     if(hit(SQUARE))h.press('a1');if(hit(TRI))h.press('a2');if(hit(R1))h.press('a3');if(hit(R2))h.press('fire');if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);pad.fire=pad.b[R2];pad.aim=pad.b[L2];
     pad.rise=pad.b[X];pad.sink=pad.b[CIRCLE]}
   prev=pad.b.slice()}
