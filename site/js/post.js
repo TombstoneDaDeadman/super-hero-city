@@ -1,7 +1,7 @@
 // Picture finishing: contact shadows, wet reflections, bloom, film response. Also the city-wide sun shadow map.
 import * as T from 'three';
 import {Pass,FullScreenQuad} from '../lib/pp/Pass.js';
-import {U,pool,water,paneMat} from './shaders.js';
+import {U,pool,paneMat} from './shaders.js';
 // film curve: AgX with a little more contrast and colour; used with and without the finishing passes
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping(vec3 color){color=AgXToneMapping(color);float l=dot(color,vec3(.2126,.7152,.0722));color=max(mix(vec3(l),color,1.32),0.);color=pow(color,vec3(1.14))*1.1;return clamp(color,0.,1.);}`);
 const V='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -46,6 +46,6 @@ let ft,fc,fm;
 export function farShadow(R,world,hide){const S=4096;if(!ft){ft=new T.WebGLRenderTarget(S,S,{depthTexture:new T.DepthTexture(S,S,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter});fc=new T.OrthographicCamera();fm=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})}
   const s=U.uSun.value,c=new T.Vector3(0,0,0);fc.position.copy(c).addScaledVector(s,3200);fc.up.set(0,1,0);fc.lookAt(c);fc.updateMatrixWorld();const v=new T.Vector3(),b=new T.Box3();for(const x of[-560,560])for(const z of[-1030,1020])for(const y of[-2,330])b.expandByPoint(v.set(x,y,z).applyMatrix4(fc.matrixWorldInverse));
   Object.assign(fc,{left:b.min.x,right:b.max.x,bottom:b.min.y,top:b.max.y,near:Math.max(1,-b.max.z-600),far:-b.min.z+50});fc.updateProjectionMatrix();
-  const off=[];world.traverse(o=>{if(o.isMesh&&(o.material===pool||o.material===water||o.material===paneMat||o.material.transparent||hide.has(o)))off.push([o,o.visible]),o.visible=false;else if(o.isMesh&&!o.visible&&!o.userData.far){off.push([o,false]);o.visible=true}});
+  const off=[];world.traverse(o=>{if(o.isMesh&&(o.material===pool||o.material.customProgramCacheKey?.().startsWith('water')||o.material===paneMat||o.material.transparent||o.userData.dyn||hide.has(o)))off.push([o,o.visible]),o.visible=false;else if(o.isMesh&&!o.visible&&!o.userData.far){off.push([o,false]);o.visible=true}});
   const sc=new T.Scene();sc.overrideMaterial=fm;const p=world.parent;sc.add(world);const au=R.shadowMap.enabled;R.shadowMap.enabled=false;U.uFS.value=null;R.setRenderTarget(ft);R.clear();R.render(sc,fc);R.setRenderTarget(null);R.shadowMap.enabled=au;p.add(world);for(const [o,k] of off)o.visible=k;
   U.uFS.value=ft.depthTexture;U.uFM.value.multiplyMatrices(fc.projectionMatrix,fc.matrixWorldInverse);U.uFD.value=.9/(fc.far-fc.near)}

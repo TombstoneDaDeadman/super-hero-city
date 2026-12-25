@@ -225,12 +225,6 @@ export const steam=new T.ShaderMaterial({uniforms:{...U},transparent:true,depthW
  }`});
 export const ledMat=map=>patch(new T.MeshStandardMaterial({map}),'led',{fc:`vec3 c=diffuseColor.rgb;float D=distance(cameraPosition,vWP);float k=1.-smoothstep(14.,40.,D);vec2 g=vMapUv*vec2(1024.,1024.)*.5;c*=mix(1.,.55+.75*step(.25,fract(g.x))*step(.25,fract(g.y)),k);gE+=c*(.45+1.5*uNight)*(.97+.03*sin(uTime*9.));diffuseColor.rgb=vec3(.01);gR=.4;`});
 export const signMat=map=>patch(new T.MeshStandardMaterial({map}),'sign',{fc:'gE+=diffuseColor.rgb*(.12+1.25*uNight);gR=.6;'});
-export const water=patch(new T.MeshStandardMaterial({color:'#0b1a22'}),'water',{fc:/*glsl*/`
- vec3 P=vWP;if(P.y<.5&&abs(P.x)<320.&&P.z>-900.&&P.z<855.)discard;vec3 V=normalize(P-cameraPosition);float D=distance(cameraPosition,P);float t=uTime;vec2 p=P.xz;float k=1./(1.+D*.006);
- vec2 g=vec2(vn(p*.11+t*.35)-vn(p*.11+vec2(1.3,0.)+t*.35),vn(p*.11+t*.35)-vn(p*.11+vec2(0.,1.3)+t*.35))*.5+k*vec2(vn(p*.6-t*.7)-vn(p*.6+vec2(.9,0.)-t*.7),vn(p*.6-t*.7)-vn(p*.6+vec2(0.,.9)-t*.7))*.5;
- g*=1./(1.+D*.0016);vec3 N=normalize(vec3(g.x*.3,1.,g.y*.3));vec3 R=reflect(V,N);R.y=abs(R.y);float F=.03+.97*pow(clamp(1.-max(-dot(V,N),0.),0.,1.),5.);vec3 c=skyCol(R);
- c+=uGlow*pow(max(dot(R,uSun),0.),180.)*2.5;gW=.95;gE=c*clamp(F,0.,.9)+vec3(.006,.018,.022)*(uDay+.25);
- float gl=smoothstep(.62,.9,vn(vec2(P.x*.05+P.z*.02,P.z*.012)))*vn(p*.35+t*.2);gE+=vec3(1.,.6,.25)*gl*.035*uNight;gR=1.;diffuseColor.rgb=vec3(.0);`});
 export const sky=new T.ShaderMaterial({uniforms:{...U},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
  fragmentShader:/*glsl*/`varying vec3 vD;${COMMON}void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);if(d.y>0.){vec2 p=d.xz/(d.y+.16);
   float s=fbm(vec2(p.x*.55+p.y*.35,p.y*2.1-p.x*.6)*1.5+vec2(uTime*.004,2.))+.35*fbm(p*3.5+5.)-.17;float cl=smoothstep(.47,.86,s)*smoothstep(.01,.16,d.y);

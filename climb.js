@@ -1,0 +1,5 @@
+// every hero must be able to climb every kind of building: walk at the wall beside the door and hold forward
+((A,B)=>{G.begin();const pl=G.pl,k=G.key,o=[],bad=[],f1=v=>+v.toFixed(1);G.pickHero('vigil');let n=0,ok=0;const seen={};
+for(let i=A;i<G.doors.length&&n<45;i+=B){const b=G.doors[i],d=[[0,1],[0,-1],[1,0],[-1,0]][b.dir];const L=(d[0]?b.D||b.W:b.W)/2*.62;const cx=(b.x0+b.x1)/2;let x=b.door[0]+Math.abs(d[1])*L+d[0]*2,z=b.door[1]+Math.abs(d[0])*L+d[1]*2;for(const q in k)k[q]=0;G.drop(x,z,null,Math.atan2(-d[0],d[1]));if(!pl.ground)for(let j=0;j<9;j++)G.sim(1/30);k.KeyW=k.ShiftLeft=1;n++;let t=0,last=pl.y,still=0,w='';const H=G.H.st;while(t<b.top-b.y+18&&t<40){G.sim(1/30);t+=1/30;if(pl.ground&&pl.y>b.top-1.5)break;if(Math.abs(pl.y-last)<.02)still+=1/30;else{still=0;last=pl.y}if(still>3)break}
+const good=pl.y>b.top-1.5;if(good)ok++;else bad.push(`${i} ${b.type} h${f1(b.top-b.y)} at ${f1(pl.y-b.y)} ${H.climb?'climbing':pl.swim?'swim':pl.ground?'ground':'air'} moved ${f1(Math.hypot(pl.x-x,pl.z-z))} from door ${f1(Math.hypot(pl.x-b.door[0],pl.z-b.door[1]))} pos ${f1(pl.x)},${f1(pl.z)} in${pl.indoor?1:0}`)}
+return ok+'/'+n+'\n'+bad.join('\n')})

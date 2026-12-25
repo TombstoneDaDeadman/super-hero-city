@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {Builder,C,tint,RNG,clamp,lerp,smooth,rectSub,polyArea,insetPoly,clipPoly} from './util.js';
 import * as P from './plan.js';
-import {outdoor,road,facade,water,parkMat,signMat} from './shaders.js';
+import {waterMat,sheet} from './water.js';
+import {outdoor,road,facade,parkMat,signMat} from './shaders.js';
 const {G,S,ax,ROAD,NA,NR,PARK,LAKE,DIAG}=P;
 export const world=new T.Group();
 // ---- solids ----
@@ -10,6 +11,7 @@ const CELL=32,grid=new Map();export const key=(x,z)=>(Math.floor(x/CELL)+512)*20
 export const ramps=[],holes=[];
 /** solid axis-aligned box {x0,y0,z0,x1,y1,z1}; b marks the hollow ground floor of an enterable building */
 export function solid(o){for(let i=Math.floor((o.x0-3)/CELL);i<=Math.floor((o.x1+3)/CELL);i++)for(let j=Math.floor((o.z0-3)/CELL);j<=Math.floor((o.z1+3)/CELL);j++){const k=(i+512)*2048+j+512;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(o)}return o}
+export function unsolid(o){for(let i=Math.floor((o.x0-3)/CELL);i<=Math.floor((o.x1+3)/CELL);i++)for(let j=Math.floor((o.z0-3)/CELL);j<=Math.floor((o.z1+3)/CELL);j++){const a=grid.get((i+512)*2048+j+512),k=a?a.indexOf(o):-1;if(k>=0)a.splice(k,1)}}
 export const near=(x,z)=>grid.get(key(x,z))||[];
 export const solidsNear=near;
 export const box=(x0,y0,z0,x1,y1,z1)=>solid({x0,y0,z0,x1,y1,z1});
@@ -82,8 +84,8 @@ export function ground(){
  {const fy=G(xc,z0+225)+.15,f=C('#b9b1a3');PB.cyl(xc,fy-.5,fy+.7,z0+225,6,6,28,f,1);PB.cyl(xc,fy+.7,fy+.72,z0+225,5.5,5.5,28,C('#1d3c44'),11);PB.cyl(xc,fy,fy+2.4,z0+225,.5,.35,10,f,1);PB.cyl(xc,fy+2.4,fy+2.8,z0+225,.4,2,16,f,1);PB.cyl(xc,fy+2.8,fy+4.6,z0+225,.25,.2,8,f,1);PB.cyl(xc,fy+4.6,fy+4.9,z0+225,.2,1,12,f,1);box(xc-5,fy-1,z0+221,xc+5,fy+.7,z0+229);
   const Q=RNG(9);for(const [rx,rz,k] of[[-95,z0+95,8],[70,z0+60,4],[-120,z1-190,4],[110,z0+190,4]])for(let i=0;i<k;i++){const a=Q()*6.3,q=Q.r(2,24),x=rx+Math.cos(a)*q,z=rz+Math.sin(a)*q,s=Q.r(2,5);PB.ball(x,G(x,z)+s*.05,z,s*1.5,s*.55,s,C('#6c6a68'),8,0,9,6)}}
  addMesh(PB.geo(),outdoor,{cast:true});
- const lk=new T.CircleGeometry(1,48);lk.rotateX(-Math.PI/2);lk.scale(LAKE.rx+8,1,LAKE.rz+8);lk.translate(LAKE.x,LAKE.y-.35,LAKE.z);lk.computeBoundingSphere();addMesh(lk,water);
- const w=new T.PlaneGeometry(9000,9000,1,1);w.rotateX(-Math.PI/2);addMesh(w,water);
+ const lk=new T.PlaneGeometry(2,2,190,130);lk.rotateX(-Math.PI/2);{const a=lk.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setXYZ(i,x*Math.sqrt(1-z*z/2),0,z*Math.sqrt(1-x*x/2))}}lk.scale(LAKE.rx+8,1,LAKE.rz+8);lk.translate(LAKE.x,LAKE.y-.35,LAKE.z);lk.computeBoundingSphere();addMesh(lk,waterMat(1));
+ world.add(sheet);
 }
 
 // ---- buildings ----

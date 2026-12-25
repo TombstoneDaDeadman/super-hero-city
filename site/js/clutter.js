@@ -1,4 +1,5 @@
 // Things that make a city look lived in: rooftop machinery and street furniture.
+import {loose} from './bodies.js';
 import * as T from 'three';
 import {Builder,C,RNG,lerp,clamp} from './util.js';
 import * as P from './plan.js';
@@ -33,13 +34,13 @@ const DIR=[[0,1],[0,-1],[1,0],[-1,0]],YAW=[0,Math.PI,Math.PI/2,-Math.PI/2];
 export function clutter(scatter,{segs,trees,lamps,free,dd,post}){const r=RNG(4242),L={ch:[],du:[],ve:[],di:[],sk:[],ma:[],so:[],de:[],sh:[],bi:[],pa:[],gr:[],dr:[],ta:[],ca:[],ce:[],ba:[],fl:[]};
  // rooftops
  for(const b of P.buildings){if(b.poly||b.special==='glasstower'||b.special==='tower'||!b.tiers)continue;const t=b.tiers[b.tiers.length-1],w=t.x1-t.x0,d=t.z1-t.z0,y=t.y1+.01;if(w<6.5||d<6.5)continue;const used=[];const fits=(x,z,hx,hz)=>{if(x-hx<t.x0+.6||x+hx>t.x1-.6||z-hz<t.z0+.6||z+hz>t.z1-.6)return false;for(const o of solidsNear(x,z))if(!o.poly&&o.y1>y+.3&&o.y0<y+2&&x+hx+.5>o.x0&&x-hx-.5<o.x1&&z+hz+.5>o.z0&&z-hz-.5<o.z1)return false;if(b.hut&&Math.abs(x-b.hut[0])<hx+1.8&&z+hz>b.hut[1]-1.8&&z-hz<b.hut[1]+4.2)return false;return true};
-  const place=(k,hx,hz,h,n)=>{for(let i=0;i<n;i++)for(let q=0;q<9;q++){const s=r()<.5,X=s?hz:hx,Z=s?hx:hz,x=r.r(t.x0+X+.7,t.x1-X-.7),z=r.r(t.z0+Z+.7,t.z1-Z-.7);if(!fits(x,z,X,Z))continue;L[k].push({x,z,y,r:(s?Math.PI/2:0)+(r()<.5?Math.PI:0)});box(x-X,y-.1,z-Z,x+X,y+h,z+Z);break}};
+  const place=(k,hx,hz,h,n)=>{for(let i=0;i<n;i++)for(let q=0;q<9;q++){const s=r()<.5,X=s?hz:hx,Z=s?hx:hz,x=r.r(t.x0+X+.7,t.x1-X-.7),z=r.r(t.z0+Z+.7,t.z1-Z-.7);if(!fits(x,z,X,Z))continue;const sol=box(x-X,y-.1,z-Z,x+X,y+h,z+Z);L[k].push({x,z,y,r:(s?Math.PI/2:0)+(r()<.5?Math.PI:0),sol});break}};
   const A=w*d,home=b.type==='home'||b.type==='apts'||A<170;place('ve',1.5,.9,1,1+(A>300?1:0));if(!home||A>260){place('ch',1.85,1.05,2.1,clamp(Math.floor(A/260),0,3));place('du',3.7,.4,1.1,A>220?1+(A>600?1:0):0)}if(r()<.4)place('di',.55,.55,1.5,1);if(home&&r()<.5)place('sk',1.65,1.05,.8,1);if(home&&r()<.16)place('de',2.45,1.95,.12,1);if(r()<.13)place('so',2.8,1.6,.8,1);if(r()<.2)place('ma',.3,.3,6,1)}
  // fronts
  for(const b of P.buildings){if(b.poly||!b.enter)continue;const n=DIR[b.dir],side=[Math.abs(n[1]),Math.abs(n[0])],at=(a,o)=>[b.door[0]+n[0]*o+side[0]*a,b.door[1]+n[1]*o+side[1]*a];if(['hotel','bank','office'].includes(b.type)||['cityhall','police','library','museum'].includes(b.special))for(const a of[-1,1]){const p=at(a*Math.min(b.W*.3,4.6),0);L.fl.push({x:p[0],z:p[1],y:b.y+b.gh+.5,r:YAW[b.dir]})}
   if(b.type!=='home'&&!b.special&&b.W>8&&r()<.3){const p=at((r()<.5?-1:1)*(b.W*.32),.8);if(free(...p)&&!dd(...p))L.ce.push({x:p[0],z:p[1],y:G(...p)+.15,r:YAW[b.dir]})}}
  // kerbs
- for(const [xa,za,xb,zb,nx,nz,b] of segs){const Lx=Math.hypot(xb-xa,zb-za),ux=(xb-xa)/Lx,uz=(zb-za)/Lx,dir=Math.atan2(-nx,-nz),at=(s,d)=>[xa+ux*s+nx*d,za+uz*s+nz*d];const add=(k,s,d,rr,h,R)=>{const p=at(s,d);if(dd(...p)||!free(...p,2.6))return false;if(h){for(const o of solidsNear(...p))if(o.y1>G(...p)+.3&&o.y0<G(...p)+2&&p[0]+R[0]>o.x0&&p[0]-R[0]<o.x1&&p[1]+R[1]>o.z0&&p[1]-R[1]<o.z1)return false;const g=G(...p);box(p[0]-R[0],g-.2,p[1]-R[1],p[0]+R[0],g+h,p[1]+R[1])}L[k].push({x:p[0],z:p[1],r:rr});return true};const Z=nx!==0,sz=(a,c)=>Z?[c,a]:[a,c];
+ for(const [xa,za,xb,zb,nx,nz,b] of segs){const Lx=Math.hypot(xb-xa,zb-za),ux=(xb-xa)/Lx,uz=(zb-za)/Lx,dir=Math.atan2(-nx,-nz),at=(s,d)=>[xa+ux*s+nx*d,za+uz*s+nz*d];const add=(k,s,d,rr,h,R)=>{let sol;const p=at(s,d);if(dd(...p)||!free(...p,2.6))return false;if(h){for(const o of solidsNear(...p))if(o.y1>G(...p)+.3&&o.y0<G(...p)+2&&p[0]+R[0]>o.x0&&p[0]-R[0]<o.x1&&p[1]+R[1]>o.z0&&p[1]-R[1]<o.z1)return false;const g=G(...p);sol=box(p[0]-R[0],g-.2,p[1]-R[1],p[0]+R[0],g+h,p[1]+R[1])}L[k].push({x:p[0],z:p[1],r:rr,sol});return true};const Z=nx!==0,sz=(a,c)=>Z?[c,a]:[a,c];
   if(b&&['midtown','uptown','financial','lofts'].includes(b.d)&&Lx>40&&r()<.3)add('sh',r.r(16,Lx-16),1.15,dir+Math.PI,2.5,sz(2.1,.75));
   if(r()<.42)add('bi',r.r(8,Lx-8),1,dir+Math.PI/2*0,1,sz(.9,1));
   if(b&&r()<.36)add('pa',r()<.5?r.r(4,6):Lx-r.r(4,6),.75,dir+Math.PI,1,sz(1,.2));
@@ -51,4 +52,5 @@ export function clutter(scatter,{segs,trees,lamps,free,dd,post}){const r=RNG(424
  const S=(g,k,d,c)=>L[k].length&&scatter(g,L[k],d,c);
  S(chiller(),'ch',120);scatter(chillerFar(),L.ch,480,false,undefined,120);S(duct(),'du',300);S(vents(),'ve',110);S(dish(),'di',260);S(skylight(),'sk',380);S(mast(),'ma',500);S(solar(),'so',420);S(deck(),'de',320);
  S(shelter(),'sh',300);S(bikes(),'bi',110);S(papers(),'pa',150);S(grate(),'gr',70,false);S(drain(),'dr',90,false);S(tactile(),'ta',130,false);S(cabinet(),'ca',150);S(cellar(),'ce',90,false);S(banner(),'ba',260);S(flag(),'fl',260);
+ for(const [k,n] of[['ch','cooler'],['du','duct'],['di','dish'],['pa','papers'],['ca','cabinet'],['bi','bikes'],['sh','shelter'],['so','solar']])loose(n,L[k]);
  return Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v.length]))}
