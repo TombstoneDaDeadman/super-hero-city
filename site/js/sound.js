@@ -1,5 +1,5 @@
 // Sound effects run independently of music, including when music is disabled.
-const files='city air step0 step1 step2 step3 hit0 hit1 hit2 beam hum rain wind arc shot boom bow metal storm magic rubber ui door cats splash rail water car park siren snow'.split(' ');
+const files='storm city air step0 step1 step2 step3 hit0 hit1 hit2 beam hum rain wind arc shot boom bow metal magic rubber ui door cats splash rail water car park siren snow'.split(' ');
 const buffers=new Map(), loops=new Map(), last=new Map();
 const levels=[0,.42,.75,1];
 let level=2,ctx,bus,started=false,listener,voices=0;
@@ -38,7 +38,10 @@ function wake(){
       comp.knee.value=8;
       comp.ratio.value=6;
       bus.connect(comp).connect(ctx.destination);
-      files.forEach(load);
+      for(const name of files){
+        const ready=load(name);
+        if(name==='storm')stormReady=ready;
+      }
     }
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   }catch{}
@@ -51,7 +54,7 @@ document.addEventListener('visibilitychange',()=>{
   else wake();
 });
 document.addEventListener('click',e=>{
-  if(e.target.closest?.('button')&&!e.target.closest('#pad'))cue('ui',.09,1.65);
+  if(e.target.closest?.('button')&&!e.target.closest('#pad, #bSky'))cue('ui',.09,1.65);
 });
 }
 function source(name,volume,rate,pan){
@@ -66,6 +69,22 @@ function source(name,volume,rate,pan){
     g.connect(p).connect(bus);
   }else g.connect(bus);
   return {s,g};
+}
+// Give each weather change its own immediate strike, even during other thunder.
+let stormReady,clap;
+export async function weatherClap(){
+  if(!level||!stormReady||document.hidden)return;
+  await stormReady;
+  if(!level||!buffers.has('storm')||document.hidden)return;
+  const t=ctx.currentTime;
+  if(clap){
+    clap.g.gain.setTargetAtTime(0,t,.08);
+    clap.s.stop(t+.4);
+  }
+  const next=source('storm',.86,.91+Math.random()*.08,0);
+  clap=next;
+  next.s.onended=()=>{if(clap===next)clap=null};
+  next.s.start();
 }
 // Cooldowns and the global voice ceiling keep chain hits and debris bounded.
 export function cue(name,volume=.35,rate=1,gap=.075,pan=0,delay=0){
