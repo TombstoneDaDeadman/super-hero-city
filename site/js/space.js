@@ -1,6 +1,6 @@
 // Up and out: the climb from the rooftops through the clouds into space, the Earth below, and the way to the Moon and the Sun.
 // mode 0 city, 1 high above it (city still real), 2 space (you stay put, the universe moves), 3 near the Moon or the Sun (its ground is "down").
-// Only the hero with S.free set (the Powerhouse) gets past CEIL.
+// Only the hero with S.free set (Atlas) gets past CEIL.
 import * as T from 'three';
 import {clamp,lerp,smooth} from './util.js';
 import * as P from './plan.js';

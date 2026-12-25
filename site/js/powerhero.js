@@ -1,7 +1,7 @@
 // The powerhouse as Triune's comic draws him: a sculpted body with the design sheet projected on it, moved by the same joints as the stand-in.
 import * as T from 'three';
 import {patch} from './shaders.js';
-const un=async(s,A)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new A(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
+export const un=async(s,A)=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new A(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())};
 export const pic=async s=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),t=new T.Texture(await createImageBitmap(new Blob([b],{type:'image/jpeg'})));t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;return t};
 export const geo=async d=>{const g=new T.BufferGeometry(),p=await un(d.p,Int16Array),n=await un(d.q,Int8Array);g.setAttribute('position',new T.BufferAttribute(Float32Array.from(p,v=>v/16000),3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(n,v=>v/127),3));g.setIndex(new T.BufferAttribute(await un(d.i,Uint16Array),1));if(d.w){g.setAttribute('skinWeight',new T.BufferAttribute(await un(d.w,Uint8Array),4,true));g.setAttribute('skinIndex',new T.BufferAttribute(await un(d.j,Uint8Array),4));g.setAttribute('aK',new T.BufferAttribute(Float32Array.from(await un(d.k,Uint8Array)),1))}return g};
 // where a point of the resting body lies in the pictures (pixels of the design sheet)

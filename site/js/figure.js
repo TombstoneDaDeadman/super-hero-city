@@ -3,10 +3,12 @@
 import * as T from 'three';
 import {Builder,C,clamp,lerp} from './util.js';
 import {outdoor,patch} from './shaders.js';
+import {elastic} from './elastic.js';
 import {pl,fig} from './player.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},
+ vigilComic:{},magicComic:{},stretchComic:{},
+ stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
@@ -56,12 +58,12 @@ function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punch
  const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>a&&b&&c)))}
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>a&&b&&c&&d))))}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
-export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
+export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;cape=null;cloth.clear();const o=LOOK[k].cape;if(k.startsWith('stretch'))f.coat=elastic;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
 // ---- capes: a hanging chain of points per edge, pulled by gravity and by the air you move through ----
 let comicM=null;class Cape{constructor(o){this.o=o;this.n=o.comic?17:13;this.m=o.comic?41:21;this.p=[];for(let i=0;i<this.n;i++)this.p.push(new T.Vector3());this.v=this.p.map(()=>new T.Vector3());const n=this.n,m=this.m,g=new T.BufferGeometry(),ix=[],col=[],c=C(o.c);for(let i=0;i<n;i++)for(let j=0;j<m;j++)col.push(...c.map(v=>v*(.75+.25*(1-i/n))));for(let i=0;i<n-1;i++)for(let j=0;j<m-1;j++){const a=i*m+j;ix.push(a,a+1,a+m,a+1,a+m+1,a+m)}g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*m*3),3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);capeM||=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'cape',{fc:'vec3 c=diffuseColor.rgb;c*=.86+.28*vn(vWP.xy*46.+vWP.z*31.);gR=.78;diffuseColor.rgb=c;'});if(o.comic){const uv=[];for(let i=0;i<n;i++)for(let j=0;j<m;j++)uv.push(j/(m-1),i/(n-1));g.setAttribute('aU',new T.Float32BufferAttribute(uv,2));comicM||=patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'capeC',{vd:'attribute vec2 aU;varying vec2 vU;',vc:'vU=aU;',fd:'varying vec2 vU;',fc:'float hem=step(.975,vU.y)+step(vU.x,.022)+step(.978,vU.x);vec3 c=vec3(.36,.020,.024);if(gl_FrontFacing&&hem<.5)c=vec3(.52,.52,.53);c*=.9+.2*vn(vec2(vU.x*160.,vU.y*9.));gR=.7;diffuseColor.rgb=c;'})}this.mesh=new T.Mesh(g,o.comic?comicM:capeM);this.mesh.frustumCulled=false;this.mesh.castShadow=this.mesh.receiveShadow=true;this.t=0;this.wing=0}
  step(dt,glide){if(dt<1e-4)return;const {o,n,m,p,v}=this;this.t+=dt;fig.updateMatrixWorld(true);const B=L.body.matrixWorld,top=TV[0].set(0,.55,.09).applyMatrix4(B),X=TV[1].setFromMatrixColumn(B,0).normalize(),Zb=TV[2].setFromMatrixColumn(B,2).normalize(),down=TV[3].setFromMatrixColumn(B,1).normalize().negate(),seg=o.len/(n-1);this.wing=lerp(this.wing,glide?1:0,1-Math.exp(-dt*9));
@@ -104,7 +106,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);fig.rotation.o
  lean=lerp(lean,ln,1-Math.exp(-dt*(st==='fly'||st==='swim'?5:9)));roll=lerp(roll,rl,1-Math.exp(-dt*5));fig.rotation.x=-lean;fig.rotation.z=roll;ty=lerp(ty,drop,1-Math.exp(-dt*14));fig.position.y+=ty;
  if(st==='climb')fig.position.y-=.05;if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */
-export function hand(i,o=new T.Vector3(),len=L.hand||.33){const a=i<0?L.al:L.ar;a.fore.updateWorldMatrix(true,false);return o.set(0,-len,0).applyMatrix4(a.fore.matrixWorld)}
+export function hand(i,o=new T.Vector3(),len=L.hand||.33){if(cape===elastic){const e=elastic.hand(i,o);if(e)return e}const a=i<0?L.al:L.ar;a.fore.updateWorldMatrix(true,false);return o.set(0,-len,0).applyMatrix4(a.fore.matrixWorld)}
 /** world position of an eye */
 export function eye(i,o=new T.Vector3()){L.head.updateWorldMatrix(true,false);const e=L.eye;return(e?o.set(i*e[0],e[1],e[2]):o.set(i*.033,.12,-.105)).applyMatrix4(L.head.matrixWorld)}
 export const getCape=()=>cape;

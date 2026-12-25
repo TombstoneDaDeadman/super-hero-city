@@ -25,6 +25,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/figure.js`: hero bodies, capes and poses
 - `site/js/vigilhero.js`, `vigilhero-data.js`, `coat.js`: the Vigilante in his comic suit and the cloth of his long coat; made by `herobake/` from `design-vigilante.png` (`sculpt_vigilante.py body|coat|head`, `paint_vigilante.py`, `pack_vigilante.py`)
 - `site/js/magichero.js`, `magichero-data.js`: the magic wielder in the comic suit, with an uneven coat (a second cut of `coat.js`) and a swinging ponytail; made by `herobake/` from `design-magic.png` (`sculpt_magic.py body|coat|head|hair`, `paint_magic.py`, `pack_magic.py`)
+- `site/js/stretchhero.js`: Elastic Man as the comic draws him (data from `herobake/*_stretch.py`). `site/js/elastic.js`: his one power, a body that stretches: arms, big fist, sword, hammer, whip, shield, long legs, growing tall. Test: `stretchtest.js` at 160x90.
 - `site/js/powerhero.js`, `powerhero-data.js`: the Powerhouse in his comic suit; the data file is made by `herobake/` (Python: numpy, scipy, scikit-image, opencv, fast-simplification; run cut.py, then paint.py and `sculpt.py 1`, then pack.py) from `herobake/design-powerhouse.png`. The hero menu and Controls menu switch back to the stand-in. Test: `node shot.mjs index.html 160x90 @suittest.js`
 - `site/js/bodies.js`: loose objects that can be lifted, thrown and knocked about
 - `site/js/people.js`: civilians
@@ -32,7 +33,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/fx.js`: dust, sparks, smoke, beams
 - `site/js/melee.js`: four-hit combos per hero, charged fists
 - `site/js/missions.js`: one mission per hero, the street fight, enemies, health
-- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon, the Sun and back. Only the Powerhouse gets past the clouds (`S.free`)
+- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon, the Sun and back. Only Atlas (the powerhouse) gets past the clouds (`S.free`)
 - `site/js/drive.js`: the drivers: pace, gaps, reactions, lane changes (check: `@traffictest.js`)
 - `site/js/park.js`: how people use the park: paths, lawns, groups, benches (check: `@parktest.js`)
 - `site/js/sun.js`: the Sun's boiling ground, corona and arches of fire

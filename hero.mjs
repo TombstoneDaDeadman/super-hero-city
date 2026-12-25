@@ -1,4 +1,4 @@
-// pictures of every power: node hero.mjs OUTDIR WxH [names]   (three browsers side by side)
+// pictures of every power: node hero.mjs OUTDIR WxH [names]   (two browsers side by side)
 import {spawn} from 'child_process';import fs from 'fs';
 const [,,out,size,...want]=process.argv;fs.mkdirSync(out,{recursive:true});
 const pre=`G.begin();const pl=G.pl,k=G.key,H=G.H,P=G.P,cam=G.cam;for(const q in k)k[q]=0;if(!H.st.hold)0;const run=(s,f)=>{for(let i=0;i<s*30;i++){f&&f();G.sim(1/30)}};
@@ -8,7 +8,19 @@ const up=(t,y,z,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.drop(-60,${
 const far=(t,p,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(300);G.Sp.reset();pl.fly=true;pl.x=pl.z=0;pl.y=9990;run(.1);pl.y=10010;run(.1);G.Sp.S.p.set(${p});pl.yaw=pl.face=${yaw};pl.pitch=${pitch};run(.6);${more}`;
 const moon=(t,yaw,pitch,more='')=>`H.choose('power');G.now(${t});G.Sp.goMoon(5);const y0=pl.yaw;k.KeyC=1;run(2.5);k.KeyC=0;pl.yaw=pl.face=y0+${yaw};pl.pitch=${pitch};run(.6);${more}`;
 const fightAt=(h,n,u,a=.9)=>[1,`H.choose('${h}');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('${h}','fight');run(1.2);while(H.foes.length>1){const f=H.foes[1];G.Mi.group.remove(f.m);H.foes.splice(1,1)}const f=H.foes[0];const put=()=>{f.p.set(pl.x+.1,pl.y,pl.z+1.75);f.v.set(0,0,0);f.wind=0;f.rest=2};put();run(.35,put);pl.yaw=Math.PI;const mv=G.Me.SETS['${h}'][${n}];for(let i=0;i<${n};i++){H.press('melee');for(let q=0;q<60&&G.Me.busy();q++){put();f.hp=5;G.sim(1/60)}}put();H.press('melee');f.hp=9;for(let q=0;q<${u}*mv.d*60;q++)G.sim(1/60);from(pl.face+${a},3.5,1.15,48,1.05)`];
+const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
 const S={
+ el_punch:[1,`H.choose('stretch');G.Mi.start('stretch');run(1.2);G.Mi.M.big=null;const f=H.foes.filter(f=>f.kind==='drone')[1];for(let i=0;i<3;i++){const c=cam.position;pl.yaw=Math.atan2(f.p.x-c.x,-(f.p.z-c.z));pl.pitch=Math.atan2(f.p.y-c.y,Math.hypot(f.p.x-c.x,f.p.z-c.z));run(.07)}H.press('fire');run(.14);from(pl.yaw+3.75,5,.9,64,3.2)`],
+ el_barrage:[1,`H.choose('stretch');G.drop(P.ax(3)-1,150,null,.1);run(.5);k.fire=1;run(.72);from(pl.yaw+2.5,4.5,1.9,58,1.6)`],
+ el_whip:wide(fightAt('stretch',1,.42),-2.3,6.5,2.2,52,1.1),el_blade:wide(fightAt('stretch',2,.40),2.2,5,1.5,56,1.5),el_hammer:wide(fightAt('stretch',3,.36),1.25,7.5,1.3,58,2.1),
+ el_fist:[1,`H.choose('stretch');G.drop(P.ax(3)-12,120,null,.12);k.KeyQ=1;H.press('melee');run(1.8);from(pl.yaw+.35,3.6,1.25,44,1.3)`],
+ el_car:[1,`H.choose('stretch');street('car0',10);pl.pitch=-.05;run(.5);H.press('aim');run(1.4);from(pl.yaw+1.1,6.5,1.5,58,1.7);cam.lookAt(pl.x+Math.sin(pl.yaw)*2,pl.y+1.7,pl.z-Math.cos(pl.yaw)*2)`],
+ el_shield:[1,`H.choose('stretch');G.drop(P.ax(3),150,null,0);H.press('tri');run(.6);from(pl.yaw+1.15,4.6,1.4,46,1.1)`],
+ el_tall:[1,`H.choose('stretch');G.drop(P.ax(3),190,null,0);H.fly();run(1.8);k.KeyW=1;run(1.2);from(pl.yaw+.45,12,1.8,58,4.3)`],
+ el_tallback:[2,`H.choose('stretch');G.drop(P.ax(3)-3,190,null,0);H.fly();run(1.8);k.KeyW=1;run(1.6)`],
+ el_spring:[1,`H.choose('stretch');G.drop(P.ax(3)-13,150,null,.1);run(.4);G.jump();run(.23);from(pl.yaw+.6,8,-1.2,58,-.6)`],
+ el_sling:[1,`H.choose('stretch');G.drop(P.ax(3)+2,150,null,0);run(.3);pl.yaw=.75;pl.pitch=.45;run(.2);H.press('a3');run(.3);from(pl.yaw+2.6,4.6,.1,66,2.2)`],
+ el_play:[1,`H.choose('stretch');G.drop(P.ax(3)-2,150,null,0);H.press('tri');run(.6)`],
  fp0:fightAt('power',0,0.55),
  fp1:fightAt('power',1,0.55),
  fp2:fightAt('power',2,0.62),
@@ -78,6 +90,6 @@ const S={
  cs1:[0,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(2);from(pl.yaw+.45,3.4,1.2,42,1)`],cs2:[3,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(2);from(pl.yaw-.5,3.4,1.2,42,1)`],cs3:[1,`H.choose('power');G.drop(60,-200,90,.4);G.pl.fly=true;k.KeyW=1;run(1.2);from(pl.yaw+.9,5,1.2,48,1.2)`],cs4:[2,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);k.KeyW=k.ShiftLeft=1;run(.6);from(pl.yaw+.8,3.6,1.2,46,1.1)`],
  f_power:[1,`H.choose('power');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_speed:[1,`H.choose('speed');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],
  f_vigil:[1,`H.choose('vigil');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`],f_magic:[1,`H.choose('magic');G.drop(P.ax(3)-12,120,null,.12);run(3);from(pl.yaw+.5,3,1.3,42,1)`]};
-const list=Object.keys(S).filter(n=>!want.length||want.includes(n)),N=Math.min(3,list.length),t0=Date.now();
+const list=Object.keys(S).filter(n=>!want.length||want.includes(n)),N=Math.min(2,list.length),t0=Date.now();
 await Promise.all(Array.from({length:N},(_,i)=>new Promise(r=>{const js=list.filter((_,j)=>j%N===i).map(n=>`${out}/${n}.jpg::(()=>{${pre}G.setTime(${S[n][0]});${S[n][1]};k.KeyQ=k.KeyW=k.ShiftLeft=k.fire=k.aim=k.Space=0;G.draw();G.Me.reset();if(H.st.hold)H.press('a1');G.Mi.stop();cam.fov=62;return '${n} '+G.R.info.render.triangles+' '+[pl.x,pl.y,pl.z,pl.speed].map(v=>v.toFixed(1))+' '+(pl.swim?'swim ':'')+H.st.name})()`);const p=spawn('node',['shot.mjs','index.html',size,...js]);p.stdout.on('data',d=>{for(const l of String(d).split('\n'))if(l&&!/parallel_shader|404/.test(l))console.log(l.slice(0,260))});p.stderr.on('data',d=>console.log(String(d).slice(0,300)));p.on('close',r)})));
 console.log(((Date.now()-t0)/1000|0)+' s');
