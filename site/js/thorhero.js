@@ -7,11 +7,11 @@ import {fig} from './player.js';
 import {Tail,curve} from './magichero.js';
 const MAP=`vec2 fr=vec2(179.-abs(vB.x)/uK,728.-vB.y/uK);float fx=179.-vB.x/uK,bx=1166.+vB.x/uK,mx=1166.-abs(vB.x)/uK,sx=848.-vB.z/uK;vec3 a=abs(vBn);float hx=max(length(vBn.xz),1e-4);float cs=clamp(a.x/hx,0.,1.),cz=vBn.z/hx;`;
 // a cut-out of one of the pictures: texture, picture size, place of the cut-out, its first pixel on the sheet, enlargement
-const CUT=`vec3 cut(sampler2D t,vec2 size,float x0,float w,vec2 o,float k,vec2 p){vec2 q=(p-o)*k;return texture2D(t,vec2((x0+clamp(q.x,2.,w-2.))/size.x,clamp(q.y/size.y,.002,.998))).rgb;}`;
+export const CUT=`vec3 cut(sampler2D t,vec2 size,float x0,float w,vec2 o,float k,vec2 p){vec2 q=(p-o)*k;return texture2D(t,vec2((x0+clamp(q.x,2.,w-2.))/size.x,clamp(q.y/size.y,.002,.998))).rgb;}`;
 const QUILT=`vec3 quilt(vec2 p){vec2 q=vec2(p.x/15.2+p.y/17.,p.x/15.2-p.y/17.);vec2 f=abs(q-floor(q+.5));float d=min(f.x,f.y);vec3 c=vec3(.052,.056,.055)*mix(.22,1.,smoothstep(.0,.13,d))*(.75+.6*fract(q.x)*(1.-fract(q.y)));return mix(vec3(.26),c,smoothstep(.09,.13,length(f)));}`;
 // iron is told from leather and skin by having no colour of its own
-const IRON=`vec3 V=normalize(cameraPosition-vWP);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));float fe=iron*(1.-smoothstep(.16,.36,(hi-lo)/(hi+.004)))*smoothstep(.022,.075,hi);gR=mix(.62,.34,fe);gM=.62*fe;c*=1.+.35*fe;gE+=envCol(reflect(-V,normalize(vWN)),.32)*c*fe*.95;`;
-const END=`float rim=pow(clamp(1.-abs(dot(normalize(vWN),V)),0.,1.),3.);gE+=c*(.34*uMid+.14*uNight)+(c*.6+vec3(.005,.006,.008))*rim*(.3+.6*uMid)+vec3(.10,.35,.9)*rim*uChg*.35;diffuseColor.rgb=c;`;
+export const IRON=`vec3 V=normalize(cameraPosition-vWP);float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));float fe=iron*(1.-smoothstep(.16,.36,(hi-lo)/(hi+.004)))*smoothstep(.022,.075,hi);gR=mix(.62,.34,fe);gM=.62*fe;c*=1.+.35*fe;gE+=envCol(reflect(-V,normalize(vWN)),.32)*c*fe*.95;`;
+export const END=`float rim=pow(clamp(1.-abs(dot(normalize(vWN),V)),0.,1.),3.);gE+=c*(.34*uMid+.14*uNight)+(c*.6+vec3(.005,.006,.008))*rim*(.3+.6*uMid)+vec3(.10,.35,.9)*rim*uChg*.35;diffuseColor.rgb=c;`;
 const body={...skin,vc:skin.vc.replace('abs(position.x)>.304','abs(position.x)>(position.y<.818?.26:.3035)'),fd:'uniform sampler2D uL,uB,uSk,uSp;uniform float uK,uChg;flat varying float vK;varying vec3 vB,vBn;'+CUT+QUILT,
  fc:MAP+`int k=int(vK+.5);vec3 c;float iron=1.,ru=0.;const vec2 sL=vec2(1824.,2000.),sB=vec2(1600.,1220.),sK=vec2(2176.,768.),sP=vec2(1872.,660.);
  if(k==0||k==5){vec2 q=k==5&&abs(vB.x)<.09?vec2(fx,fr.y):vec2(fx,fr.y);c=cz>0.?cut(uB,sB,800.,800.,vec2(1086.,130.),5.,vec2(bx,fr.y)):cut(uB,sB,0.,800.,vec2(100.,130.),5.,q);
@@ -36,7 +36,7 @@ const mane=t=>patch(new T.MeshStandardMaterial(),'thMane',{uniforms:{uT:{value:t
  fc:`vec2 q=vec2(1166.+cos(vU.x*6.28318)*min(vW*.96,46.)-1108.,72.+vU.y*132.-36.)*5.;vec3 c=texture2D(uT,clamp(q/vec2(580.,890.),.004,.996)).rgb;float sd=smoothstep(.80,.97,abs(cos(vU.x*6.28318)));float st=.55+.6*vn(vec2(vU.x*70.,vU.y*5.))*(.7+.7*vn(vec2(vU.x*190.,vU.y*9.)));c=mix(c,vec3(.30,.075,.024)*st,sd*.85);vec3 V=normalize(cameraPosition-vWP);float rim=pow(clamp(1.-abs(dot(normalize(vWN),V)),0.,1.),2.5);gR=.55;gE+=c*(.18*uMid+.06*uNight)+c*rim*(.25+.5*uMid);diffuseColor.rgb=c;`});
 // how far behind the spine the hair has to stay, by height above the hips
 const BACK=[[.20,.24],[.52,.245],[.60,.225],[.68,.17],[.76,.135],[.86,.125]];
-class Mane extends Tail{step(dt){if(dt>1e-4)super.step(dt);this.mesh.position.copy(fig.position)}}
+export class Mane extends Tail{step(dt){if(dt>1e-4)super.step(dt);this.mesh.position.copy(fig.position)}}
 /** build him; the same {root,J} as the stand-in, plus the hair that takes the place of a cape. J.glow: how much lightning is in him, 0 to 1 */
 export async function hero(){const D=await import('./thorhero-data.js'),d=D.default,[gb,gh,...t]=await Promise.all([geo(d.body),geo(d.head),...['limbs','torso','kilt','plates','head','hair'].map(n=>pic(D[n+'Pic']))]),m=d.J,{root,J,bone}=rig(m,.11,.055,.17);J.glow={value:0};
  const U={uK:{value:d.K},uGrip:J.grip,uChg:J.glow},L=[skinned(gb,patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'thBody',{...body,uniforms:{...U,uL:{value:t[0]},uB:{value:t[1]},uSk:{value:t[2]},uSp:{value:t[3]}}}),root,bone)];

@@ -1,5 +1,5 @@
-// Who you are and what you can do. Six kinds of hero share one body and one controller:
-// powerhouse (flies, lifts, throws), speedster (runs faster than anything), vigilante (climbs, leaps, glides, gadgets), magic, the stretching one and the god of the storm.
+// Who you are and what you can do. Seven kinds of hero share one body and one controller:
+// powerhouse (flies, lifts, throws), speedster (runs faster than anything), vigilante (climbs, leaps, glides, gadgets), magic, the stretching one, the god of the storm and the goddess with the bow.
 import * as T from 'three';
 import {clamp,lerp} from './util.js';
 import * as P from './plan.js';
@@ -13,6 +13,7 @@ import {pose,wear,act as arms,hand,eye,gaze} from './figure.js';
 import * as Me from './melee.js';
 import {elastic} from './elastic.js';
 import * as Th from './thor.js';
+import * as Fr from './freya.js';
 import * as We from './weather.js';
 const {pl}=K;
 export const HERO={
@@ -22,9 +23,12 @@ export const HERO={
  magic:{name:'Magic',line:'Floats, moves things with the mind, teleports',fly:[20,66],walk:5.8,run:12,jump:10,keys:[['melee','Strikes. Hold to charge the fists'],['fire','Energy bolt, or hurl'],['aim','Take hold from afar'],['a3','Teleport'],['tri','Shield'],['jump','Jump, again to float']]}};
 HERO.stretch={name:'Elastic Man',line:'Stretches, grows tall, turns his hands into weapons',tall:1,walk:6.4,run:15,jump:17.5,keys:[['melee','Punch, whip, sword, hammer. Hold for a huge fist'],['fire','Long punch, hold for a barrage'],['aim','Grab, even from far away'],['a3','Slingshot, off any building'],['tri','Shield, shots bounce back'],['grow','Grow, or shrink again'],['jump','Spring jump']]};
 HERO.thor={name:'Thor',line:'God of the storm: lightning, weather, the strength of a god',fly:[40,165],walk:6.6,run:27,jump:14,keys:[['melee','Heavy blows and a thunderclap. Hold to charge a thunder punch'],['fire','Lightning, hold and it leaps from enemy to enemy'],['aim','Bolt from the sky, where he looks'],['a3','Become lightning'],['tri','Pick up or put down, or throw the hammer'],['hammer','With or without his hammer'],['sky','Change the weather'],['jump','Jump, again to fly']]};
-/** the two who lift cars over their heads, and may leave the Earth */
-export const strong=()=>hero==='power'||hero==='thor';
-export const ORDER=['power','speed','vigil','magic','stretch','thor'];export const tall=()=>elastic.want>0;
+HERO.freya={name:'Freya',line:'Goddess of love, gold and war, with a bow that never misses',walk:6.6,run:18,jump:23,keys:[['melee','Strikes with the bow, four in a row'],['fire','Shoot, or hold to charge a divine arrow'],['aim','Tears of Gold, arrows rain where she looks'],['a3','Falcon Cloak, golden wings carry her on'],['tri','Pick up or put down'],['cats','Call her two great cats'],['sight','Foresight, slow time and see enemies'],['jump','Huge jump, hold to glide']]};
+/** those who lift cars over their heads */
+export const strong=()=>hero==='power'||hero==='thor'||hero==='freya';
+/** the two who may leave the Earth */
+export const spacer=()=>hero==='power'||hero==='thor';
+export const ORDER=['power','speed','vigil','magic','stretch','thor','freya'];export const tall=()=>elastic.want>0;
 /** does a shield stop something that comes along (dx,dz)? The magic one is all round, Elastic Man's only covers the front */
 export const guard=(dx,dz)=>st.shield&&(hero==='magic'||hero==='stretch'&&Math.sin(pl.face)*dx-Math.cos(pl.face)*dz<.25*Math.hypot(dx,dz));
 export let hero='power';export const cur=()=>HERO[hero];
@@ -33,8 +37,8 @@ let push=0,rush=0,leap=0,recl=0,land=0,cool=0,gunSide=1,aimT=0,clock=0,idleT=0,t
 let cam=null,hooks={rumble:()=>{},toast:()=>{}};export const extra=new T.Group();
 const shieldM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{uT:{value:0},uA:{value:0}},vertexShader:'varying vec3 vN,vP,vO;void main(){vO=position;vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;vN=normalMatrix*normal;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 vN,vP,vO;uniform float uT,uA;void main(){float f=pow(clamp(1.-abs(dot(normalize(vN),normalize(vP))),0.,1.),2.2);vec2 a=vec2(atan(vO.z,vO.x)*4.,vO.y*3.);vec2 g=abs(fract(a+vec2(0.,uT*.2))-.5);float h=smoothstep(.44,.5,max(g.x,g.y));float w=.6+.4*sin(vO.y*9.-uT*5.);gl_FragColor=vec4(vec3(.62,.32,1.25)*(f*1.1+h*.22*w+.03)*uA,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
 const bubble=new T.Mesh(new T.SphereGeometry(1.45,40,24),shieldM);bubble.visible=false;bubble.renderOrder=10;extra.add(bubble);
-export function init(c,h){cam=c;hooks=h;Me.init(h);Th.init(h);We.init({foes,blast,rumble:h.rumble});choose('power',true)}
-export function choose(k,quiet){if(!HERO[k])return;drop();Me.reset();hero=k;elastic.want=0;elastic.reset=true;Sp.S.free=strong();Th.reset();if(k!=='thor'&&We.now.mode)We.set(0);wear(k);st.climb=st.zip=st.hoist=null;st.glide=st.shield=false;st.slow=1;pl.skim=false;pl.step=.5;if(pl.fly&&!HERO[k].fly)pl.fly=false;if(!quiet){F.ring(pl.x,pl.y+.1,pl.z,3,{c:[1.2,1,.8],life:.4});F.puff(pl.x,pl.y+1,pl.z,{n:14,v:2.5,life:.5,size:.5,c:[1.6,1.4,1.1],a:.5,add:.9})}}
+export function init(c,h){cam=c;hooks=h;Me.init(h);Th.init(h);Fr.init(h);We.init({foes,blast,rumble:h.rumble});choose('power',true)}
+export function choose(k,quiet){if(!HERO[k])return;drop();Me.reset();hero=k;elastic.want=0;elastic.reset=true;Sp.S.free=spacer();Th.reset();Fr.reset();if(k!=='thor'&&We.now.mode)We.set(0);wear(k);st.climb=st.zip=st.hoist=null;st.glide=st.shield=false;st.slow=1;pl.skim=false;pl.step=.5;if(pl.fly&&!HERO[k].fly)pl.fly=false;if(!quiet){F.ring(pl.x,pl.y+.1,pl.z,3,{c:[1.2,1,.8],life:.4});F.puff(pl.x,pl.y+1,pl.z,{n:14,v:2.5,life:.5,size:.5,c:[1.6,1.4,1.1],a:.5,add:.9})}}
 export const face=()=>camDir();
 const camDir=()=>{const c=Math.cos(pl.pitch);return[Math.sin(pl.yaw)*c,Math.sin(pl.pitch),-Math.cos(pl.yaw)*c]};
 /** where the middle of the screen points */
@@ -104,18 +108,18 @@ function grow(){if(!free()||pl.under||pl.swim){hooks.toast('Not enough room to g
 let aimHeld=false,stomp=0;
 /** a button was pressed */
 export function press(b){if(b==='melee'){if(st.hold)hurl();else Me.press();return}
-  /* one button, a different job for each hero */if(b==='tri')b=hero==='magic'||hero==='stretch'||hero==='vigil'&&!aimHeld?'a2':'a1';if(b==='aim'){if(hero==='stretch'){if(!pl.ride&&!pl.up)reach();return}if(hero==='thor'){if(!pl.ride&&!pl.up)Th.skyBolt();return}if(hero!=='magic')return;b='a1'}
+  /* one button, a different job for each hero */if(b==='tri')b=hero==='magic'||hero==='stretch'||hero==='vigil'&&!aimHeld?'a2':'a1';if(b==='aim'){if(hero==='stretch'){if(!pl.ride&&!pl.up)reach();return}if(hero==='thor'){if(!pl.ride&&!pl.up)Th.skyBolt();return}if(hero==='freya'){Fr.tears();return}if(hero!=='magic')return;b='a1'}
   if(pl.ride||pl.up&&b!=='a3')return;if(b==='a1'){strong()||hero==='magic'?grab():hero==='speed'?whirl():launch('charge')}
-  else if(b==='fire'){if(st.hold)hurl();else if(hero==='magic'&&!st.climb)launch('bolt');else if(hero==='stretch')stretchPunch();else if(hero==='thor')Th.zap()}
+  else if(b==='fire'){if(st.hold)hurl();else if(hero==='magic'&&!st.climb)launch('bolt');else if(hero==='stretch')stretchPunch();else if(hero==='thor')Th.zap();else if(hero==='freya')Fr.nock()}
   else if(b==='a2'){if(hero==='vigil')launch('smoke');else if(hero==='magic'||hero==='stretch'){st.shield=!st.shield;hooks.rumble(.2,.5,120)}}
-  else if(b==='a3'){if(hero==='vigil')grapple();else if(hero==='magic')blink();else if(hero==='stretch')sling();else if(hero==='thor')Th.bolt()}}
+  else if(b==='a3'){if(hero==='vigil')grapple();else if(hero==='magic')blink();else if(hero==='stretch')sling();else if(hero==='thor')Th.bolt();else if(hero==='freya')Fr.falcon()}}
 /** X or Space. Returns true when the hero dealt with it */
 export function jump(){const h=cur();if(pl.ride||st.hoist)return true;if(st.zip){st.zip=null;pl.vy=Math.max(pl.vy,6);return true}
   if(st.climb){const c=st.climb,d=camDir(),out=d[0]*c.nx+d[2]*c.nz;st.climb=null;recl=.35;pl.step=.5;if(out>.15){const v=19;leap=v;pl.vx=d[0]*v;pl.vz=d[2]*v;pl.vy=11+Math.max(0,d[1])*8;pl.face=pl.yaw}else{pl.vx=c.nx*1.5;pl.vz=c.nz*1.5;pl.vy=14}pl.ground=false;return true}
   if(pl.swim){pl.vy=hero==='vigil'?11:8.5;pl.swim=false;pl.y+=.75;F.spray(pl.x,W.waterY(pl.x,pl.z),pl.z,.9);W.disturb(pl.x,pl.z,1,.3);return true}
-  if(pl.ground){const big=!(pl.up||pl.indoor);pl.vy=!big?4.4:pl.under?7.6:h.jump;pl.ground=false;if(big&&!pl.under){if(hero==='vigil'){const s=Math.hypot(pl.vx,pl.vz);if(s>5){leap=s>9?22:13;pl.vx*=leap/s;pl.vz*=leap/s}F.dust(pl.x,pl.y,pl.z,.35)}else if(hero==='speed'&&pl.speed>30)leap=pl.speed;else if(hero==='stretch'){elastic.spring=1;leap=Math.max(9,Math.hypot(pl.vx,pl.vz)*1.15);F.dust(pl.x,pl.y,pl.z,.5)}}return true}
-  if(!pl.up&&!pl.indoor){if(h.fly){fly();return true}if(hero==='vigil'&&!pl.under){st.glide=true;return true}}return true}
-export function fly(){const h=cur();if(h.tall){grow();return}if(pl.up||pl.ride||pl.indoor||Sp.S.mode===2)return;if(!h.fly){hooks.toast(hero==='vigil'?'The vigilante glides instead: jump off something high and hold X or Space.':'The speedster stays on the ground, but can run up walls and across water.');return}pl.fly=!pl.fly;if(pl.fly){if(pl.swim){pl.swim=false;pl.y=W.waterY(pl.x,pl.z)+.5;F.spray(pl.x,pl.y,pl.z,1.2);W.disturb(pl.x,pl.z,1.2,.4)}pl.vy=pl.under?2.5:8;pl.ground=false}}
+  if(pl.ground){const big=!(pl.up||pl.indoor);pl.vy=!big?4.4:pl.under?7.6:h.jump;pl.ground=false;if(big&&!pl.under){if(hero==='vigil'){const s=Math.hypot(pl.vx,pl.vz);if(s>5){leap=s>9?22:13;pl.vx*=leap/s;pl.vz*=leap/s}F.dust(pl.x,pl.y,pl.z,.35)}else if(hero==='speed'&&pl.speed>30)leap=pl.speed;else if(hero==='freya'){/* a goddess's leap: far, and farther when she runs */const s=Math.hypot(pl.vx,pl.vz);if(s>3){leap=s>9?44:24;pl.vx*=leap/s;pl.vz*=leap/s}F.dust(pl.x,pl.y,pl.z,.9);F.ring(pl.x,pl.y+.1,pl.z,3.4,{c:[1.6,.75,.14],life:.35});hooks.rumble(.4,.3,120)}else if(hero==='stretch'){elastic.spring=1;leap=Math.max(9,Math.hypot(pl.vx,pl.vz)*1.15);F.dust(pl.x,pl.y,pl.z,.5)}}return true}
+  if(!pl.up&&!pl.indoor){if(h.fly){fly();return true}if((hero==='vigil'||hero==='freya'&&!Fr.aiming())&&!pl.under){st.glide=true;return true}}return true}
+export function fly(){const h=cur();if(h.tall){grow();return}if(pl.up||pl.ride||pl.indoor||Sp.S.mode===2)return;if(!h.fly){hooks.toast(hero==='vigil'?'The vigilante glides instead: jump off something high and hold X or Space.':hero==='freya'?'Freya leaps and glides instead: hold X or Space in the air, or call her falcon cloak.':'The speedster stays on the ground, but can run up walls and across water.');return}pl.fly=!pl.fly;if(pl.fly){if(pl.swim){pl.swim=false;pl.y=W.waterY(pl.x,pl.z)+.5;F.spray(pl.x,pl.y,pl.z,1.2);W.disturb(pl.x,pl.z,1.2,.4)}pl.vy=pl.under?2.5:8;pl.ground=false}}
 // ---- climbing ----
 function climbStart(w,v0=0){st.climb={nx:w.nx,nz:w.nz,v:v0,t:0};st.glide=false;leap=0;pl.fly=false;pl.vx=pl.vy=pl.vz=0;pl.ground=false;pl.face=Math.atan2(-w.nx,w.nz)}
 const canBe=(x,y,z)=>K.clear(x,y,z,K.solidsAt(x,z),.02)&&!(K.wet(x,z)&&y<.2);
@@ -146,8 +150,8 @@ let fireOld=false;
 export function drive(dt,I,ctx){if(Me.busy()&&!pl.fly&&I.f*I.f+I.s*I.s>0){I.f*=.4;I.s*=.4}clock+=dt;idleT+=dt;cool=Math.max(0,cool-dt);recl=Math.max(0,recl-dt);land=Math.max(0,land-dt);aimT=Math.max(0,aimT-dt);const h=cur(),sy=Math.sin(pl.yaw),cy=Math.cos(pl.yaw),{f,s,run}=I,m=Math.min(1,Math.hypot(f,s)),wx=sy*f+cy*s,wz=-cy*f+sy*s,ind=pl.indoor||pl.up;aimHeld=I.aim;const sp0=Math.hypot(pl.vx,pl.vz);pl.step=hero==='stretch'&&elastic.tall>.5?2.4:.5;pl.skim=false;pl.cam=0;pl.side=0;st.fov=0;st.name='run';const px=pl.x,py=pl.y,pz=pl.z;
   if(pl.up||pl.ride||pl.indoor){st.climb=st.zip=null;st.glide=false;if(st.hold)drop()}
   track(dt);if(hero==='vigil'&&I.fire&&!st.hold&&!pl.ride&&!pl.up&&!st.climb)shoot();
-  st.slow=lerp(st.slow,hero==='speed'&&I.aim&&!pl.ride?.1:1,1-Math.exp(-dt*7));if(st.slow>.985)st.slow=1;
-  if(hero==='thor'){Th.step(dt,I);if(Th.ride(dt)){st.name='fly';pl.speed=60;pose(dt,'fly',{t:clock});return}}const go=Me.step(dt,I.melee);beams(dt,hero==='power'&&I.fire&&!st.hold&&!pl.ride&&!Me.busy()&&!fireOld);if(!I.fire)fireOld=false;else if(st.hold)fireOld=true;
+  st.slow=lerp(st.slow,hero==='speed'&&I.aim&&!pl.ride?.1:hero==='freya'&&Fr.seeing()?.28:1,1-Math.exp(-dt*7));if(st.slow>.985)st.slow=1;
+  if(hero==='thor'){Th.step(dt,I);if(Th.ride(dt)){st.name='fly';pl.speed=60;pose(dt,'fly',{t:clock});return}}if(hero==='freya'){Fr.undo();Fr.step(dt,I);if(Fr.ride(dt)){leap=26;st.name='glide';st.fov=9;pl.cam=5.6;st.wow=true;pose(dt,'glide',{t:clock});Fr.late(dt);return}}const go=Me.step(dt,I.melee);beams(dt,hero==='power'&&I.fire&&!st.hold&&!pl.ride&&!Me.busy()&&!fireOld);if(!I.fire)fireOld=false;else if(st.hold)fireOld=true;
   if(go&&!st.hoist&&!st.climb&&!st.zip){const up=go[1]>4&&pl.y+2<pl.y+go[1]*.2;if(h.fly&&up)pl.fly=true;pl.vx=go[0];pl.vz=go[2];if(pl.fly||go[1]>3)pl.vy=go[1];else pl.vy=Math.min(pl.vy,pl.ground?-.5:pl.vy);pl.speed=Math.hypot(pl.vx,pl.vz);K.move(dt,[0,0]);st.name=pl.fly?hero==='magic'?'hover':'fly':pl.ground?'run':'air'}
   else if(st.hoist){const o=st.hoist;o.t+=dt;const k=clamp(o.t/o.T,0,1),a=clamp(k/.62,0,1),b=clamp((k-.5)/.5,0,1),e=b*b*(3-2*b);const ow=o.out?Math.sin(clamp(k*1.15,0,1)*Math.PI):0;pl.x=lerp(o.a[0],o.b[0],e)+(ow?o.out[0]*ow:0);pl.z=lerp(o.a[2],o.b[2],e)+(ow?o.out[1]*ow:0);pl.y=o.out?lerp(o.a[1],o.b[1],clamp((k-.2)/.65,0,1)):k<.62?lerp(o.a[1],o.top,a*(2-a)):lerp(o.top,o.b[1],(k-.62)/.38);pl.vx=pl.vy=pl.vz=0;st.name='climb';if(k>=1){[pl.x,pl.y,pl.z]=o.b;st.hoist=null;if(o.back){const g=K.groundAt(pl.x,pl.z,pl.y+.3,K.solidsAt(pl.x,pl.z));if(I.f>0&&K.wallAhead(pl.x,pl.y,pl.z,-o.back.nx,-o.back.nz,.8,.95))st.climb=o.back;else{pl.ground=g>pl.y-.3;recl=.1}}else pl.ground=true;if(!K.clear(pl.x,pl.y,pl.z,K.solidsAt(pl.x,pl.z)))K.settle()}}
   else if(st.climb){climb(dt,I);st.name='climb';pl.cam=5.4}
@@ -166,11 +170,11 @@ export function drive(dt,I,ctx){if(Me.busy()&&!pl.fly&&I.f*I.f+I.s*I.s>0){I.f*=.
     // turning at speed bends the path instead of stopping it
     if(fast&&m>.1&&pl.ground){const a=Math.atan2(pl.vx,-pl.vz),b=Math.atan2(wx,-wz);let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(Math.abs(d)<2){const r=a+d*(1-Math.exp(-dt*lerp(9,3.2,clamp(sp0/200,0,1))));pl.vx=Math.sin(r)*sp0;pl.vz=-Math.cos(r)*sp0}}
     let wade=0;if(W.isLake(pl.x,pl.z)&&pl.ground){wade=clamp(P.LAKE.y-.35-pl.y,0,1.4);if(hero==='speed'&&sp0>16)wade=0;lim*=1-wade*.42}
-    const gl=hero==='vigil'&&!pl.ground&&!ind&&!pl.under&&I.up&&(st.glide||pl.vy<1);
+    const gl=(hero==='vigil'||hero==='freya'&&!Fr.aiming())&&!pl.ground&&!ind&&!pl.under&&I.up&&(st.glide||pl.vy<1);
     if(gl){st.glide=true;const dive=Math.max(0,-Math.sin(pl.pitch)),fwd=19+dive*24,want=-2.7-dive*24,e=1-Math.exp(-dt*2.2);pl.vx+=(sy*fwd+cy*s*7-pl.vx)*e;pl.vz+=(-cy*fwd+sy*s*7-pl.vz)*e;const lift=pl.pitch>.05?Math.max(0,Math.hypot(pl.vx,pl.vz)-20)*.55:0;pl.vy+=(want+lift-pl.vy)*(1-Math.exp(-dt*3.4));leap=20;pl.face=pl.yaw;st.name='glide';pl.cam=6.4;st.fov=clamp((sp0-18)/24,0,1)*8;if(Math.random()<dt*10)F.streak([pl.x+cy*1.2,pl.y+1.2,pl.z+sy*1.2],[pl.x+cy*1.2-pl.vx*.1,pl.y+1.2-pl.vy*.1,pl.z+sy*1.2-pl.vz*.1],{w:.02,c:[.8,.8,.85],a:.3,life:.2})}
     else{st.glide=false;pl.vx+=(wx*lim-pl.vx)*k0(k,dt);pl.vz+=(wz*lim-pl.vz)*k0(k,dt);pl.vy=Math.max(pl.vy-22*Sp.gravity()*dt,-60)}
     if(hero==='speed'&&sp0>22&&!ind){pl.skim=!pl.under;pl.step=pl.under?.5:clamp(sp0*.05,1.6,2.95)}
-    const ox=pl.x,oy=pl.y,oz=pl.z,air=!pl.ground,fall=-pl.vy;K.move(dt,[wx,wz]);const got=Math.hypot(pl.x-ox,pl.z-oz)/Math.max(dt,.001);pl.speed=lerp(pl.speed,Math.min(hero==='speed'?210:gl?60:25,got),hero==='speed'?.6:.3);if(m>.1&&!gl&&!(hero==='vigil'&&(aimT>0||I.aim)))pl.face=Math.atan2(wx,-wz);if(!pl.ground&&!gl)st.name='air';
+    const ox=pl.x,oy=pl.y,oz=pl.z,air=!pl.ground,fall=-pl.vy;K.move(dt,[wx,wz]);const got=Math.hypot(pl.x-ox,pl.z-oz)/Math.max(dt,.001);pl.speed=lerp(pl.speed,Math.min(hero==='speed'?210:gl?60:25,got),hero==='speed'?.6:.3);if(m>.1&&!gl&&!(hero==='vigil'&&(aimT>0||I.aim))&&!(hero==='freya'&&Fr.aiming()))pl.face=Math.atan2(wx,-wz);if(!pl.ground&&!gl)st.name='air';
     if(pl.ground){leap=0;if(air){ctx.thud(fall);if(fall>13&&!ind){land=fall>24?.5:.2;F.dust(pl.x,pl.y,pl.z,clamp(fall/22,.5,2.2));if(strong()&&fall>38&&!pl.under){if(hero==='thor')Th.thunder(pl.x,pl.y+.9,pl.z,1);F.ring(pl.x,pl.y+.1,pl.z,8,{c:[1.5,1.3,1]});F.chips(pl.x,pl.y+.2,pl.z,2,[.22,.21,.2],pl.y);blast(pl.x,pl.y+.5,pl.z,7,11,{up:.9});scare(pl.x,pl.z,28,5,pl.y);st.shake=.7;hooks.rumble(1,1,380)}}}if(land>0&&m<.4&&pl.speed<6)st.name='land'}
     if(wade>.15&&pl.speed>.5){W.disturb(pl.x,pl.z,.5,.012+pl.speed*.006);if(Math.random()<dt*pl.speed*2.4)F.spray(pl.x,P.LAKE.y-.3,pl.z,.16+pl.speed*.02)}
     // running into a wall: climb it, or run straight up it
@@ -187,10 +191,10 @@ export function drive(dt,I,ctx){if(Me.busy()&&!pl.fly&&I.f*I.f+I.s*I.s>0){I.f*=.
   carry(dt);stepShots(dt);if(strong()||hero==='magic'||hero==='stretch'){st.t=(st.t||0)-dt;if(st.hold||!free()||pl.under)st.near=null;else if(st.t<=0){st.t=.12;st.near=strong()?B.pick(pl.x+Math.sin(pl.yaw)*.7,pl.y+.9,pl.z-Math.cos(pl.yaw)*.7,hero==='thor'?2:1.75,hero==='thor'?9000:3500,[sy,0,-cy],-.2):B.pick(pl.x,pl.y+1.5,pl.z,30,3500,camDir(),.955)}}else st.near=null;
   shieldM.uniforms.uT.value=clock;const sa=shieldM.uniforms.uA;sa.value=lerp(sa.value,st.shield&&hero==='magic'?1:0,1-Math.exp(-dt*8));bubble.visible=sa.value>.02;bubble.position.set(pl.x,pl.y+.95,pl.z);if(st.shield)for(const b of B.bodies)if(!b.held&&!b.sleep){v1.set(b.p.x-pl.x,b.p.y-pl.y-1,b.p.z-pl.z);const d=v1.length();if(d<2.6+b.h.x){v1.divideScalar(d||1);const r=b.v.dot(v1);if(r<2)b.v.addScaledVector(v1,3-r*1.6)}}
   const guns=hero==='vigil'&&(aimT>0||I.aim)&&!Me.busy()&&!st.climb&&!st.zip&&!pl.swim&&!pl.ride&&!st.hoist;if(guns){pl.face=lock.f?lock.yaw:pl.yaw;if(I.aim){pl.cam=2.7;pl.side=.95;st.fov=-14}}
-  pose(dt,pl.ride?.seat&&!pl.ride.seat.still?'sit':pl.ride?'run':st.name,{t:clock,beam:beam.on,moving:st.climb?.moving||!!st.hoist,carry:st.hold?(strong()?'over':hero==='magic'?'mind':null):null,guns,gp:lock.f?lock.pitch:null});burn(dt);if(hero==='thor')Th.late(dt,run)}
+  pose(dt,pl.ride?.seat&&!pl.ride.seat.still?'sit':pl.ride?'run':st.name,{t:clock,beam:beam.on,moving:st.climb?.moving||!!st.hoist,carry:st.hold?(strong()?'over':hero==='magic'?'mind':null):null,guns,gp:lock.f?lock.pitch:null});burn(dt);if(hero==='thor')Th.late(dt,run);else if(hero==='freya')Fr.late(dt)}
 const k0=(k,dt)=>1-Math.exp(-dt*k);
 /** climb out of the water where the shore is within reach */
 function shore(ux,uz){for(const a of[0,.5,-.5,1,-1,1.6,-1.6]){const c=Math.cos(a),n=Math.sin(a),x1=ux*c-uz*n,z1=ux*n+uz*c;for(let d=.5;d<=4.4;d+=.2){const x=pl.x+x1*d,z=pl.z+z1*d;if(K.wet(x,z)||P.onLand(x,z)&&!K.inland(x,z))continue;const y=K.terrain(x,z)+.02;if(!K.clear(x,y,z,K.solidsAt(x,z),.02))continue;pl.face=Math.atan2(x1,-z1);F.spray(pl.x,W.waterY(pl.x,pl.z),pl.z,.6);push=0;pl.swim=false;rise(x,y,z,.5);return true}}return false}
 export const aiming=()=>st.hold||strong()||hero==='vigil'||hero==='magic'||hero==='stretch';
 /** nothing to do but stand: in a train, or before the game starts */
-export function still(dt){clock+=dt;st.climb=st.zip=st.hoist=null;st.glide=false;st.slow=1;st.fov=0;st.wow=false;if(st.hold)drop();stepShots(dt);bubble.visible=false;pl.cam=0;pl.lift=0;pose(dt,'run',{t:clock})}
+export function still(dt){clock+=dt;st.climb=st.zip=st.hoist=null;st.glide=false;st.slow=1;st.fov=0;st.wow=false;if(st.hold)drop();stepShots(dt);bubble.visible=false;pl.cam=0;pl.lift=0;if(hero==='freya')Fr.undo();pose(dt,'run',{t:clock});if(hero==='freya')Fr.late(dt)}

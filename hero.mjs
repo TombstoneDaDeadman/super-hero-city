@@ -13,6 +13,17 @@ const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
 const wx=(t,i,j)=>[t,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(${i});G.M.cloudy.fog=G.We.now.f;run(1.6);${j||''}`];
 const S={
  th_clear:wx(1,0),th_rain:wx(1,1),th_storm:wx(1,2,`G.We.bolt(P.ax(3)+14,G.We.under(P.ax(3)+14,40),40,{far:1,w:.6});run(.04)`),th_snow:wx(1,3),th_hurricane:wx(1,4,`run(2)`),th_dayrain:wx(0,1),th_daysnow:wx(0,3),th_dayhur:wx(0,4,`run(3)`),th_nightstorm:wx(3,2),th_nightsnow:wx(3,3),th_top:wx(0,3,`cam.position.set(60,190,420);cam.lookAt(-60,20,60)`),th_toprain:wx(0,2,`cam.position.set(60,190,420);cam.lookAt(-60,20,60)`),
+ fr_draw:[1,`H.choose('freya');G.drop(P.ax(3)-2,150,null,0);run(1);k.fire=1;H.press('fire');run(2.2);from(pl.face+.85,2.9,1.45,40,1.32)`],
+ fr_shot:[1,`H.choose('freya');G.Mi.start('freya','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(let i=0;i<4;i++){const c=cam.position;pl.yaw=Math.atan2(f.p.x-c.x,-(f.p.z-c.z));pl.pitch=-.05;run(.05)}k.fire=1;H.press('fire');run(1.5);k.fire=0;for(let i=0;i<8;i++)G.sim(1/120);from(pl.yaw+2.7,3.4,1.7,58,1.4)`],
+ fr_rain:[2,`H.choose('freya');G.Mi.start('freya','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(const f of H.foes)f.hp=30;run(.5);H.press('aim');run(1.45);from(pl.yaw+3.0,4.6,1.5,64,2.9)`],
+ fr_wing:[0,`H.choose('freya');G.drop(P.ax(3),150,null,0);pl.y+=26;pl.vy=0;run(.05);pl.pitch=.02;H.press('a3');run(.22);from(pl.yaw+.75,6.5,.6,56,1.2)`],
+ fr_glide:[2,`H.choose('freya');G.drop(P.ax(3),150,null,0);pl.y+=70;run(.1);H.press('a3');k.Space=1;run(1.3);from(pl.yaw+2.6,4.6,1.9,60,.9)`],
+ fr_cats:[3,`H.choose('freya');G.Mi.start('freya','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(const f of H.foes)f.hp=30;G.Fr.call();run(1.0);const c=G.Fr.herd()[0].p;cam.position.set(c.x+3.2,c.y+1.2,c.z+2.6);cam.fov=60;cam.lookAt(c.x,c.y+.9,c.z);cam.updateProjectionMatrix()`],
+ fr_cats2:[1,`H.choose('freya');G.drop(P.ax(3)-2,150,null,0);run(1);G.Fr.call();run(1.2);k.KeyW=1;run(.7);from(pl.yaw+.35,5.2,1.0,54,.85)`],
+ fr_sight:[2,`H.choose('freya');G.Mi.start('freya','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');G.Fr.foresight();run(.9);from(pl.yaw+3.05,3.4,1.75,58,1.35)`],
+ fr_wave:[1,`H.choose('freya');G.Mi.start('freya','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(const f of H.foes)f.hp=30;for(let i=0;i<4;i++){H.press('melee');for(let q=0;q<60&&(G.Me.busy()||!q)&&!(i===3&&q>13);q++)G.sim(1/30)}from(pl.face+.9,5,1.5,54,1.1)`],
+ fr_lift:[1,`H.choose('freya');street('car0');H.press('tri');run(1.2);from(pl.face+.6,7,1.6,50,2.0)`],
+ fr_jump:[0,`H.choose('freya');G.drop(P.ax(3),150,null,0);k.KeyW=k.ShiftLeft=1;run(1);H.jump();run(.75);from(pl.yaw+.8,6.5,-.6,58,1.3)`],
  th_zap:[1,`H.choose('thor');G.Mi.start('thor','fight');run(2.6);G.Mi.M.big=null;const f=H.foes.find(f=>f.kind==='soldier');for(let i=0;i<4;i++){const c=cam.position;pl.yaw=Math.atan2(f.p.x-c.x,-(f.p.z-c.z));pl.pitch=Math.atan2(f.p.y+.5-c.y,Math.hypot(f.p.x-c.x,f.p.z-c.z));run(.07)}for(const f of H.foes)f.hp=30;k.fire=1;run(.98);from(pl.yaw+2.5,5,2,58,1.4)`],
  th_bolt:[1,`H.choose('thor');street('car0',22);pl.pitch=-.03;run(.4);H.press('aim');run(.07)`],
  th_dash:[1,`H.choose('thor');G.drop(P.ax(3)-1,170,null,0);run(.4);H.press('a3');run(.1);cam.position.set(P.ax(3)+7,pl.y+4,182);cam.lookAt(P.ax(3)-1,pl.y+1,150)`],
