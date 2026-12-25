@@ -2,7 +2,7 @@ import * as T from 'three';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';
 import {clamp,lerp,C} from './util.js';
 import * as P from './plan.js';import * as M from './shaders.js';import * as B from './build.js';import * as Tr from './transit.js';import * as Pr from './props.js';import * as I from './interiors.js';import * as K from './player.js';import * as D from './pad.js';import {buildDoors,stepDoors} from './doors.js';import {initRelief,stepRelief,reliefInfo} from './relief.js';
-import * as H from './heroes.js';import {cloth,getCape,hand,loadComic,setLook,look as style} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';import * as Mi from './missions.js';import * as Sp from './space.js';import * as Me from './melee.js';import {elastic as El} from './elastic.js';import {shore} from './shore.js';import {harbor,stepHarbor,stepBeam} from './harbor.js';import {RIDES,stepRides} from './rides.js';import * as Fw from './fireworks.js';
+import * as H from './heroes.js';import {cloth,getCape,hand,loadComic,setLook,look as style} from './figure.js';import * as F from './fx.js';import * as L0 from './bodies.js';import * as W from './water.js';import * as Pe from './people.js';import * as Mi from './missions.js';import * as Sp from './space.js';import * as Me from './melee.js';import {elastic as El} from './elastic.js';import {shore} from './shore.js';import {harbor,stepHarbor,stepBeam} from './harbor.js';import {RIDES,stepRides} from './rides.js';import * as Fw from './fireworks.js';import * as Mu from './music.js';
 const $=q=>document.querySelector(q),{pl}=K,touch=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas:$('#view'),antialias:matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance',preserveDrawingBuffer:!!self.__shots});
 R.toneMapping=T.CustomToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
@@ -59,7 +59,7 @@ function lock(){if(touch||!playing||D.pad.active)return;try{const p=view.request
 const isOpen=()=>!menu.hidden||!$('#who').hidden||!$('#brief').hidden||!$('#map').hidden||!$('#help').hidden;
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!isOpen())e.preventDefault();if(e.repeat)return;key[k]=1;
   if(k==='Escape'){menu.hidden=true;$('#map').hidden=true;$('#help').hidden=$('#who').hidden=$('#brief').hidden=true}
-  if(k==='KeyM')toggleMap();if(isOpen())return;if(k==='KeyF')fly();if(k==='KeyE'&&act)openLift();if(k==='KeyN')brief();if(k==='KeyT')setTime(tB+1);if(k==='KeyV')first=!first;if(k==='KeyH')$('#help').hidden=false;if(k==='Space'&&!pl.fly)jump();if(k==='KeyQ')H.press('melee');if(k==='KeyG')H.press('tri');if(k==='KeyR')H.press('a3');const n=+k.slice(5);if(k.startsWith('Digit')&&n>0&&n<=H.ORDER.length)pickHero(H.ORDER[n-1])});
+  if(k==='KeyU')D.toast('Music: '+Mu.next());if(k==='KeyM')toggleMap();if(isOpen())return;if(k==='KeyF')fly();if(k==='KeyE'&&act)openLift();if(k==='KeyN')brief();if(k==='KeyT')setTime(tB+1);if(k==='KeyV')first=!first;if(k==='KeyH')$('#help').hidden=false;if(k==='Space'&&!pl.fly)jump();if(k==='KeyQ')H.press('melee');if(k==='KeyG')H.press('tri');if(k==='KeyR')H.press('a3');const n=+k.slice(5);if(k.startsWith('Digit')&&n>0&&n<=H.ORDER.length)pickHero(H.ORDER[n-1])});
 addEventListener('keyup',e=>{key[e.code]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
 const turn=(dx,dy,s=.0022)=>{pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
 view.addEventListener('pointerdown',e=>{if(!playing||e.pointerType==='touch')return;if(document.pointerLockElement!==view){lock();drag=[e.clientX,e.clientY,performance.now(),0]}else if(!isOpen()){if(e.button===0){key.fire=1;H.press('fire')}else if(e.button===2){key.aim=1;H.press('aim')}else if(e.button===1){e.preventDefault();key.mid=1;H.press('melee')}}});view.addEventListener('contextmenu',e=>e.preventDefault());
@@ -135,7 +135,7 @@ let upHigh=false;
 let fpsN=0,fpsT=0,fov1=0;const idle={x:0,y:500,z:0,under:false,speed:0};
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);sim(dt);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked){if(raw>.03)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;quality(level+1);$('#qual').value=level}}}
 let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
-function begin(){playing=true;$('#start').hidden=true;document.body.classList.add('play');lock()}
+function begin(){playing=true;$('#start').hidden=true;document.body.classList.add('play');lock();Mu.start()}
 $('#go').onclick=begin;
 const say=(t,k)=>{$('#load span').textContent=t;$('#load i').style.width=k*100+'%';return new Promise(r=>setTimeout(r,16))};
 async function boot(saved){try{
@@ -152,5 +152,5 @@ async function boot(saved){try{
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
-self.G={pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,hand,load:loadComic,style},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,El,L:L0,pickHero,
+self.G={Mu,pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,hand,load:loadComic,style},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Pe,Sp,Me,El,L:L0,pickHero,
  now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};
