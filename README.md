@@ -1,6 +1,11 @@
 # Super Hero City
 
-A browser-based superhero game. This first stage is the city: 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, and four times of day. Everything is made in code with three.js r180, which is included in `site/lib`.
+A browser-based superhero game, played with keyboard and mouse or a PlayStation 4 controller. Everything is made in code with three.js r180, which is included in `site/lib`.
+
+- **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and four times of day.
+- **Seven playable characters:** Atlas, the Speedster, the Vigilante, the magic wielder, Elastic Man, Thor and Freya, each with their own powers.
+- **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas and Thor can also fly to the Moon and the Sun.
+- **The trailer:** `trailer/` holds the sets, shots and edit of "The Fall of Asgard".
 
 ## Run it
 
@@ -46,6 +51,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/moon.js`: the Moon's craters, ground, boulders and footprints
 - `site/js/pad.js`: PlayStation 4 controller
 - `site/js/main.js`: game loop, menus, keyboard, mouse and touch
+- `trailer/`: `kit.js` (Asgard, the void, the Ut-Gar swarm), `shots.js` (every shot), `film.mjs` (films shots to pictures: `node trailer/film.mjs OUTDIR 1920x816 SHOT ...`), `cut.py` (edit, captions, title: `python3 trailer/cut.py FRAMES MUSIC OUT.mp4`)
 - `docs`: the city and mission guide for story writing (PDF), and the scripts that build it from the game's map
 - `production-pictures`: numbered pictures of each stage
 
