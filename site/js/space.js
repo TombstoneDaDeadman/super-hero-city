@@ -92,7 +92,7 @@ export function move(dt,down){if(!S.mode){if(pl.y<=900||pl.up||pl.ride)return fa
     /* a shallow path skims over the air and carries on round the Earth (the way to the Sun at night); a dive goes home */
     const h1=up(),l1=RE+h1;if(h1<SPACE-400&&!dive){const k=(RE+lerp(h1,SPACE-400,Math.min(1,dt*6)))/l1;S.p.x*=k;S.p.z*=k;S.p.y=(S.p.y+RE)*k-RE}
     if(dive&&S.p.y<SPACE-600&&S.p.y>0&&Math.hypot(S.p.x,S.p.z)<24000){S.mode=1;pl.x=S.p.x;pl.y=S.p.y;pl.z=S.p.z}else if(S.p.distanceTo(MC)<MOON.near)arrive(MOON);else if(S.p.distanceTo(SC)<STAR.near)arrive(STAR)}
-  else{const g0=ground(),h=W.R+Math.max(pl.y,-200),dx=pl.vx*dt,dz=pl.vz*dt;roll(dx/h,dz/h);/* the way down bends round towards the landing place */if(S.site!=null&&pl.vy<0&&pl.fly){const k=clamp(-pl.vy*dt/Math.max(60,pl.y-120),0,1),t=a.copy(SITE).applyQuaternion(q),w=Math.acos(clamp(t.y,-1,1)),l=Math.hypot(t.x,t.z);if(w<.002||pl.y<200)S.site=null;else if(l>1e-5)roll(t.x/l*w*k,t.z/l*w*k)}pl.x+=dx;pl.z+=dz;pl.y+=pl.vy*dt;/* big boulders are solid */if(pl.y<60&&W===MOON)for(const o of Mo.big){b.copy(o.p).applyQuaternion(q);const l=Math.hypot(b.x,b.z),m=o.r*.85+.32;if(l<m&&b.y>0&&pl.y<b.y-RM+o.r*.45){const k=(m-l)/(l||1);roll(-b.x*k/RM,-b.z*k/RM);pl.x-=b.x*k;pl.z-=b.z*k}}const g=ground();
+  else{const g0=ground(),h=W.R+Math.max(pl.y,-200),dx=pl.vx*dt,dz=pl.vz*dt;roll(dx/h,dz/h);/* the way down bends round towards the landing place */if(S.site!=null&&pl.vy<0&&pl.fly){const k=clamp(-pl.vy*dt/Math.max(60,pl.y-120),0,1),t=a.copy(SITE).applyQuaternion(q),w=Math.acos(clamp(t.y,-1,1)),l=Math.hypot(t.x,t.z);if(w<.002||pl.y<200)S.site=null;else if(l>1e-5)roll(t.x/l*w*k,t.z/l*w*k)}pl.x+=dx;pl.z+=dz;pl.y+=pl.vy*dt;/* whoever came through a portal stays near the ground */if(!S.free&&pl.y>900){pl.y=900;pl.vy=Math.min(pl.vy,0)}/* big boulders are solid */if(pl.y<60&&W===MOON)for(const o of Mo.big){b.copy(o.p).applyQuaternion(q);const l=Math.hypot(b.x,b.z),m=o.r*.85+.32;if(l<m&&b.y>0&&pl.y<b.y-RM+o.r*.45){const k=(m-l)/(l||1);roll(-b.x*k/RM,-b.z*k/RM);pl.x-=b.x*k;pl.z-=b.z*k}}const g=ground();
     if(pl.y<=g+(pl.ground&&!pl.fly&&pl.vy<=0?.4:0)&&pl.vy<=.01){pl.y=g;if(pl.fly&&down){pl.fly=false;touch()}pl.vy=0;pl.ground=true}else pl.ground=false;if(pl.y<g)pl.y=g;pl.under=pl.swim=false;if(pl.y>W.far-W.R)leave()}
   return true}
 /** the ball turns under you as you walk */
@@ -108,6 +108,8 @@ export function reset(){if(!S.mode)return;S.mode=0;S.on=null;S.alt=0;offK=0}
 /** put you there straight away: for the map and for tests */
 export function goMoon(h=300){Mo.bake(9999);pl.fly=true;pl.up=pl.ride=null;S.p.copy(MC).addScaledVector(SITE,RM+h);S.mode=2;arrive(MOON);pl.vx=pl.vy=pl.vz=0;pl.pitch=-.1;S.site=null;a.copy(moonDir).negate().applyQuaternion(q);pl.yaw=pl.face=Math.atan2(a.x,-a.z)}
 export function goSun(h=300,dir=d3(20,8)){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).addScaledVector(dir,RS+h);S.mode=2;arrive(STAR);pl.vx=pl.vy=pl.vz=0;pl.pitch=-.1}
+/** set you down on your feet, for those who come through a portal */
+export function land(w){w==='sun'?goSun(4):goMoon(4);pl.fly=false;pl.y=ground();pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.pitch=0;S.p.copy(W.C);offK=0;if(w==='sun')S.seenSun=2;else S.seen=2;S.note=null}
 /** drifting free, for tests and pictures: so many metres from the Sun's ground, looking at it */
 export function nearSun(h){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).multiplyScalar((SD-RS-h)/SD);S.mode=2;S.on=null;pl.x=pl.z=0;pl.y=SPACE;pl.vx=pl.vy=pl.vz=0;a.copy(SC).normalize();pl.yaw=pl.face=Math.atan2(a.x,-a.z);pl.pitch=Math.asin(a.y)}
 

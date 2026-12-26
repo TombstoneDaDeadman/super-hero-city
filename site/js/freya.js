@@ -18,12 +18,12 @@ const {pl}=K,V3=T.Vector3,GOLD=[4.2,2.2,.5],DEEP=[2.4,1.05,.18],rn=(a,b)=>a+Math
 let hooks={rumble:()=>{},toast:()=>{}},clock=0;
 /** what does not hang on her: arrows in the air, her cats, enemies seen through walls */
 export const extra=new T.Group();
-export const S={/* seconds the bow has been drawn, or -1 */t:-1,up:0,cool:0,souls:0,charge:0,rain:0,cloak:0,cats:0,rest:0,sight:0,blind:0};
+export const S={/* seconds the bow has been drawn, or -1 */t:-1,up:0,cool:0,souls:0,charge:0,rain:0,cloak:0,cats:0,rest:0,sight:0,blind:0,beat:0,gate:null};
 export function init(h){hooks=h}
 // ---- her things ----
 let kit=null,loading=null;export const things=()=>kit;
 export function load(){return loading||=Promise.all([Bw.build(),cats()]).then(([b])=>{kit=b;extra.add(b.fly);return b}).catch(e=>console.warn('bow',e.message))}
-export function reset(){S.t=-1;S.up=S.charge=S.cats=S.sight=S.cloak=S.rain=0;S.souls=0;cloak.on=null;undo();for(const c of pride)c.on=0;flying.length=stuck.length=rains.length=0;if(kit)kit.fly.count=0;if(hero==='freya')load();else{kit?.bow.removeFromParent();kit?.quiver.removeFromParent();for(const w of wings||[])w.removeFromParent();clearSight();for(const c of pride)c.m.visible=false}}
+export function reset(){S.t=-1;S.gate=null;S.beat=0;S.up=S.charge=S.cats=S.sight=S.cloak=S.rain=0;S.souls=0;cloak.on=null;undo();for(const c of pride)c.on=0;flying.length=stuck.length=rains.length=0;if(kit)kit.fly.count=0;if(hero==='freya')load();else{kit?.bow.removeFromParent();kit?.quiver.removeFromParent();for(const w of wings||[])w.removeFromParent();clearSight();for(const c of pride)c.m.visible=false}}
 const free=()=>!pl.ride&&!pl.up&&!pl.swim&&!st.hold&&!st.hoist&&!st.climb;
 /** the bow is in her hand, not on her back */
 export const inHand=()=>!!kit&&!st.hold&&!pl.ride&&!pl.swim;
@@ -67,13 +67,16 @@ export function nock(){if(S.t>=0||S.cool>0||!free()||busy()||cloak.on)return;st.
 const LOAD=.15,FULL=1.15;
 function loose(){Sfx.cue('bow',.52);Sfx.cue('air',.21,1.55);if(S.charge>.3)Sfx.cue('magic',.26);const k=S.charge,tg=target(),pw=(1+.35*S.souls);S.t=-1;S.up=.75;S.cool=.17;S.charge=0;const p=kit&&kit.bow.parent?new V3(-.1,.004,.03).applyMatrix4(kit.bow.matrixWorld):new V3(pl.x,pl.y+1.45,pl.z),v=new V3(tg.x-p.x,tg.y-p.y,tg.z-p.z).normalize();shot(p,v,tg.f||null,k,pw);if(S.souls){F.puff(p.x,p.y,p.z,{n:8+4*S.souls,v:4,life:.4,size:.08,c:GOLD,a:1,add:1,shape:2});S.souls=0}
  F.puff(p.x,p.y,p.z,{n:4+8*k,v:3+3*k,life:.22,size:.09+.1*k,c:GOLD,a:.8,add:1,drag:3});if(k>.3)F.ring(p.x+v.x,p.y+v.y,p.z+v.z,1+2.6*k,{rx:Math.PI/2-Math.asin(clamp(v.y,-1,1)),ry:-Math.atan2(v.x,-v.z),c:DEEP,life:.3,a:.6});hooks.rumble(.25+.7*k,.45+.4*k,80+160*k);st.shake=Math.max(st.shake,.05+.3*k);scare(pl.x,pl.z,14,1,pl.y)}
+/** a short arrow that opens a portal: she draws, looses it at the spot at, and then() is called when it gets there */
+export function gate(at,then){if(S.t>=0||!free()||busy()||cloak.on)return false;st.glide=false;S.gate={at,then};S.t=0;S.tg=null;Sfx.cue('magic',.3,1.2);hooks.rumble(.1,.3,300);return true}
+function sendGate(){const g=S.gate,p=kit&&kit.bow.parent?new V3(-.1,.004,.03).applyMatrix4(kit.bow.matrixWorld):new V3(pl.x,pl.y+1.45,pl.z);S.gate=null;S.t=-1;S.up=.75;S.cool=.3;S.charge=0;Sfx.cue('bow',.52,.85);Sfx.cue('air',.25,1.3);const v=new V3(...g.at).sub(p).normalize();flying.push({p,v:v.multiplyScalar(26),k:.8,pw:0,t:0,done:new Set(),left:0,gate:g});F.puff(p.x,p.y,p.z,{n:12,v:4,life:.3,size:.13,c:GOLD,a:.9,add:1,drag:3});hooks.rumble(.6,.6,160)}
 function shot(p,v,f,k,pw,o={}){flying.push({p:p.clone(),v:v.clone().multiplyScalar(o.speed||125+60*k),f,k,pw,t:0,done:new Set(),left:k>=.95?3:0,...o})}
 function strike(a,f){const k=a.k,l=a.v.length(),d=[a.v.x/l,0,a.v.z/l],p=[a.p.x,a.p.y,a.p.z];f.hit((a.dmg??(2.5+9.5*k*k))*a.pw,'bolt',{dir:d,f:5+17*k,up:.4+.7*k,fin:k>.6?1:0});a.done.add(f);spark(p,.8+k);if(k>.25)burst(p,k,f);hooks.rumble(.3+.5*k,.4,80);if(k>.6)st.slow=Math.min(st.slow,.35);st.shake=Math.max(st.shake,.07+.35*k)}
 /** divine light breaks out of a charged arrow */
 function burst(p,k){F.puff(...p,{n:1,v:0,life:.14,size:1.5+1.7*k,c:DEEP,a:.8,add:1});F.puff(...p,{n:18+30*k,v:6+9*k,life:.55,size:.16,c:GOLD,a:1,add:1,g:5,drag:2,shape:2});F.ring(p[0],p[1],p[2],3+5*k,{c:DEEP,life:.45});blast(...p,1.8+3.4*k,8+11*k,{up:.7,kind:'bolt'});scare(p[0],p[2],18+14*k,3,p[1])}
 const spark=(p,k)=>{F.puff(...p,{n:Math.ceil(7*k),v:6,life:.32,size:.06,c:GOLD,a:1,add:1,g:9,drag:1,shape:2});F.puff(...p,{n:1,v:0,life:.1,size:.8*k,c:DEEP,a:.8,add:1})};
 function stick(a,on,e){Sfx.at('step1',e.x,e.y,e.z,.35,90,1.5);stuck.push({p:e.clone(),v:a.v.clone().normalize(),t:0,on,o:on?e.clone().sub(on.p):null,q:on?.q?.clone().invert()});if(stuck.length>40)stuck.shift()}
-function fly(dt){for(let i=flying.length-1;i>=0;i--){const a=flying[i],p=a.p;a.t+=dt;let end=a.t>4;const sp=a.v.length();
+function fly(dt){for(let i=flying.length-1;i>=0;i--){const a=flying[i],p=a.p;a.t+=dt;if(a.gate){const o=[p.x,p.y,p.z],d=A.set(...a.gate.at).sub(p),l=d.length(),s=26*dt;if(l<=s){flying.splice(i,1);a.gate.then()}else{p.addScaledVector(d,s/l);trace(a,o,dt)}continue}let end=a.t>4;const sp=a.v.length();
   /* the enemy it was meant for is gone: it finds another by itself */if(a.f&&(a.f.dead||a.done.has(a.f))){let b=null,m=34;for(const f of foes){if(f.dead||f.quiet||a.done.has(f)||f.kind==='bomb')continue;const d=f.dist(p.x,p.y,p.z);if(d<m){m=d;b=f}}a.f=b}
   if(a.f){const q=mid(a.f),D=far(q,[p.x,p.y,p.z])||1;D_.set(q[0]-p.x,q[1]-p.y,q[2]-p.z).divideScalar(D);/* something in between: over it */if(a.t<2.2&&!a.rain&&D>3&&!seen([p.x,p.y,p.z],q,a.f.R)){D_.y+=1.1;D_.normalize()}const v=A.copy(a.v).divideScalar(sp);v.lerp(D_,1-Math.exp(-dt*(9+a.t*40+(D<14?60:0)))).normalize();a.v.copy(v).multiplyScalar(sp);
    if(D-a.f.R<sp*dt+.35){a.p.set(q[0]-v.x*Math.min(a.f.R,.4),q[1]-v.y*.3,q[2]-v.z*Math.min(a.f.R,.4));trace(a,[p.x,p.y,p.z],dt);strike(a,a.f);if(a.left-->0){continue}flying.splice(i,1);continue}}
@@ -115,7 +118,9 @@ export function ride(dt){const o=cloak.on;if(!o)return false;o.t+=dt;const k=cla
  for(const f of[...foes]){if(f.dead||f.quiet||o.done.has(f)||Math.min(f.dist(...e),f.dist((p[0]+e[0])/2,(p[1]+e[1])/2,(p[2]+e[2])/2))>2.3)continue;o.done.add(f);f.hit(3,'punch',{dir:[d[0],0,d[2]],f:15,up:.9,fin:1});spark(mid(f),1.2);st.slow=Math.min(st.slow,.4)}
  const c=Math.cos(pl.face),s=Math.sin(pl.face);for(const q of[-1.5,1.5])F.streak([p[0]+c*q,p[1]+.35,p[2]+s*q],[e[0]+c*q,e[1]+.35,e[2]+s*q],{w:.05,c:DEEP,life:.35,a:.7});if(Math.random()<dt*50)F.puff(e[0]+rn(-1.5,1.5),e[1]+rn(0,.8),e[2]+rn(-1.5,1.5),{n:1,v:.6,life:.9,size:.09,c:GOLD,a:1,add:1,g:1,shape:2});
  if(k>=1||o.t>.1&&got<v*dt*.25){cloak.on=null;const u=Math.hypot(d[0],d[2])||1;pl.vx=d[0]/u*24;pl.vz=d[2]/u*24;pl.vy=clamp(d[1]*20,-6,9);return false}return true}
-function wear(dt){const on=cloak.on||st.glide;wing=lerp(wing,on?1:0,1-Math.exp(-dt*(on?22:6)));if(wing<.01){wing=0;if(wings)for(const m of wings)m.visible=false;return}wings||=[makeWing(-1),makeWing(1)];const b=joints().body;for(const [i,m]of wings.entries()){if(m.parent!==b){b.add(m);m.position.set((i?1:-1)*.05,.36,.15);m.rotation.set(-.12,(i?-1:1)*.22,0)}m.visible=true}flap=Math.max(0,flap-dt*1.8);wingU.uO.value=wing;wingU.uT.value=clock;wingU.uF.value=(cloak.on?Math.sin(clamp(cloak.on.t/TIME,0,1)*6.283-1.2)*.95:Math.sin(clock*2.1)*.16)+.12}
+/** her wings open and beat once: the second jump */
+export function beat(){S.beat=.42;flap=1;Sfx.cue('air',.42,.75);F.ring(pl.x,pl.y+.3,pl.z,4.4,{c:DEEP,life:.45});F.puff(pl.x,pl.y+.4,pl.z,{n:26,v:5,dir:[0,-5,0],life:.7,size:.11,c:GOLD,a:1,add:1,drag:2,shape:2});hooks.rumble(.6,.5,170)}
+function wear(dt){S.beat=Math.max(0,S.beat-dt);const on=cloak.on||st.glide||S.beat>0;wing=lerp(wing,on?1:0,1-Math.exp(-dt*(on?22:6)));if(wing<.01){wing=0;if(wings)for(const m of wings)m.visible=false;return}wings||=[makeWing(-1),makeWing(1)];const b=joints().body;for(const [i,m]of wings.entries()){if(m.parent!==b){b.add(m);m.position.set((i?1:-1)*.05,.36,.15);m.rotation.set(-.12,(i?-1:1)*.22,0)}m.visible=true}flap=Math.max(0,flap-dt*1.8);wingU.uO.value=wing;wingU.uT.value=clock;wingU.uF.value=(cloak.on?Math.sin(clamp(cloak.on.t/TIME,0,1)*6.283-1.2)*.95:S.beat>0?Math.sin((1-S.beat/.42)*6.283-1.2)*.95:Math.sin(clock*2.1)*.16)+.12}
 // ---- her cats ----
 const pride=[];let catG=null;
 async function cats(){const D=(await import('./cat-data.js')).default,un=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new A(u.buffer)},g=new T.BufferGeometry(),k=un(D.k,Int16Array);g.setAttribute('position',new T.BufferAttribute(Float32Array.from(un(D.p,Int16Array),v=>v/16000),3));g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(un(D.n,Int16Array),v=>v/32000),3));g.setAttribute('aL',new T.BufferAttribute(Float32Array.from(k,(v,i)=>i%2?v/1000:v),2));g.setIndex(new T.BufferAttribute(un(D.i,Uint16Array),1));catG=g;
@@ -151,8 +156,8 @@ const alive=new Set();function slain(){for(const f of alive)if(f.dead||f.hp<=0){
  for(let i=0;i<S.souls;i++){const a=clock*1.7+i*6.283/S.souls,r=.75;F.puff(pl.x+Math.cos(a)*r,pl.y+1.25+Math.sin(clock*2.3+i)*.22,pl.z+Math.sin(a)*r,{once:1,n:1,v:0,r:0,size:.13,c:GOLD,a:1,add:1})}}
 /** every frame, before she moves */
 export function step(dt,I){const w_=dt*st.slow;clock+=dt;S.cool=Math.max(0,S.cool-dt);S.up=Math.max(0,S.up-dt);S.rain=Math.max(0,S.rain-dt);S.cloak=Math.max(0,S.cloak-(pl.ground?dt*1.5:dt));
- if(S.t>=0){if(!free()||busy()||cloak.on){S.t=-1;S.charge=0}else{S.t+=dt;const c=S.charge;S.charge=clamp((S.t-.28)/FULL,0,1);if(c<1&&S.charge>=1){F.ring(pl.x,pl.y+.1,pl.z,3,{c:DEEP,life:.4});hooks.rumble(.3,.8,150)}else if(S.charge>.2)hooks.rumble(S.charge*.08,S.charge*.2,50);if(!I.fire&&S.t>=LOAD)loose()}}
- if(S.t>=0||S.up>0){pl.face=pl.yaw;const p=S.t>=0?target():null;if(p){D_.set(p.x-pl.x,p.y-pl.y-1.42,p.z-pl.z);if(D_.lengthSq()<1)D_.set(Math.sin(pl.yaw),0,-Math.cos(pl.yaw));aim.lerp(D_.normalize(),1-Math.exp(-dt*30)).normalize();if(S.up<=0&&S.t<dt*2)aim.copy(D_)}pl.face=Math.atan2(aim.x,-aim.z)}
+ if(S.t>=0){if(!free()||busy()||cloak.on){S.t=-1;S.charge=0;S.gate=null}else{S.t+=dt;const c=S.charge;S.charge=clamp((S.t-.28)/FULL,0,1);if(c<1&&S.charge>=1){F.ring(pl.x,pl.y+.1,pl.z,3,{c:DEEP,life:.4});hooks.rumble(.3,.8,150)}else if(S.charge>.2)hooks.rumble(S.charge*.08,S.charge*.2,50);if(S.gate){if(S.t>=.8)sendGate()}else if(!I.fire&&S.t>=LOAD)loose()}}
+ if(S.t>=0||S.up>0){pl.face=pl.yaw;const p=S.t<0?null:S.gate?{x:S.gate.at[0],y:S.gate.at[1],z:S.gate.at[2]}:target();if(p){D_.set(p.x-pl.x,p.y-pl.y-1.42,p.z-pl.z);if(D_.lengthSq()<1)D_.set(Math.sin(pl.yaw),0,-Math.cos(pl.yaw));aim.lerp(D_.normalize(),1-Math.exp(-dt*30)).normalize();if(S.up<=0&&S.t<dt*2)aim.copy(D_)}pl.face=Math.atan2(aim.x,-aim.z)}
  slain();rain(w_);fly(w_);see(dt);wear(dt);hunt(dt,w_)}
 /** also when she is not the hero any more, what is in the air finishes its way */
 export const aiming=()=>S.t>=0||S.up>0;

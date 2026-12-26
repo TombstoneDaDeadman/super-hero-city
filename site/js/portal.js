@@ -1,0 +1,65 @@
+// Portals. Freya looses a short arrow of divine light, it bursts open a few metres ahead, and anyone may walk through and back again.
+// A portal has two ends; both stay open until she opens another one. New realms: add a line to REALM and a picture to the shader.
+import * as T from 'three';
+import * as Sfx from './sound.js';
+import {clamp} from './util.js';
+import * as K from './player.js';
+import * as F from './fx.js';
+import * as Sp from './space.js';
+import {st} from './heroes.js';
+const {pl}=K,GOLD=[4.2,2.2,.5],DEEP=[2.4,1.05,.18],W=1.4,H=1.75,MID=1.8,OUT=2.4,IDLE=300;
+/** what is seen through it from the other side */
+export const REALM={earth:2,moon:0,sun:1};
+export const group=new T.Group();
+let hooks={toast:()=>{},rumble:()=>{},drop:()=>{},busy:()=>false,moved:()=>{}},clock=0,wait=0,idle=0,was=null;
+export function init(h){hooks=h}
+/** which world you stand in: earth, moon, sun, or null on the way between them */
+export const here=()=>Sp.S.mode===3?Sp.S.on:Sp.S.mode?null:'earth';
+const fwd=a=>[Math.sin(a),-Math.cos(a)];
+const vs=`varying vec2 vQ;varying vec3 vD;void main(){vQ=position.xy;vec4 w=modelMatrix*vec4(position,1.);vD=(w.xyz-cameraPosition)*mat3(modelMatrix);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const fs=`varying vec2 vQ;varying vec3 vD;uniform float uO,uT,uL,uS;
+float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fb(vec2 p){return n(p)*.55+n(p*2.1+7.)*.28+n(p*4.3+3.)*.17;}
+vec3 moon(vec3 d){float hz=.03+.05*fb(vec2(d.x*5.,2.));if(d.y<hz){vec2 p=d.xz/(hz+.012-d.y);float c=0.;for(int i=0;i<2;i++){vec2 q=p*(i==0?.35:1.1),g=floor(q),f=fract(q)-.5;float r=.12+.26*h(g+float(i)*9.),l=length(f);c+=smoothstep(r,r*.75,l)*-.10+smoothstep(.07,.0,abs(l-r))*.12*step(f.x,.1);}return vec3(.30,.29,.28)*(.55+.6*fb(p*1.7)+c)*(.75+.25*smoothstep(-.6,0.,d.y));}
+ vec2 s=d.xy*70.,g=floor(s);float t=step(.965,h(g))*smoothstep(.32,.0,length(fract(s)-.5));vec3 c=vec3(1.1)*t;vec2 e=(d.xy-vec2(-.20,.44))/.15;float l=length(e);if(l<1.){float z=sqrt(max(0.,1.-l*l)),lit=clamp(dot(vec3(e,z),normalize(vec3(.8,.35,.45))),0.,1.);float la=smoothstep(.50,.60,fb(e*2.2+3.));vec3 k=mix(vec3(.02,.09,.32),vec3(.10,.17,.06),la);k=mix(k,vec3(.8),smoothstep(.52,.75,fb(e*3.1+uT*.01+9.)));c=k*lit*1.5+vec3(.1,.3,.8)*(1.-z)*lit;}else c+=vec3(.08,.25,.7)*exp(-(l-1.)*9.);return c;}
+vec3 sun(vec3 d){float hz=.02;if(d.y<hz){vec2 p=d.xz/(hz+.02-d.y);float k=fb(p*.9+vec2(uT*.10,-uT*.07)),q=fb(p*2.6-uT*.15);return mix(vec3(.9,.10,.01),vec3(3.2,1.5,.25),smoothstep(.3,.75,k*.7+q*.35));}
+ float a=fb(vec2(d.x*4.,d.y*2.2-uT*.25));float arch=smoothstep(.05,.0,abs(length(vec2(d.x*1.1-.12,d.y*1.0))-.42-.03*a));return mix(vec3(1.9,.62,.08),vec3(.35,.03,.01),clamp(d.y*1.6-a*.35,0.,1.))+vec3(2.4,.8,.12)*arch;}
+vec3 city(vec3 d){float x=d.x/max(.2,-d.z),y=d.y/max(.2,-d.z);vec3 c=mix(vec3(.62,.20,.16),vec3(.035,.045,.16),smoothstep(0.,.75,y+.08*fb(vec2(x*3.,y*9.))));
+ for(int i=0;i<3;i++){float f=float(i),w=7.5-f*1.9,X=x*w+f*3.7+20.,g=floor(X),u=fract(X),t=.10+(.16+.12*f)*h(vec2(g,f+1.))+.26*step(.80,h(vec2(g*3.1,f+4.)))*(1.-f*.3);if(y<t&&u>.03&&u<.97){vec2 q=vec2(u*(7.-f),y*w*(7.-f));float on=step(.52,h(floor(q)+g*7.+f*31.)),win=on*step(.28,fract(q.x))*step(fract(q.x),.80)*step(.30,fract(q.y))*step(fract(q.y),.78);c=mix(vec3(.13,.055,.085),vec3(.012,.012,.022),f*.5)+vec3(.85,.42,.13)*win*(.35+.35*f);}}
+ if(y<.02){float z=clamp((.02-y)*3.,0.,1.);float l=exp(-abs(x)*7./(1.+z*6.));c=mix(vec3(.05,.03,.035),vec3(.012,.012,.016),z)+vec3(.8,.38,.12)*l*.35*(.4+.6*n(vec2(x*9.,9./(z+.12))));}return c;}
+void main(){float o=max(uO,.001);vec2 p=vQ/(vec2(${W.toFixed(2)},${H.toFixed(2)})*o);float r=length(p);float a=r>.05?atan(p.y,p.x):0.;
+ float wob=n(vec2(a*2.5+uT*1.3,uT*.9+uS))*.5+n(vec2(a*6.-uT*2.1,uT*1.7+uS))*.5;float ed=1.+(wob-.5)*.10;if(r>1.42)discard;
+ vec3 d=normalize(vD);if(d.z>0.)d.z=-d.z;/* a wide view, so that a whole landscape fits */d=normalize(vec3(d.xy*2.5,d.z-.05));/* ripples run out from the middle */float rp=sin(r*17.-uT*4.2)*.012*smoothstep(1.,.2,r);d=normalize(d+vec3(p*rp+(p*.10)*smoothstep(.7,1.,r),0.)+vec3(0.,.16,0.));
+ vec3 c=uL<.5?moon(d)*.42:uL<1.5?sun(d)*vec3(.34,.20,.14):city(d);c=mix(c,vec3(2.2,1.05,.22),smoothstep(.74,1.02,r)*.55);c=mix(vec3(3.4,2.1,.8),c,smoothstep(.55,1.,uO));
+ float in_=smoothstep(ed+.01,ed-.03,r),ring=exp(-abs(r-ed)*26.),halo=exp(-max(r-ed,0.)*11.)*step(ed,r)*smoothstep(1.42,1.1,r);float st=smoothstep(.62,.95,n(vec2(a*9.+uT*3.2,r*7.-uT*2.)));
+ vec3 g=vec3(3.6,2.0,.55)*ring*(.8+.9*st)+vec3(1.5,.62,.10)*halo*.75;float al=max(in_,clamp(ring,0.,1.))*smoothstep(0.,.15,uO);gl_FragColor=vec4(c*in_*smoothstep(0.,.15,uO)+g*smoothstep(0.,.3,uO),al);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+const geo=new T.PlaneGeometry(W*3,H*3);
+const make=i=>{const u={uO:{value:0},uT:{value:0},uL:{value:0},uS:{value:i*31}},m=new T.Mesh(geo,new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));m.visible=false;m.renderOrder=7;group.add(m);return{m,u,on:false,o:0,t:0,realm:'earth',x:0,y:0,z:0,yaw:0,look:0}};
+export const ends=[make(0),make(1)];
+export const open=()=>ends[0].on;
+/** closes both ends */
+export function close(){for(const e of ends)e.on=false}
+/** a clear, level spot for a portal near you, best straight ahead; yaw is the way you look at it */
+export function spot(yaw=pl.yaw,far=[5.2,3.8]){for(const D of far)for(const t of[0,.4,-.4,.8,-.8,1.3,-1.3,1.9,-1.9,2.5,-2.5,3.14]){const a=yaw+t,[x,z]=fwd(a);if(here()!=='earth'){const X=pl.x+x*D,Z=pl.z+z*D;return{x:X,y:Sp.ground(X,Z),z:Z,yaw:a}}
+  let ok=true,y=pl.y;for(const k of[.4,.7,1])if(ok)for(const s of k===1?[0,-.95,.95]:[0]){const X=pl.x+x*D*k-z*s,Z=pl.z+z*D*k+x*s,L=K.solidsAt(X,Z),g=K.groundAt(X,Z,pl.y+.8,L);if(!(Math.abs(g-pl.y)<1)||K.wet(X,Z)&&g<.5||!K.clear(X,g,Z,L)){ok=false;break}if(k===1&&!s)y=g}
+  if(ok)return{x:pl.x+x*D,y,z:pl.z+z*D,yaw:a}}return null}
+function set(e,s,realm,look){Object.assign(e,s,{realm,look,on:true,o:0,t:0});e.u.uL.value=look;e.m.rotation.y=-s.yaw}
+/** the arrow has arrived: open the near end at s; to = {realm, name, go()} where go() puts you there */
+export function start(s,to){const e=ends[0];ends[1].on=false;set(e,s,here()||'earth',REALM[to.realm]);e.to=to;e.known=true;ends[1].known=false;idle=0;was=null;const y=s.y+MID;Sfx.at('magic',s.x,y,s.z,.6,60,.7);Sfx.at('boom',s.x,y,s.z,.2,60,1.5);F.ring(s.x,s.y+.1,s.z,5,{c:DEEP,life:.6});F.ring(s.x,y,s.z,3.4,{ry:-s.yaw,rx:Math.PI/2,c:DEEP,life:.4});F.puff(s.x,y,s.z,{n:46,v:7,life:.8,size:.12,c:GOLD,a:1,add:1,drag:2,shape:2});F.puff(s.x,y,s.z,{n:1,v:0,life:.2,size:3,c:DEEP,a:.6,add:1});st.shake=Math.max(st.shake,.22);hooks.rumble(.7,.8,260);hooks.toast('The way to '+to.name+' is open. Any hero can walk through it and back.')}
+let veil=null;function flash(){if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(circle,#fff3cf,#f0b24a 55%,#7a3c08)';document.body.append(veil)}veil.animate?.([{opacity:1},{opacity:0}],{duration:650,easing:'ease-out'})}
+/** step out in front of an end that is already there */
+function out(e){const [x,z]=fwd(e.yaw),X=e.x-x*OUT,Z=e.z-z*OUT;hooks.drop(X,Z,e.y+.02,e.yaw+Math.PI)}
+function travel(i){const from=ends[i],to=ends[1-i];if(st.hold)hooks.letGo?.();flash();Sfx.cue('magic',.4,.9);Sfx.cue('air',.4,.6);hooks.rumble(.8,.6,300);
+ /* on Earth the far end stays where it is. On the Moon and the Sun, and the first time anywhere, it is made where you come out */
+ if(to.known&&to.realm==='earth')out(to);else{const look=to.known?to.look:REALM[from.realm];to.known?Sp.land(to.realm):from.to.go();const y=pl.yaw,s=spot(y+Math.PI,[OUT,3.4])||{x:pl.x-Math.sin(y)*OUT,y:pl.y,z:pl.z+Math.cos(y)*OUT,yaw:y+Math.PI};pl.yaw=pl.face=s.yaw+Math.PI;set(to,s,here(),look);to.o=1}
+ to.known=true;pl.pitch=0;pl.vx=pl.vy=pl.vz=0;wait=.6;was=null;idle=0;hooks.moved();const [x,z]=fwd(to.yaw);F.puff(pl.x+x,pl.y+1.1,pl.z+z,{n:30,v:4,dir:[-x*4,1,-z*4],life:.8,size:.1,c:GOLD,a:1,add:1,drag:1.6,shape:2})}
+/** one frame: the picture, the sparks, and whether you have just gone through */
+export function step(dt){clock+=dt;wait=Math.max(0,wait-dt);const w=here();if(open()&&(hooks.busy()||(idle+=dt)>IDLE))close();
+ for(const e of ends){e.t+=dt;e.o=clamp(e.o+(e.on?dt*1.9:-dt*2.6),0,1);const k=e.o;e.u.uO.value=k<=0?0:e.on?1-Math.pow(1-k,3)+Math.sin(k*3.14159)*.12:k*k;e.u.uT.value=clock;const d=Math.hypot(e.x-pl.x,e.z-pl.z);e.m.visible=e.o>0&&w===e.realm&&(w==='earth'||d<900);if(!e.m.visible)continue;e.m.position.set(e.x,e.y+MID,e.z);
+  if(d<70&&e.on)for(let q=dt*46;q>0;q--)if(Math.random()<q){const a=Math.random()*6.283,[fx,fz]=fwd(e.yaw),rx=-fz,rz=fx,c=Math.cos(a)*W*1.04,s=Math.sin(a)*H*1.04,v=1.6+Math.random()*2;F.puff(e.x+rx*c,e.y+MID+s,e.z+rz*c,{n:1,v:.5,dir:[-rx*Math.sin(a)*v,Math.cos(a)*v,-rz*Math.sin(a)*v],life:.7,size:.055+Math.random()*.05,c:GOLD,a:1,add:1,g:3,shape:2})}}
+ if(!w||pl.ride||pl.up){was=null;return}const p=[pl.x,pl.y,pl.z];if(was&&!wait)for(const [i,e]of ends.entries()){if(!e.on||e.realm!==w||e.o<.6)continue;const [x,z]=fwd(e.yaw),a=(was[0]-e.x)*x+(was[2]-e.z)*z,b=(p[0]-e.x)*x+(p[2]-e.z)*z;if(a*b>0||a===b)continue;const t=a/(a-b),X=was[0]+(p[0]-was[0])*t-e.x,Z=was[2]+(p[2]-was[2])*t-e.z,Y=was[1]+(p[1]-was[1])*t+1-(e.y+MID);if(Math.hypot(X,Z)<W*.95&&Math.abs(Y)<H+.5&&Math.hypot(p[0]-was[0],p[2]-was[2])<40){travel(i);return}}
+ was=p}

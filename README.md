@@ -39,12 +39,13 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/water.js`: waves, ripples, splashes
 - `site/js/lightning.js`: every lightning bolt in the game. Bolts are grown by halving, branch, and stay tied to a hand, a hammer or an enemy. Test: `moortest.js` at 160x90 (beams and lightning start on the body in every movement)
 - `site/js/freya.js`: Freya's powers: arrows that find their target, charged divine shots, Tears of Gold, the falcon cloak, her two cats, Foresight, and the slain that strengthen the next arrow. `freyahero.js`, `freyahero-data.js`: her comic look (`herobake/*_freya.py`). `bow.js`, `bow-data.js`: bow, quiver and arrows from `herobake/design-freya-bow.png` and `design-freya-quiver.png` (`paint_bow.py`). `cat-data.js`: a cat (`sculpt_cat.py`). Test: `freyatest.js` at 160x90
+- `site/js/portal.js`: Freya's portals. Two ends that stay open, a picture of the other side in the shader, and walking through for every hero. Where they lead is the list `GATES` in `main.js`; a new realm needs a line there, one in `REALM` and a picture. Test: `portaltest.js` at 160x90
 - `site/js/hammer.js`, `hammer-data.js`: Thor's hammer from `herobake/design-hammer.png` (`paint_hammer.py`). `Thor.hammer(true or false)` in `thor.js` gives or takes it; a mission can call it too
 - `site/js/fx.js`: dust, sparks, smoke, beams
 - `site/js/melee.js`: four-hit combos per hero, charged fists
 - `site/js/missions.js`: one mission per hero, the street fight, enemies, health
 - `site/js/events.js`: what happens between missions: robberies, muggings and gangs near the player, and timed attacks on a district (war machines, gun drones, rifts, a Colossus). `LEVELS` holds how often and how strong for Quiet, Normal and Intense; the player chooses under Controls, and the Mission menu has Look for trouble. Events run inside `missions.js` (`open`), with the same enemies
-- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon, the Sun and back. Only Atlas (the powerhouse) and Thor get past the clouds (`S.free`)
+- `site/js/space.js`: the climb through the clouds, the Earth, space and the way to the Moon, the Sun and back. Only Atlas (the powerhouse) and Thor get past the clouds (`S.free`); `land()` sets down whoever comes through a portal
 - `site/js/drive.js`: the drivers: pace, gaps, reactions, lane changes (check: `@traffictest.js`)
 - `site/js/park.js`: how people use the park: paths, lawns, groups, benches (check: `@parktest.js`)
 - `site/js/sun.js`: the Sun's boiling ground, corona and arches of fire
