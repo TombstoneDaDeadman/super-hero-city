@@ -16,6 +16,7 @@ export const LOOK={
  // street criminals: masks, jackets and jeans
  crook1:{suit:'#2c3036',trim:'#8d8f92',boot:'#1b1a1a',glove:'#1d1c1c',skin:'#c99570',hair:'#15161a',leg:'#26324a',cowl:1,mask:'#141518',visor:'#c99570',wide:1.1},
  crook2:{suit:'#6e2323',trim:'#d8d4ca',boot:'#d8d4ca',glove:'#8d5a3b',skin:'#8d5a3b',hair:'#141210',leg:'#1c1d21',cowl:1,mask:'#6e2323',visor:'#8d5a3b',wide:1.04},
+ terror:{suit:'#22251f',trim:'#55523c',boot:'#12110f',glove:'#141414',skin:'#b98a66',hair:'#111111',leg:'#2d3026',cowl:1,mask:'#0e0f10',visor:'#b98a66',wide:1.14},
  crook3:{suit:'#3c4a3a',trim:'#a08a5a',boot:'#3a2a1e',glove:'#e0b08c',skin:'#e0b08c',hair:'#4a2f1b',leg:'#4a4a4e',wide:1.18},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
  vigil:{suit:'#4a505c',trim:'#a02a2a',boot:'#1d1f24',glove:'#24272d',skin:'#8d5a3b',hair:'#17181c',wide:1.03,cowl:1,visor:'#e8edf0',armour:1,cape:{c:'#30333c',w:.34,flare:.62,len:1.24,wing:1}},

@@ -1,0 +1,15 @@
+// How often crimes come at each step of the slider, that they are mixed, and that the getaway car stays on the road.
+// node shot.mjs index.html 160x90 @crimetest.js      (replace ALL with often12, often34 or car to run the parts side by side)
+(()=>{G.begin();const {pl,key:k,H,Mi,Ev,P,K}=G,M=Mi.M,out=[];let bad=0;const part='ALL';const ok=(n,v,x='')=>{if(!v)bad++;out.push((v?'ok   ':'FAIL ')+n+' '+x)};
+const run=(s,f)=>{for(let i=0;i<s*20;i++){if(f&&f())return true;G.sim(1/20)}};const home=()=>{Mi.stop();G.drop(P.ax(3)-12.6,P.S[13].z+13,null,0);run(.2)};
+// ten minutes at each step, walking away from nothing: a crime that nobody stops has to end by itself
+const per=[],seen={};for(const l of part==='often12'?[1,2]:part==='often34'?[3,4]:part==='car'?[]:[1,2,3,4]){home();Ev.set(l);let n=0,was=null;run(l===1?500:300,()=>{M.hp=100;if(M.ev&&M.ev!==was){was=M.ev;n++;if(M.ev.kind==='attack')Mi.stop();else seen[M.ev.c]=(seen[M.ev.c]||0)+1;/* somebody deals with it after 20 seconds */}if(M.ev&&M.ev.t>20)Mi.stop()});per.push(n/(l===1?8.33:5))}
+if(per.length)ok('events a minute, rising with the slider',per.every((v,i)=>!i||v>per[i-1]),per.map(v=>v.toFixed(2)).join(', '));if(per.length)ok('many kinds',Object.keys(seen).length>=4,JSON.stringify(seen));if(part.startsWith('often')){Mi.stop();localStorage.removeItem('shc-crime');return '\n'+out.join('\n')+'\n'+bad+' failures'}
+// the getaway car, left alone
+Ev.set(2);let got=0,far=0,off=0,wall=0,steps=0,near=1e9,still=0;for(let i=0;i<5;i++){home();const e=Ev.call('crime',{c:'getaway'});if(!e)continue;run(.1);got++;let x=0,z=0,len=0;run(45,()=>{const f=H.foes[0];M.hp=100;if(!f||!M.ev)return true;if(x){const d=Math.hypot(f.p.x-x,f.p.z-z);len+=d;if(d<.05)still++}x=f.p.x;z=f.p.z;steps++;near=Math.min(near,f.p.distanceTo(pl));if(P.buildings.some(b=>x>b.x0-1&&x<b.x1+1&&z>b.z0-1&&z<b.z1+1))wall++;if(P.blocks.some(b=>x>b.pad[0]&&x<b.pad[2]&&z>b.pad[1]&&z<b.pad[3]))off++});far+=len}
+ok('the getaway car keeps to the road',got>3&&!wall&&off/steps<.02,got+' cars, '+Math.round(far)+' m, '+off+' of '+steps+' steps on a pavement, '+wall+' in a wall');ok('it keeps moving and comes past the hero',still<steps*.01&&near<40,near.toFixed(0)+' m');
+// a bomb that nobody stops
+home();const e=Ev.call('crime',{c:'terror'});let t=0;run(130,()=>{M.hp=100;t+=.05;return !M.ev});ok('the bomb goes off if nobody comes',!!e&&!M.ev&&t<110,document.querySelector('#toast').textContent+' '+t.toFixed(0)+' s');
+// the strong ones stop the car by standing in front of it
+H.choose('power',true);home();let hit=false;for(let i=0;i<4&&!hit;i++){Ev.call('crime',{c:'getaway'});run(2);const f=H.foes[0];if(!f)continue;const p=f.p,l=f.v.length();pl.x=p.x+f.v.x/l*6;pl.z=p.z+f.v.z/l*6;pl.y=p.y+.1;pl.fly=false;pl.vx=pl.vz=0;run(1.2,()=>f.dead);hit=f.dead}ok('Atlas stops it by standing in the way',hit);run(1.2);ok('and the robbers climb out',H.foes.some(f=>f.kind==='soldier'),H.foes.length);
+Mi.stop();localStorage.removeItem('shc-crime');Ev.set(2);return '\n'+out.join('\n')+'\n'+bad+' failures'})()

@@ -23,6 +23,8 @@ export function wake(it){if(it.body){const b=it.body;if(b.sleep){b.sleep=false;b
   const b=make(parts,it.mass,it.name,it.kind,o.x,o.y??P.G(o.x,o.z)+.15,o.z,o.r||0,o.s||1,(o.h||1)*(o.s||1),o.c?new T.Color(...o.c):null);if(it.kind==='hydrant')jets.push({x:o.x,y:b.p.y-b.h.y,z:o.z,t:25});return b}
 export function wakeCar(c){const t=env.take(c);if(!t)return null;const b=make([[t.geo,t.mat,true]],[1300,1900,2600][t.k],['car','SUV','van'][t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);b.v.set(t.vx,0,t.vz);return b}
 const jets=[];
+/** a car that did not come out of the traffic: t as from takeCar */
+export const spareCar=t=>make([[t.geo,t.mat,true]],[1300,1900,2600][t.k],['car','SUV','van'][t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);
 /** nearest thing that can be picked up around a point: returns {d, name, wake()} */
 export function pick(x,y,z,R,maxMass=1e9,dir,cone=0){let best=null,bd=1e9;const test=(X,Y,Z,size,name,mass,f)=>{if(mass>maxMass)return;const dx=X-x,dy=Y-y,dz=Z-z,d=Math.max(0,Math.hypot(dx,dy,dz)-size);if(d>R)return;let s=d;if(dir){const l=Math.hypot(dx,dy,dz)||1,a=(dx*dir[0]+dy*dir[1]+dz*dir[2])/l;if(a<cone)return;s=cone>.5?(1-a)*60+d*.25:d+(1-a)*1.2}if(s<bd){bd=s;best={d,name,mass,x:X,y:Y,z:Z,wake:f}}};
   const n=Math.ceil((R+3)/CELL);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const it of grid.get(K(x+i*CELL,z+j*CELL))||[])test(it.x,it.y+(it.kind==='tree'?1.2:.6),it.z,it.kind.startsWith('car')||it.kind==='shelter'||it.kind==='kiosk'?1.5:.4,it.name,it.mass,()=>wake(it));

@@ -11,19 +11,22 @@ import * as B from './bodies.js';
 import * as Pe from './people.js';
 import * as Sp from './space.js';
 import * as Mi from './missions.js';
+import * as Pr from './props.js';
+import * as Sfx from './sound.js';
 const {pl}=K,{M,R,wait,alive,lose,trooper,foe}=Mi,V=T.Vector3,pick=a=>a[Math.random()*a.length|0],from=(x,z)=>Math.hypot(pl.x-x,pl.z-z);
-/** seconds between events [least, most], seconds before the first ones, and how strong an attack is */
+/** how much goes on, picked with a slider. Seconds between events [least, most], seconds before the first ones, how long a crime waits for a hero, how strong it is */
 export const LEVELS=[{name:'Off'},
- {name:'Quiet',crime:[300,420],attack:[1300,1700],first:[150,800],gang:2,waves:2,size:3},
- {name:'Normal',crime:[180,270],attack:[720,900],first:[75,300],gang:3,waves:3,size:4},
- {name:'Intense',crime:[60,100],attack:[270,360],first:[25,100],gang:4,waves:3,size:6}];
+ {name:'Quiet',crime:[150,300],attack:[1300,1700],first:[90,800],wait:110,gang:2,waves:2,size:3},
+ {name:'Standard',crime:[35,100],attack:[560,800],first:[30,300],wait:80,gang:3,waves:3,size:4},
+ {name:'More',crime:[15,50],attack:[340,500],first:[15,200],wait:60,gang:3,waves:3,size:5},
+ {name:'Intense',crime:[4,18],attack:[200,300],first:[6,100],wait:45,gang:4,waves:3,size:6}];
 export const S={crime:0,attack:0,stopped:{crime:0,attack:0},last:null};
 let lv=2,hooks={},turn=0;const stopped=S.stopped;
-try{const q=localStorage.getItem('shc-events');if(q!=null)lv=clamp(+q||0,0,3);Object.assign(stopped,JSON.parse(localStorage.getItem('shc-stopped')||'{}'))}catch{}
+try{const q=localStorage.getItem('shc-crime'),old=localStorage.getItem('shc-events');/* the older setting had one step less */if(q!=null)lv=clamp(+q||0,0,4);else if(old!=null)lv=[0,1,2,4][+old]??2;Object.assign(stopped,JSON.parse(localStorage.getItem('shc-stopped')||'{}'))}catch{}
 export const level=()=>lv;
 const arm=()=>{const f=LEVELS[lv].first;if(f)[S.crime,S.attack]=f};
 export function init(h){hooks=h;arm()}
-export function set(n){lv=clamp(n|0,0,3);arm();if(!lv&&M.ev)Mi.stop();try{localStorage.setItem('shc-events',lv)}catch{}}
+export function set(n){lv=clamp(n|0,0,4);arm();if(!lv&&M.ev)Mi.stop();try{localStorage.setItem('shc-crime',lv)}catch{}}
 const strength=()=>LEVELS[lv||2];
 /** out in the city, where an event can find you */
 const free=()=>!pl.up&&!pl.ride&&!pl.under&&!pl.indoor&&!pl.swim&&!Sp.S.mode&&pl.y<900;
@@ -52,18 +55,20 @@ const goal=(t,m)=>{M.goal=t;M.mark=m};
 const site=(x,y,z,r)=>Object.assign(new V(x,y,z),{r});
 
 // ---- small crimes ----
-const LOOKS=['crook1','crook2','crook3'];
+const LOOKS=['crook1','crook2','crook3'],MASKED=['terror'];
 const bagM=[];function bag(){const g=new T.Mesh(new T.SphereGeometry(.17,14,10),bagM[0]||=new T.MeshStandardMaterial({color:'#4b4536',roughness:.95}));g.scale.set(.8,1.3,1.05);g.position.set(0,-.52,0);g.castShadow=true;return g}
-function gang(ev,L,at,n,o={}){const list=[];for(let i=0;i<n;i++){const q=spot(at[0],at[1],o.r||2.6,L,1.15)||spot(at[0],at[1],7,L,.9);if(!q)continue;const f=trooper(q[0],q[2],{y:q[1],look:LOOKS[(i+(o.k||0))%3],human:true,fists:i%2===1||lv===1,hp:4,dmg:5,blow:6,rate:3.2,speed:R(4.4,5.2),sees:R(11,15)});f.calm=o.at||{x:at[0],z:at[1]};f.yaw=Math.atan2(f.calm.x-q[0],-(f.calm.z-q[2]));f.rest=R(.6,1.6);f.wake=()=>{for(const g of list)g.calm=null;ev.hot=true};list.push(f)}return list}
+function gang(ev,L,at,n,o={}){const list=[];for(let i=0;i<n;i++){const q=spot(at[0],at[1],o.r||2.6,L,1.15)||spot(at[0],at[1],7,L,.9);if(!q)continue;const f=trooper(q[0],q[2],{y:q[1],look:(o.looks||LOOKS)[(i+(o.k||0))%(o.looks||LOOKS).length],human:true,fists:!o.armed&&(i%2===1||lv===1),hp:o.hp||4,dmg:5,blow:6,rate:3.2,speed:R(4.4,5.2),sees:R(11,15)});f.calm=o.at||{x:at[0],z:at[1]};f.yaw=Math.atan2(f.calm.x-q[0],-(f.calm.z-q[2]));f.rest=R(.6,1.6);f.wake=()=>{for(const g of list)g.calm=null;ev.hot=true};list.push(f)}return list}
 /** wait until the hero arrives; the criminals leave if nobody comes */
-function* unseen(ev,L,text,secs,gone){let t=secs;while(!ev.hot&&alive(L)===L.length){goal(text,ev.site);t-=Mi.tick;if(t<=0)lose(gone);ev.each?.();yield}ev.hot=true}
+/** ends the event without a word once the hero is well away from it */
+const left=(ev,d=300)=>{if(from(ev.site.x,ev.site.z)>d)lose('')};
+function* unseen(ev,L,text,gone){let t=strength().wait;while(!ev.hot&&alive(L)===L.length){goal(text,ev.site);t-=Mi.tick;if(t<=0)lose(gone);left(ev);ev.each?.();yield}ev.hot=true}
 function* thanks(ev){M.goal='';M.mark=null;M.pips=null;for(const p of ev.cast)if(p?.act){p.act.pose=9;p.act.at=pl}Pe.cheer(ev.site.x,ev.site.z,30);yield* wait(4.2)}
 function robbery(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir],ev={},name=b.name,big=b.type==='bank';
  return open({kind:'crime',name:'Robbery',site:site(x,y,z,70),won:'The money is back at '+name+'.',*play(ev){const L=[[b.door[0]+d[0]*1.1,y,b.door[1]+d[1]*1.1]],n=strength().gang+(big?1:0),k=pick([0,1,2]);
   const keeper=Pe.cast(L[0][0],L[0][2],Math.atan2(d[0],-d[1]),3);if(keeper)ev.cast.push(keeper);
   const men=gang(ev,L,[x,z],n,{k,r:3.4,at:{x:L[0][0],z:L[0][2]}});if(!men.length)lose('');const thief=men[men.length-1],sack=bag();thief.m.userData.J.al.fore.add(sack);
   /* the alarm over the door */let a=0;ev.each=()=>{a+=Mi.tick;if(from(x,z)<160&&a%1<.5)F.puff(b.door[0]+d[0]*.5,b.y+3.3,b.door[1]+d[1]*.5,{once:1,n:1,v:0,r:0,size:1.5,c:[5,.35,.2],a:.8,add:1})};
-  try{hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,110,'The robbers at '+name+' got away.');
+  try{hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,'The robbers at '+name+' got away.');
    let t=0;while(alive(men)){t+=Mi.tick;ev.each();if(!thief.dead&&!thief.run&&t>1.6){thief.run=6.6;thief.head=thief.yaw;M.big='He is running with the money'}
     if(thief.run&&!thief.dead){ev.site.set(thief.p.x,thief.p.y,thief.p.z);if(thief.p.distanceTo(pl)>150)ev.lostT=(ev.lostT||0)+Mi.tick;else ev.lostT=0;if(ev.lostT>12)lose('The thief got away with the money.')}
     if(from(ev.site.x,ev.site.z)>320)lose('The robbers got away.');
@@ -73,15 +78,81 @@ function robbery(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir],ev={},name=b
 const TROUBLE=[{n:1,text:'Mugging',gone:'The muggers got away.',won:'Nobody gets mugged today.'},{n:2,text:'A gang is threatening people',gone:'The gang moved on.',won:'The gang will think twice.'},{n:1,text:'Someone needs help',gone:'The gang moved on.',won:'Safe and sound.'}];
 function trouble(q){const [x,y,z]=q,w=pick(TROUBLE);
  return open({kind:'crime',name:w.text,site:site(x,y,z,70),won:w.won,*play(ev){const L=[];for(let i=0;i<w.n;i++){const s=spot(x,z,.9+i,L,.8);if(s){const p=Pe.cast(s[0],s[2],R(0,6.28),3);if(p)ev.cast.push(p)}}
-  const men=gang(ev,L,[x,z],strength().gang,{k:pick([0,1,2]),r:2.8});if(!men.length)lose('');yield* unseen(ev,men,w.text+' '+placeName(x,z),100,w.gone);
+  const men=gang(ev,L,[x,z],strength().gang,{k:pick([0,1,2]),r:2.8});if(!men.length)lose('');yield* unseen(ev,men,w.text+' '+placeName(x,z),w.gone);
   while(alive(men)){if(from(x,z)>300)lose(w.gone);const f=men.filter(f=>!f.dead).sort((p,q)=>p.p.distanceTo(pl)-q.p.distanceTo(pl))[0];goal('Protect them',f.p);M.pips=[men.length-alive(men),men.length];yield}
   yield* thanks(ev)}})}
-/** a shop or a spot on the pavement, near enough to be on your way */
-function crime(){shops||=P.buildings.filter(b=>b.enter&&b.name&&!b.poly&&!b.special&&SHOPS.has(b.type));const ok=(x,z)=>{const d=from(x,z);return d>45&&d<(pl.fly||H.hero==='speed'?230:150)};
- if(Math.random()<.6){const c=shops.filter(b=>ok(...outside(b)));for(let k=0;k<8&&c.length;k++){const b=pick(c),[x,z]=outside(b);if(spot(x,z,2.6)&&spot(x,z,2.6))return robbery(b)}}
- for(let k=0;k<80;k++){const a=R(0,6.283),l=R(45,150),x=pl.x+Math.cos(a)*l,z=pl.z+Math.sin(a)*l;if(!P.onPier(x,z)&&!P.inFest(x,z)&&!inPark(x,z)&&(!P.blocks.some(b=>!b.site&&!b.polys&&x>b.pad[0]+1&&x<b.pad[2]-1&&z>b.pad[1]+1&&z<b.pad[3]-1)||P.buildings.some(b=>x>b.x0-1.4&&x<b.x1+1.4&&z>b.z0-1.4&&z<b.z1+1.4)))continue;
-  if(inPark(x,z)&&!Pe.clearAt(x,z))continue;const q=spot(x,z,1.5),open=q&&!K.ray(x,q[1]+1,z,[0,1,0],12)&&[0,1,2,3].filter(k=>!K.ray(x,q[1]+1.1,z,[Math.cos(k*1.571),0,Math.sin(k*1.571)],9)).length>1;if(open)return trouble(q)}
- return null}
+// ---- bigger crimes ----
+/** the closest of them still standing */
+const nearest=L=>L.filter(f=>!f.dead).reduce((a,f)=>!a||f.p.distanceTo(pl)<a.p.distanceTo(pl)?f:a,null);
+/** stay next to a spot for some seconds: shut a bomb down, beat out a fire */
+function* beside(ev,p,secs,text,each){let t=0;while(t<secs){const near=Math.hypot(pl.x-p.x,pl.z-p.z)<3.4&&Math.abs(pl.y-p.y)<3.5;t=near?t+Mi.tick:Math.max(0,t-Mi.tick*.5);goal(text,p);M.pips=[Math.min(100,Math.round(t/secs*100)),100];each?.(t/secs,near);left(ev);yield}M.pips=null}
+/** gunmen hold people at a public place around a bomb that is ticking */
+function terror(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir];
+ return open({kind:'crime',name:'Terrorist attack',site:site(x,y,z,70),won:'Everyone at '+b.name+' is alive because of you.',*play(ev){
+  const L=[],n=strength().gang+1,q=spot(x,z,1.4,L),out=[];if(!q)lose('');const c=ev.site.set(...q),bomb=foe('bomb',...q,{hp:1e9,R:.1});bomb.quiet=true;bomb.m.scale.setScalar(.72);
+  for(let i=0;i<3;i++){const s=spot(c.x,c.z,3,L,1.1),p=s&&Pe.cast(s[0],s[2],Math.atan2(s[0]-c.x,-(s[2]-c.z)),3);if(p)ev.cast.push(p)}
+  const men=gang(ev,L,[c.x,c.z],n,{looks:MASKED,armed:true,hp:5,r:6,at:{x:c.x,z:c.z}});if(!men.length)lose('');for(const f of men)f.sees=R(14,20);
+  M.big='Terrorist attack';hooks.rumble(.5,.9,500);M.left=lv===4?80:100;M.leftName='bomb';Pe.scare(x,z,45,0);let beep=0,more=lv>1;
+  const tick=()=>{M.left-=Mi.tick;if((beep-=Mi.tick)<0){beep=M.left<15?.3:1;Sfx.at('ui',c.x,c.y,c.z,.3,45,2)}if(M.left<=0){for(const p of ev.cast)Pe.letGo(p);ev.cast.length=0;H.explode(c.x,c.y+1,c.z,14,17,2);F.inferno(c.x,c.y,c.z,.6);const D=from(c.x,c.z);if(D<14&&!H.guard(c.x-pl.x,c.z-pl.z))Mi.hurt(clamp(60-D*3,15,55),c.x,c.z);lose('The bomb went off.')}};
+  /* the bomb sets the time here */while(!ev.hot&&alive(men)===men.length){goal('Terrorist attack at '+b.name,c);tick();left(ev);yield}ev.hot=true;
+  while(alive(men)){tick();left(ev);if(more&&alive(men)<=men.length/2){more=false;M.big='More of them';const a=gang(ev,out,[b.door[0]+d[0]*1.3,b.door[1]+d[1]*1.3],2,{looks:MASKED,armed:true,hp:5,r:3});for(const f of a)f.calm=null;men.push(...a)}
+   goal('Stop the gunmen',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}
+  M.pips=null;for(const p of ev.cast)p.act.pose=0;yield* beside(ev,bomb.p,2.6,'Stand by the bomb to shut it down',(k,near)=>{tick();if(near&&Math.random()<Mi.tick*14)F.sparks(c.x,c.y+.9,c.z,.25)});
+  M.left=null;M.leftName='';F.ring(c.x,c.y+.4,c.z,6,{c:[.5,1.8,2],life:.5});hooks.rumble(.4,.7,160);yield* thanks(ev)}})}
+/** somebody sets a shop on fire */
+const flames=(p,k)=>{if(from(p.x,p.z)>230||Math.random()>Mi.tick*26)return;F.puff(p.x+R(-1.4,1.4),p.y+R(0,1.6),p.z+R(-1.4,1.4),{n:2,v:.5,dir:[0,2.6,0],r:.4,life:.8,size:1.25*k,grow:-.4,c:[3.4,1.15,.24],a:.42*k,add:.85,drag:.8});if(Math.random()<.45)F.puff(p.x,p.y+2.5,p.z,{n:1,v:.7,dir:[.6,4,.3],r:.8,life:5,size:2.4*k,grow:1.6,c:[.05,.05,.052],a:.55*k,drag:.3})};
+function arson(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir];
+ return open({kind:'crime',name:'Arson',site:site(x,y,z,70),won:b.name+' is still standing.',*play(ev){const L=[],f0=new V(b.door[0]+d[0]*.9,y,b.door[1]+d[1]*.9);L.push([f0.x,y,f0.z]);const men=gang(ev,L,[x+d[0],z+d[1]],strength().gang,{k:pick([0,1,2]),r:3.2,at:{x:f0.x,z:f0.z}});if(!men.length)lose('');
+  let thr=1;ev.each=()=>{flames(f0,1);/* they keep throwing bottles at it */if((thr-=Mi.tick)<0&&!ev.hot){thr=R(1.6,3);const f=pick(men);F.streak([f.p.x,f.p.y+1.7,f.p.z],[f0.x,f0.y+2,f0.z],{w:.12,c:[5,2,.5],life:.25});F.puff(f0.x,f0.y+1.5,f0.z,{n:14,v:4,life:.6,size:1,c:[6,2.2,.5],a:.8,add:.9,drag:2})}};
+  Pe.scare(x,z,20,0);yield* unseen(ev,men,'Arson at '+b.name,b.name+' burned out.');while(alive(men)){ev.each();left(ev);goal('Stop the arsonists',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}
+  yield* beside(ev,f0,3,'Stand close and put the fire out',(k,near)=>{flames(f0,1-k*.8);if(near&&Math.random()<Mi.tick*12)F.puff(f0.x,f0.y+.6,f0.z,{n:3,v:2,dir:[0,1.5,0],r:1,life:1,size:1.2,c:[.8,.82,.85],a:.3,drag:1})});yield* thanks(ev)}})}
+/** two gangs shoot at each other over the heads of everybody */
+function shootout(q){const [x,y,z]=q;
+ return open({kind:'crime',name:'Shootout',site:site(x,y,z,70),won:'Both gangs are off the street.',*play(ev){const L=[],n=Math.max(2,strength().gang-(lv<3?1:0));let A,B_;for(let i=0;i<16&&!(A&&B_);i++){const a=R(0,6.28),r=6.5;A=spot(x+Math.cos(a)*r,z+Math.sin(a)*r,1.2);B_=spot(x-Math.cos(a)*r,z-Math.sin(a)*r,1.2);if(A&&B_&&K.ray(A[0],A[1]+1.2,A[2],[(B_[0]-A[0])/13,0,(B_[2]-A[2])/13],12))A=null}if(!A||!B_)lose('');
+  const one=gang(ev,L,[A[0],A[2]],n,{k:0,armed:true,at:{x:B_[0],z:B_[2]}}),two=gang(ev,L,[B_[0],B_[2]],n,{k:1,armed:true,at:{x:A[0],z:A[2]}}),men=[...one,...two];if(men.length<2)lose('');const wake=()=>{for(const f of men)f.calm=null;ev.hot=true};for(const f of men)f.wake=wake;
+  let t=0;ev.each=()=>{if((t-=Mi.tick)>0||from(x,z)>220)return;t=R(.12,.5);const f=pick(men),o=pick(one.includes(f)?two:one);if(!o||!f.calm)return;const a=[f.p.x+Math.sin(f.yaw)*.8,f.p.y+1.4,f.p.z-Math.cos(f.yaw)*.8],e=[o.p.x+R(-1.6,1.6),o.p.y+R(.4,2.2),o.p.z+R(-1.6,1.6)];F.streak(a,e,{w:.06,c:[6,3,.8],life:.07});F.puff(...a,{n:2,v:.4,life:.08,size:.5,c:[7,3,.8],a:1,add:1});if(Math.random()<.4)F.sparks(...e,.3);Sfx.at('shot',...a,.3,110,R(.9,1.15))};
+  Pe.scare(x,z,40,0);yield* unseen(ev,men,'Shootout '+placeName(x,z),'The gangs drove off.');while(alive(men)){left(ev);goal('Stop both gangs',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}yield* thanks(ev)}})}
+
+// ---- the getaway car ----
+/* avenues and streets with a free middle: not those under the sky rail, and not the way to the bridge */const FAST=new Set([0,2,3,4,5,7]),NOT=new Set([3,16,20]);
+const node=(i,j)=>P.interAt(i,j)&&K.inland(P.ax(i),P.S[j].z)&&{i,j,x:P.ax(i),z:P.S[j].z};
+const ways=q=>[FAST.has(q.i)&&P.aveAt(q.i,q.j-1)&&node(q.i,q.j-1),FAST.has(q.i)&&q.j<P.NR&&P.aveAt(q.i,q.j)&&node(q.i,q.j+1),!NOT.has(q.j)&&q.i>0&&P.strAt(q.j,q.i-1)&&node(q.i-1,q.j),!NOT.has(q.j)&&P.strAt(q.j,q.i)&&node(q.i+1,q.j)].filter(Boolean);
+const put=(m,q)=>{m.position.set(q.x,q.y,q.z);m.rotation.set(-q.p,q.h,0,'YXZ')};
+function getaway(){let a=null;const L=[];for(const i of FAST)for(let j=1;j<P.NR;j++){const q=node(i,j);if(q){const d=from(q.x,q.z);if(d>60&&d<230&&ways(q).length>1)L.push(q)}}if(!L.length)return null;a=pick(L);const k=pick([0,1,2]),col=pick([[.02,.02,.024],[.16,.012,.012],[.03,.05,.1]]);
+ return open({kind:'crime',name:'Getaway car',site:site(a.x,base(a.x,a.z),a.z,70),won:'They won’t get away this time.',*play(ev){
+  let to=pick(ways(a)),was=a;const q={x:a.x,z:a.z,y:ev.site.y,h:Math.atan2(to.x-a.x,to.z-a.z),p:0,v:6},top=clamp(H.HERO[H.hero].run*.8,10,22),car=foe('getaway',q.x,q.y,q.z,{mesh:Pr.oneCar(k,col),hp:7,R:1.4,eye:.8});
+  car.dist=(X,Y,Z)=>{const s=Math.sin(q.h),c=Math.cos(q.h),dx=X-q.x,dz=Z-q.z,u=dx*s+dz*c,w=dx*c-dz*s;return Math.hypot(Math.max(0,Math.abs(u)-2.4),Math.max(0,Math.abs(w)-1),Math.max(0,Math.abs(Y-q.y-.8)-.8))-.1};
+  car.onhit=()=>{ev.hot=true;q.v*=.82;F.sparks(car.p.x,car.p.y+.9,car.p.z,.6)};const cop=Pr.oneCar(0,[.75,.78,.82]),trail=[];cop.visible=false;Mi.group.add(cop);
+  let t=0,left_=strength().wait+45,bump=0,crash=0,shot=2,flash=0,sir=0;M.big='Getaway car';
+  while(!car.dead){const dt=Mi.tick;t+=dt;left_-=dt;const D=from(q.x,q.z);if(D<45)ev.hot=true;if(left_<=0||D>380)lose(D>380?'':'The getaway car is gone.');
+   /* which way at the next crossing: past the hero at first, later away from them */
+   if(Math.hypot(to.x-q.x,to.z-q.z)<11){let o=ways(to).filter(n=>n.i!==was.i||n.j!==was.j);if(!o.length)o=[was];const want=ev.hot?120:35;o=o.map(n=>[Math.abs(from(n.x,n.z)-want)+R(0,45),n]).sort((a,b)=>a[0]-b[0]);was=to;to=o[0][1]}
+   {const lx=to.x-was.x,lz=to.z-was.z,l=Math.hypot(lx,lz),u=clamp(((q.x-was.x)*lx+(q.z-was.z)*lz)/l+9,0,l),h=Math.atan2(was.x+lx/l*u-q.x,was.z+lz/l*u-q.z),e=Math.atan2(Math.sin(h-q.h),Math.cos(h-q.h));q.h+=clamp(e,-2.6*dt,2.6*dt);q.v+=(top*(1-.55*Math.min(1,Math.abs(e)/.7))-q.v)*(1-Math.exp(-dt*1.6));if(Math.abs(e)>.35&&D<120&&Math.random()<dt*20)F.dust(q.x,q.y,q.z,.35)}
+   const s=Math.sin(q.h),c=Math.cos(q.h);q.x+=s*q.v*dt;q.z+=c*q.v*dt;q.y=base(q.x,q.z);q.p=Math.atan2(base(q.x+s*1.5,q.z+c*1.5)-base(q.x-s*1.5,q.z-c*1.5),3);car.p.set(q.x,q.y,q.z);car.v.set(s*q.v,0,c*q.v);ev.site.copy(car.p);put(car.m,q);
+   /* a police car stays on their tail */trail.push({...q,t});while(trail.length>1&&trail[1].t<t-1.6)trail.shift();if(t>1.6){cop.visible=true;const o=trail[0];put(cop,o);if(D<260&&(flash+=dt)%.36<.3){const r=flash%.36<.15;F.puff(o.x+c*(r?.4:-.4),o.y+1.6,o.z-s*(r?.4:-.4),{once:1,n:1,v:0,r:0,size:.62,c:r?[5,.25,.15]:[.25,.6,6],a:.8,add:1})}}
+   if((sir-=dt)<0){sir=5;Sfx.at('siren',q.x,q.y,q.z,.28,190)}
+   /* whatever is in the way gets pushed aside */if((crash-=dt)<0&&D<200){crash=.12;B.blast(q.x+s*3.2,q.y+.5,q.z+c*3.2,1.7,6,{up:.35})}
+   if((shot-=dt)<0){shot=R(2,3.4);if(D<42&&D>5){const dy=pl.y+1-q.y-1.2;if(!K.ray(q.x,q.y+1.9,q.z,[(pl.x-q.x)/D,dy/D,(pl.z-q.z)/D],D-1))Mi.shootAt({p:new V(q.x,q.y+1.6,q.z)},{speed:26,dmg:5})}}
+   /* standing in the road: the strong ones stop it dead */bump-=dt;{const dx=pl.x-q.x,dz=pl.z-q.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);if(u>.5&&u<3.4&&w<1.5&&Math.abs(pl.y-q.y)<1.5&&bump<0&&q.v>4){bump=1.5;H.st.shake=.8;hooks.rumble(1,.8,300);if(H.strong()){M.big='Stopped cold';car.hit(99,'heavy')}else if(!H.guard(q.x-pl.x,q.z-pl.z)){Mi.hurt(16,q.x,q.z);q.v*=.5}else{car.hit(3,'shield');q.v*=.3}}}
+   goal(ev.hot?'Stop the getaway car':'Getaway car '+placeName(q.x,q.z),car.p);M.boss=ev.hot?{f:car,name:'Getaway car'}:null;yield}
+  // it is a wreck now, and can be picked up like any other car
+  M.boss=null;ev.hot=true;const wreck=(m,o,k,v,col)=>{const w=B.spareCar({geo:m.geometry,mat:m.material,col:new T.Color(...col),k,x:o.x,y:o.y+.05,z:o.z,r:o.h});w.v.set(Math.sin(o.h)*v,1,Math.cos(o.h)*v);return w},w=wreck(car.m,q,k,Math.min(q.v*.5,5),col);w.smoke=9;w.w.y=R(-.8,.8);if(cop.visible)wreck(cop,trail[0],0,0,[.75,.78,.82]);cop.removeFromParent();cop.dispose();
+  yield* wait(.7);const x=w.p.x,z=w.p.z,L2=[[x,0,z]],men=gang(ev,L2,[x,z],Math.min(3,strength().gang),{r:4.5,armed:true,k});for(const f of men)f.calm=null;ev.site.set(x,base(x,z),z);
+  while(alive(men)){left(ev);goal('They are out of the car',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}yield* thanks(ev)}})}
+
+// ---- which crime, and where ----
+const PUBLIC=new Set(['bank','hotel','museum','library','cityhall','hospital','press','tower','glasstower','gallery','electronics','arcade','diner','office']);let halls=null;
+const doorstep=(L,ok,r)=>{const c=L.filter(b=>ok(...outside(b)));for(let k=0;k<8&&c.length;k++){const b=pick(c),[x,z]=outside(b);if(spot(x,z,r)&&spot(x,z,r))return b}return null};
+/** a spot on the pavement or in the park */
+function corner(){for(let k=0;k<80;k++){const a=R(0,6.283),l=R(45,150),x=pl.x+Math.cos(a)*l,z=pl.z+Math.sin(a)*l;if(!P.onPier(x,z)&&!P.inFest(x,z)&&!inPark(x,z)&&(!P.blocks.some(b=>!b.site&&!b.polys&&x>b.pad[0]+1&&x<b.pad[2]-1&&z>b.pad[1]+1&&z<b.pad[3]-1)||P.buildings.some(b=>x>b.x0-1.4&&x<b.x1+1.4&&z>b.z0-1.4&&z<b.z1+1.4)))continue;
+  if(inPark(x,z)&&!Pe.clearAt(x,z))continue;const q=spot(x,z,1.5),open=q&&!K.ray(x,q[1]+1,z,[0,1,0],12)&&[0,1,2,3].filter(k=>!K.ray(x,q[1]+1.1,z,[Math.cos(k*1.571),0,Math.sin(k*1.571)],9)).length>1;if(open)return q}return null}
+/** kind: how often it is drawn, and how it starts */
+const CRIMES={robbery:[3,ok=>{const b=doorstep(shops,ok,2.6);return b&&robbery(b)}],trouble:[3,()=>{const q=corner();return q&&trouble(q)}],getaway:[2,()=>getaway()],arson:[1.6,ok=>{const b=doorstep(shops,ok,2.6);return b&&arson(b)}],shootout:[1.6,()=>{const q=corner();return q&&shootout(q)}],terror:[1.6,ok=>{const b=doorstep(halls,ok,3);return b&&terror(b)}]};
+const lately=[];
+/** draws a crime at random, near enough to be on your way. The last two kinds do not come again at once */
+function crime(o={}){shops||=P.buildings.filter(b=>b.enter&&b.name&&!b.poly&&!b.special&&SHOPS.has(b.type));halls||=P.buildings.filter(b=>b.enter&&b.name&&!b.poly&&b.door&&PUBLIC.has(b.type));const ok=(x,z)=>{const d=from(x,z);return d>45&&d<(pl.fly||H.hero==='speed'?230:150)};
+ let L=Object.keys(CRIMES).filter(k=>o.c?k===o.c:!lately.includes(k));while(L.length){let r=Math.random()*L.reduce((s,k)=>s+CRIMES[k][0],0),k=L.find(k=>(r-=CRIMES[k][0])<0)||L[0];const e=CRIMES[k][1](ok);if(e){e.c=k;lately.push(k);if(lately.length>2)lately.shift();return e}L=L.filter(q=>q!==k)}
+ return o.c||!lately.length?null:(lately.length=0,crime(o))}
 
 // ---- attacks on a district ----
 /** crossings that leave room to fight: none under the sky rail or beside subway stairs, and two squares without traffic */
@@ -101,7 +172,7 @@ function* fightAll(ev,L,text,each){const n=L.length;while(alive(L)){trails(L);ea
 const clock=ev=>{ev.left-=Mi.tick;M.left=Math.max(0,ev.left);if(ev.left<=0)lose('The attackers pulled out of '+ev.name+' before you could finish them.')};
 function* rest(ev,s,text=''){M.goal=text;M.mark=null;M.hp=Math.min(100,M.hp+30);yield* wait(s)}
 function assault(c,e){const q=[c.x,base(c.x,c.z),c.z],L=strength();lastD=c.d;lastK=e.k;
- return open({kind:'attack',name:c.d,site:site(...q,75),won:c.d+' is safe.',*play(ev){const s=ev.site,n=L.size;M.big=c.d+' is under attack';hooks.rumble(.5,.9,500);M.leftName='';ev.left=lv===3?170:230;
+ return open({kind:'attack',name:c.d,site:site(...q,75),won:c.d+' is safe.',*play(ev){const s=ev.site,n=L.size;M.big=c.d+' is under attack';hooks.rumble(.5,.9,500);M.leftName='';ev.left=lv===4?170:230;
   /* the first of them are there already, and it can be seen from far away */
   let first=[],g=null;/* the speedster has only fists against wisps, so fewer come at once */const calm=H.hero==='speed',rift=(hp,r,y,o={})=>{const f=foe('rift',s.x,q[1]+y,s.z,{hp,R:r,rate:calm?8:4.2,most:calm?2:n-1,site:s,...o});f.t=1.5;return f};
   if(e.k==='swarm')first=swarm(ev,n);else if(e.k==='rift')first=[rift(12,2.4,2.7)];else first=sky(ev,n);if(e.k==='giant')g=giant(ev);const walk=()=>{if(g&&!g.dead&&Math.abs(g.p.z-s.z)>50)g.dir=g.p.z>s.z?-1:1};
@@ -109,7 +180,7 @@ function assault(c,e){const q=[c.x,base(c.x,c.z),c.z],L=strength();lastD=c.d;las
     if(bang<0){bang=R(1.6,4);const X=s.x+R(-14,14),Z=s.z+R(-14,14);if(d<260){F.boom(X,base(X,Z)+.4,Z,.9);B.blast(X,s.y+.4,Z,5,10,{up:.8});Pe.scare(s.x,s.z,60,3)}else F.puff(X,s.y+2,Z,{n:4,v:7,life:.4,size:7,c:[6,2.4,.6],a:.8,add:1})}}
    if(alive(first)<first.length)break;clock(ev);yield}
   // the fight
-  ev.hot=true;ev.left=Math.max(ev.left,lv===3?240:270);M.leftName='';Pe.scare(s.x,s.z,70,0);
+  ev.hot=true;ev.left=Math.max(ev.left,lv===4?240:270);M.leftName='';Pe.scare(s.x,s.z,70,0);
   if(e.k==='rift'){M.boss={f:first[0],name:'Rift'};yield* fightAll(ev,first,'Close the rift');M.boss=null;yield* rest(ev,1.6,'More are opening');
    const two=[-1,1].map(k=>foe('rift',s.x+k*7,q[1]+2.9,s.z+k*9,{hp:11,R:2.4,rate:calm?9:5,most:calm?2:n,site:s}));yield* fightAll(ev,two,'Close both rifts');yield* rest(ev,1.6);
    if(L.waves>2){M.big='The big one';H.st.shake=.8;const f=rift(34,4.2,3.9,{rate:calm?6:2.8,most:calm?3:n+1,pulse:true});M.boss={f,name:'Great Rift'};yield* fightAll(ev,[f],'Close the Great Rift');M.boss=null}for(const f of[...H.foes])if(f.kind==='wisp')f.hit(9)}
@@ -123,9 +194,9 @@ function attack(o={}){let c=crossings().filter(c=>{const d=from(c.x,c.z);return 
 
 // ---- when ----
 /** start one now. kind 'crime' or 'attack', otherwise they take turns */
-export function call(kind,o){if(M.on||M.ev||!free())return null;kind||=turn++%2?'crime':'attack';return(kind==='attack'?attack(o)||crime():crime()||attack(o))}
+export function call(kind,o){if(M.on||M.ev||!free())return null;kind||=turn++%2?'crime':'attack';return(kind==='attack'?attack(o)||crime():crime(o)||attack(o))}
 export function step(dt){Mi.stepLying(dt);const ev=M.ev;if(ev){ev.t+=dt;if(Sp.S.mode>1||pl.y>2400)Mi.stop();return}if(!lv)return;
  if(M.on){S.crime=Math.max(S.crime,45);S.attack=Math.max(S.attack,80);return}
- S.crime-=dt;S.attack-=dt;/* bodies are made one at a time beforehand, so nothing stutters when it starts */if(S.attack<20&&(n++%20)===0)Mi.stock('bot',strength().size)&&Mi.stock('drone',3);else if(S.crime<15&&n++%20===0)for(const k of LOOKS)if(!Mi.stock(k,2))break;
+ S.crime-=dt;S.attack-=dt;/* bodies are made one at a time beforehand, so nothing stutters when it starts */if(S.attack<20&&(n++%20)===0)Mi.stock('bot',strength().size)&&Mi.stock('drone',3);else if(S.crime<20&&n++%20===0)for(const k of[...LOOKS,...MASKED])if(!Mi.stock(k,k==='terror'?strength().gang+1:2))break;
  if(S.attack<=0){if(!free()||!attack())S.attack=8}else if(S.crime<=0){if(!free()||!crime())S.crime=8}}
 let n=0;

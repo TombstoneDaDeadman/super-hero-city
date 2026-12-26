@@ -70,6 +70,8 @@ function traffic(){ // one-way avenues and streets that take turns at the lights
  const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);beams=new T.InstancedMesh(g,pool,moving.length*3);moving.forEach((c,i)=>{c.n=i;beams.setColorAt(i*3,new T.Color(3.4,3.1,2.6));beams.setColorAt(i*3+2,new T.Color(-.86,-.86,-.84));beams.setColorAt(i*3+1,new T.Color(2.2,.12,.08))});beams.frustumCulled=false;beams.renderOrder=3;world.add(beams);moving3.add(beams)}
 /** pull a moving car out of traffic; it becomes a loose object */
 export function takeCar(c){const a=c.l.cars,i=a.indexOf(c);if(i<0)return null;a.splice(i,1);forget(c);moving.splice(moving.indexOf(c),1);const Z=new T.Matrix4().makeScale(0,0,0);for(let j=0;j<3;j++)beams.setMatrixAt(c.n*3+j,Z);const m=meshes[c.k*2],z=c.l.axis==='z';return{geo:m.geometry,mat:m.material,col:c.tc,x:c.pos[0],y:c.pos[1],z:c.pos[2],r:z?(c.l.dir>0?0:Math.PI):(c.l.dir>0?Math.PI/2:-Math.PI/2),vx:z?0:c.v*c.l.dir,vz:z?c.v*c.l.dir:0,k:c.k}}
+/** one car by itself, for the city events */
+export function oneCar(k,col){const o=meshes[k*2],m=new T.InstancedMesh(o.geometry,o.material,1);m.setMatrixAt(0,new T.Matrix4());m.setColorAt(0,new T.Color(...col));m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.keep=1;return m}
 let meshes=[],beams;export const moving3=new Set();const M=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3(),ONE=new T.Vector3(1,1,1),V2=new T.Vector3(),eu=new T.Euler();
 export function stepTraffic(dt,time,pl,eye){for(const m of meshes)m.count=0;drive(lanes,dt,time,phase(time),pl);for(const l of lanes)for(const c of l.cars){
    const x=l.axis==='z'?l.c+c.lat:c.s,z=l.axis==='z'?c.s:l.c+c.lat;c.pos[0]=x;c.pos[2]=z;const y=c.pos[1]=G(x,z);

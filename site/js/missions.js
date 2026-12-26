@@ -52,12 +52,12 @@ function colossus(){const g=new T.Group(),J={};const at=(f,x,y,z,p=g)=>{const q=
  g.userData.J=J;g.scale.setScalar(BIG);return g}
 /* bodies are used again, so that events all day long do not fill up the memory */const pool={};
 function soldier(o){const k=o.look||'bot',old=pool[k]?.pop();if(old){old.scale.setScalar(1);return old}const {root,J}=body(k);root.userData.J=J;root.userData.pool=k;return root}
-const away=m=>{group.remove(m);const k=m.userData.pool;if(k)(pool[k]||=[]).push(m);else m.traverse(q=>{if(q.geometry&&q.geometry!==ballG&&q.geometry!==boltG)q.geometry.dispose()})};
+const away=m=>{group.remove(m);if(m.userData.keep){m.dispose?.();return}const k=m.userData.pool;if(k)(pool[k]||=[]).push(m);else m.traverse(q=>{if(q.geometry&&q.geometry!==ballG&&q.geometry!==boltG)q.geometry.dispose()})};
 /** make some bodies ahead of time, one per call; true once there are enough */
 export function stock(k,n){const have=(pool[k]||=[]).length+foes.filter(f=>f.m.userData.pool===k).length;if(have>=n)return true;const L=pool[k];pool[k]=[];const m=k==='drone'?drone():soldier({look:k});pool[k]=L;L.push(m);return false}
 const MESH={soldier,drone,wisp,rift,bomb,jammer,colossus};
 /** add an enemy; hit(damage, kind) is called by every weapon */
-export function foe(kind,x,y,z,o={}){const m=MESH[kind](kind==='soldier'?o:o.R);const f={kind,m,p:new V(x,y,z),v:new V(),home:new V(x,y,z),R:1.2,hp:3,t:Math.random()*2,ph:Math.random()*6,yaw:0,flash:0,seen:new WeakSet(),...o};f.h={x:f.R,y:f.R*.5,z:f.R};f.max=f.hp;f.dist||=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-f.p.y,Z-f.p.z)-f.R;
+export function foe(kind,x,y,z,o={}){const m=o.mesh||MESH[kind](kind==='soldier'?o:o.R);const f={kind,m,p:new V(x,y,z),v:new V(),home:new V(x,y,z),R:1.2,hp:3,t:Math.random()*2,ph:Math.random()*6,yaw:0,flash:0,seen:new WeakSet(),...o};f.h={x:f.R,y:f.R*.5,z:f.R};f.max=f.hp;f.dist||=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-f.p.y,Z-f.p.z)-f.R;
  f.hit=(d,k,o)=>{if(f.dead)return;if(f.armour)d=f.armour(d,k);if(d<=0)return;if(k!=='punch')Sfx.at(f.kind==='soldier'?'hit0':'metal',f.p.x,f.p.y,f.p.z,.24,110,1,.19);f.hp-=d;f.flash=1;f.onhit?.(d,k,o);if(f.hp<=0){f.dead=true;fall(f,o)}};m.position.copy(f.p);group.add(m);foes.push(f);return f}
 const drop=f=>{away(f.m);const i=foes.indexOf(f);if(i>=0)foes.splice(i,1)};
 function fall(f){const p=f.p;if(f.kind==='soldier'){f.down=0;f.quiet=true;f.dist=()=>99;H.st.shake=Math.max(H.st.shake,.2);return}if(f.kind==='wisp'){F.puff(p.x,p.y,p.z,{n:26,v:7,life:.6,size:.4,c:[2,.9,4.6],a:.9,add:1,drag:3});drop(f)}else if(f.kind==='rift'){F.ring(p.x,p.y,p.z,f.R*5,{rx:Math.PI/2,ry:f.yaw,c:[1.6,.8,3.4],life:.8});F.puff(p.x,p.y,p.z,{n:60,v:16,life:1,size:.8,c:[2,.9,4.6],a:.9,add:1,drag:2});B.blast(p.x,p.y-f.R,p.z,f.R*2.4,12,{up:.8});H.st.shake=.9;hooks.rumble(1,1,400);drop(f)}else if(f.kind!=='colossus'){F.boom(p.x,p.y,p.z,1);F.chips(p.x,p.y,p.z,2,[.18,.19,.21],p.y-8);H.st.shake=Math.max(H.st.shake,.3);hooks.rumble(.5,.4,200);drop(f)}}
@@ -177,7 +177,7 @@ function* stretch(){const x=P.ax(3),z=P.S[13].z;hooks.drop(x,z+16,null,0);yield*
  M.big='Who is flying these?';M.boss={f:j,name:'Drone antenna'};while(!j.dead){say(pl.y>b.top-2?'Hold for one enormous fist, and let go':'Grab a wall and slingshot yourself onto that roof',j.p);yield}
  M.boss=null;M.mark=null;M.goal='';M.slow=.3;for(let i=0;i<6;i++){H.explode(j.p.x+R(-3,3),j.p.y+R(0,5),j.p.z+R(-3,3),6,8,1.6);yield* wait(.06)}M.slow=1;M.big='Told you it was within reach';yield* wait(2)}
 /* for events.js */
-export{trooper,wait,clear,alive,say,lose,hurt,R,BIG,dt_ as tick};
+export{shootAt,trooper,wait,clear,alive,say,lose,hurt,R,BIG,dt_ as tick};
 const PLAY={fight,stretch,power,speed,vigil,magic};
 // ---- starting, ending, one frame ----
 export function init(h){hooks=h}

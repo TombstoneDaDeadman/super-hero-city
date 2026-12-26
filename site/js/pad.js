@@ -21,9 +21,9 @@ function use(on){if(pad.active===on)return;pad.active=on;document.body.classList
 addEventListener('keydown',()=>use(false));addEventListener('pointerdown',()=>use(false));
 
 // ---- menus ----
-const items=s=>[...s.querySelectorAll('button,select')].filter(e=>!e.disabled&&e.offsetParent!==null);
+const items=s=>[...s.querySelectorAll('button,select,input[type=range]')].filter(e=>!e.disabled&&e.offsetParent!==null);
 function mark(e){sel?.classList.remove('sel');sel=e;if(e){e.classList.add('sel');e.scrollIntoView({block:'nearest'})}}
-function go(d){const L=items(open);if(!L.length)return;let i=L.indexOf(sel);if(sel?.tagName==='SELECT'&&(d==='l'||d==='r')){const n=clamp(sel.selectedIndex+(d==='r'?1:-1),0,sel.options.length-1);if(n!==sel.selectedIndex){sel.selectedIndex=n;sel.dispatchEvent(new Event('change'))}return}
+function go(d){const L=items(open);if(!L.length)return;let i=L.indexOf(sel);if(sel?.type==='range'&&(d==='l'||d==='r')){sel[d==='r'?'stepUp':'stepDown']();sel.dispatchEvent(new Event('input'));return}if(sel?.tagName==='SELECT'&&(d==='l'||d==='r')){const n=clamp(sel.selectedIndex+(d==='r'?1:-1),0,sel.options.length-1);if(n!==sel.selectedIndex){sel.selectedIndex=n;sel.dispatchEvent(new Event('change'))}return}
   if(d==='u')i=i<=0?L.length-1:i-1;else if(d==='d')i=(i+1)%L.length;else return;mark(L[i])}
 function cross(){const e=$('#cross');e.hidden=!(useCross&&open?.id==='map');if(e.hidden)return;const r=$('#bigmap').getBoundingClientRect();e.style.left=r.left+cx*r.width+'px';e.style.top=r.top+cy*r.height+'px'}
 function menus(dt,hit,ax){const s=[...document.querySelectorAll('section')].find(s=>!s.hidden)||null;
