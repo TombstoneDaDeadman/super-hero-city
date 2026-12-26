@@ -1,3 +1,4 @@
+import * as Sfx from './sound.js';
 // The weather Thor commands: clear, rain, thunderstorm, snow, hurricane. Rain and snow fall around the camera, drawn and moved
 // by the graphics card. One height picture of the city from above tells every surface and every drop what has open sky over it.
 import * as T from 'three';
@@ -62,7 +63,7 @@ export function flash(x,y,z,k=1){U.uFlP.value.set(x,y,z);U.uFlC.value.setRGB(Mat
 /** lightning between two points or two moving things; see strike() in lightning.js */
 export const jag=Li.strike;
 /** a bolt from the clouds to a point (or to something that moves) */
-export function bolt(x,y,z,o={}){const h=o.h??230,k=o.k??1,top=[x+rn(-45,45),y+h,z+rn(-45,45)];Li.strike(top,o.to||[x,y,z],{w:(o.w??.085)*k,br:o.br??11,sky:1,rough:.10,halo:o.far?.8:1});flash(x,y+45,z,1.6*k);now.fla=Math.max(now.fla,(o.fla??.75)*k);again=.13;
+export function bolt(x,y,z,o={}){Sfx.at('storm',x,y,z,o.far?.39:.56,640,o.far?.84:1,o.far?1.5:.45,true);const h=o.h??230,k=o.k??1,top=[x+rn(-45,45),y+h,z+rn(-45,45)];Li.strike(top,o.to||[x,y,z],{w:(o.w??.085)*k,br:o.br??11,sky:1,rough:.10,halo:o.far?.8:1});flash(x,y+45,z,1.6*k);now.fla=Math.max(now.fla,(o.fla??.75)*k);again=.13;
  if(!o.far){/* it runs out along the ground */for(let i=0;i<6;i++){const a=i*1.05+rn(-.4,.4),r=rn(1.6,4.6)*k;Li.strike([x,y+.12,z],[x+Math.cos(a)*r,y+rn(.05,.25),z+Math.sin(a)*r],{w:.016,br:2,life:rn(.16,.34),halo:.5})}
   F.puff(x,y+.3,z,{n:2,v:0,life:.13,size:2.6*k,c:[1.8,2.7,5.6],a:.7,add:1});F.puff(x,y+.3,z,{n:30,v:12,life:.55,size:.07,c:[5,6,9],a:1,add:1,g:14,drag:.7,shape:2,floor:y-4});F.ring(x,y+.12,z,8*k,{c:[.8,1.3,2.6],life:.35,a:.35})}}
 /** where a line straight down from the sky first lands */

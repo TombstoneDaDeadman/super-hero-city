@@ -70,3 +70,11 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 Hero tests: `node shot.mjs index.html 160x90 @herotest.js`, `climb.js` for climbing, `node roam.mjs 45 SEED HERO` for random walks as hero 0 to 3, `node hero.mjs OUTDIR 1920x1080 [names]` for a picture of every power.
 
 Missions: `missiontest.js` holds a player that plays each mission (replace ONLY with the hero, LIMIT with seconds). Waterfront: `node shot.mjs index.html 160x90 @piertest.js` walks the pier and takes every ride. Space: `node shot.mjs index.html 160x90 @spacetest.js` flies to the Moon and home, and `@suntest.js` to the Sun and home (change '1' to '2' or '3' in it for sunset and night). City events: `@eventtest.js` (every hero against every kind, about a minute; replace ALL with one hero to run them side by side) and `node eventshots.mjs 1.5 [numbers]` for pictures. Fighting: `@meleetest.js` wins the street fight with every hero and checks the eye beams. `@locktest.js` checks the vigilante's automatic targeting (`lock` in heroes.js). `node studio.mjs OUTDIR 1200x1600 [hero, view or hero-view]` takes the heroes' reference pictures on a plain backdrop. `node hud.mjs OUTDIR` takes pictures with the on-screen display.
+
+## Sound effects
+
+Enter the city, then open Controls (H) and choose Effects. Off, Quiet, Normal (default) and Loud are saved separately from Music. Press U to cycle music levels. Sound starts after user interaction. Serve the entire site folder, including site/sfx.
+
+The 31 MP3 assets were edited from original Sound generations. Ambient loops are crossfaded. The effects mixer in site/js/sound.js handles playback, level changes, stereo positioning, distance, thunder delay and limits on overlapping sounds. Nearby traffic and rail cars, altitude, shelter, park and harbor locations, speed, weather and hero state drive the mix. Individual actions call Sfx.cue for local feedback or Sfx.at for world sounds.
+
+To audition, walk through Midtown, fly above traffic, and visit Lantern Pier. Try Atlas's beams, the Vigilante's pistols, and Thor's B weather cycle and right-click sky bolt. Start a street fight to compare swings with contact. The music test checks both sets of audio requests.

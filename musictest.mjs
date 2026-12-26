@@ -8,7 +8,10 @@ await p.evaluate('self.__stop=1;0');await p.waitForTimeout(400);
 await p.evaluate("document.querySelector('#go').click()");await p.waitForTimeout(300);await p.mouse.click(200,100);await p.waitForTimeout(3500);let q=await S();ok('plays after a click',q.playing?.filter(Boolean).length===1&&q.db>-60,JSON.stringify(q));ok('soft by default',q.level==='soft'&&Math.abs(q.gain-.22)<.01);const c0=q.cur;
 await p.evaluate('(()=>{const m=G.Mu.state(),e=m.P[m.cur].el;e.currentTime=60})()');q=await S();ok('stays in the background in a loud part',q.db<-24&&q.db>-45,q.db.toFixed(1)+' dB');
 for(let i=0;i<2;i++){const c=q.cur;await p.evaluate('(()=>{const m=G.Mu.state(),e=m.P[m.cur].el;e.currentTime=e.duration-4.2})()');await p.waitForTimeout(2600);q=await S();ok('hands over to the other track, both sound for a moment',q.cur===1-c&&q.playing.every(Boolean),JSON.stringify(q.at));await p.waitForTimeout(2200);q=await S();ok('then only the new one',q.playing.filter(Boolean).length===1&&q.playing[q.cur]&&q.at[q.cur]<12&&q.db>-70,JSON.stringify(q))}
-ok('each track is fetched once',got.length===2,got.join());
+const music=got.filter(f=>f.startsWith('site/music/')),effects=got.filter(f=>f.startsWith('site/sfx/'));
+ok('each track is fetched once',music.length===2&&new Set(music).size===2,music.join());
+const expected=fs.readdirSync('site/sfx').filter(f=>f.endsWith('.mp3'));
+ok('each effect is fetched once',effects.length===expected.length&&expected.every(f=>effects.includes('site/sfx/'+f)),effects.length);
 await p.evaluate('self.__stop=0');for(const w of['louder','off']){await p.keyboard.press('KeyU');q=await S();ok('U: '+w,q.level===w&&(w==='off'?!q.playing.some(Boolean):Math.abs(q.gain-.4)<.01),q.gain)}const at=q.at[q.cur];
 for(const w of['quiet','soft']){await p.keyboard.press('KeyU');q=await S();ok('U: '+w,q.level===w&&q.playing[q.cur],q.gain)}ok('goes on where it stopped',q.at[q.cur]>at&&q.at[q.cur]<at+14,at+' to '+q.at[q.cur]);ok('button agrees',await p.evaluate("document.querySelector('.music').textContent")==='Music: softU');ok('remembered',await p.evaluate("localStorage.getItem('shc-music')")==='2');
 console.log(bad+' failures');await b.close();srv.close()
