@@ -53,7 +53,11 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   else if(po<18.5){float t=.5+.5*sin(uTime*1.3+sd*9.);a=vec3(1.45+.08*t,2.25+.06*t,.42+.12*t);e.x=.30;}             // both hands to the mouth
   else if(po<19.5||po>20.5&&po<21.5){if(s>0.){a=vec3(.12,2.02+.01*wv,.10);e.x=1.12;}else if(po<19.5){a=vec3(-.42,.62,.14);e.y=.80;}}   // a bow, or a nod, with the right hand on the heart
   else if(po<20.5)a=s>0.?vec3(.30,.90,.08):vec3(.78,.42,.02);                                              // on one knee: one hand on the spear, one on the knee
-  else if(po<22.5){if(s>0.)a=vec3(.36,.82,.10);}}                                                          // a guard's bow, the spear stays where it is
+  else if(po<22.5){if(s>0.)a=vec3(.36,.82,.10);}
+  else if(po<23.5){float t=fract(uTime*.42+sd*7.),k=t<.62?smoothstep(.05,.60,t):1.-smoothstep(.62,.74,t);a=s>0.?mix(vec3(.62,.62,.04),vec3(2.15,1.35,.30),k):vec3(.74,.55,.0);}   // a smith at the anvil
+  else if(po<24.5){if(s>0.)a=vec3(2.35,1.35,.30);}                                                         // something heavy on the shoulder
+  else if(po<25.5){a=vec3(.62,1.02,.02)+.02*w*A;e.x=.30;}}   // a chest in both arms
+                                                         // a guard's bow, the spear stays where it is
  void bend(inout vec3 p,inout vec3 n){float kd=kind(),w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,sd=iA.w,run=smoothstep(1.05,1.6,A),still=1.-smoothstep(.05,.45,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;
   float sB=is(6.5,7.5),sG=is(7.5,8.5),sit=sB+sG,fl=is(4.5,6.5),fa_=iA.z>4.5&&iA.z<6.5?clamp(iA.z-5.,0.,1.):0.;float kn=is(19.5,20.5),bo=is(18.5,19.5),nd=is(20.5,21.5),gb=is(21.5,22.5);still*=(1.-sit-fl)*(1.-kn-.7*(bo+gb));
   float dh=bob(A,run);
@@ -72,7 +76,7 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
    if(!sk){float k1=smoothstep(.13,.05,p.y);if(k1>0.){vec3 k=vec3(0.,.075,.03);mat3 m2=rx(clamp(an,-1.1,1.1)*k1);p=m2*(p-k)+k;n=m2*n;}}
    vec3 kn=vec3(0.,.48,.004);mat3 mk=rx(sh*w2);p=mk*(p-kn)+kn;n=mk*n;vec3 hp=vec3(0.,.92,.01);mk=rx(th*w1);p=mk*(p-hp)+hp;n=mk*n;}
   if(kd>4.5){float k=w1;p.z+=k*(.045*sin(uTime*1.7+sd*30.+p.x*6.)+.28*min(A,1.6)+.02);p.x+=k*.03*sin(uTime*1.1+sd*20.+p.y*3.);p.y=mix(p.y,max(p.y,.90),sit);}
-  float lean=is(2.5,3.5),st_=is(17.5,18.5);
+  float lean=is(2.5,3.5)+.7*is(22.5,23.5)-.12*is(24.5,25.5),st_=is(17.5,18.5);
   if(kd>2.5&&kd<3.5){float look=min(1.,abs(iP.z)*5.),yw=still*(1.-look)*(.55*sin(uTime*.31+sd*60.)*smoothstep(.2,.9,sin(uTime*.23+sd*33.))),wt=is(13.5,14.5),ch=is(14.5,15.5),up=is(.5,2.5),dn=is(3.5,4.5)+sB,tk=is(9.5,10.5);
    yw*=1.-up-.7*dn-tk-wt;yw+=iP.z*(1.-up-dn-wt)+tk*.12*sin(uTime*.9+sd*12.)+wt*.30;float pt=.36*up-.34*dn+tk*.06*sin(uTime*2.2+sd*17.)-.42*wt-.10*ch+.22*st_-.42*bo-.30*nd-.34*gb-.46*kn+still*.03*sin(uTime*.5+sd*70.)-.45*fl*fa_;
    vec3 k=vec3(0.,1.49,.012);mat3 m=ry(yw*w1)*rz(still*.05*sin(uTime*.27+sd*80.)*w1)*rx((pt+(.05+.02*cos(2.*iA.x))*A+.12*old)*w1);p=m*(p-k)+k;n=m*n;}
@@ -95,6 +99,7 @@ const VD=BEND+'attribute vec4 iS,iT,iU,iL,iH;'+VARY+`
   else if(r>51.5&&r<54.5){float h=hs(iA.w*9.1);c=h<.4?vec3(.085,.042,.020):h<.7?vec3(.035,.022,.015):vec3(.15,.078,.035);if(r>52.5)c*=.75;}
   else if(r>70.5&&r<71.5){float h=hs(iA.w*5.3);c=h<.4?vec3(.13,.055,.022):h<.7?vec3(.02):iU.rgb*.6;}
   else if(r>25.5&&r<26.5){float h=hs(iA.w*3.1);c=h<.5?vec3(.16,.11,.07):h<.8?vec3(.30,.28,.25):vec3(.05,.04,.035);}
+  else if(r>99.5){float h=hs(iA.w*6.1);c=r<100.5?(h<.5?vec3(.034,.029,.028):h<.8?vec3(.055,.037,.028):vec3(.026,.030,.037)):r<101.5?vec3(.15,.16,.18):r<102.5?iT.rgb:r<103.5?(h<.55?vec3(.36,.29,.20):h<.85?vec3(.20,.17,.14):vec3(.46,.44,.41)):r<104.5?iU.rgb:r<105.5?vec3(.050,.031,.022):r<106.5?vec3(.095,.054,.031):r<107.5?vec3(.115,.070,.040):r<108.5?vec3(.36,.38,.41):vec3(.085,.060,.045);}
   vC=c;vQ=vec4(iU.w,iA.w,q,iB.z);}`;
 const VDEP=BEND+'';
 const PAINT=`
@@ -197,6 +202,19 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   else if(m<75.5){c=vec3(.6);}
   else if(m<76.5){c=vec3(.10,.055,.026)*(.7+.6*vn(vec2(R.x*300.,R.y*8.)));if(fract(R.y*1.6)<.05){c=gold;gM=1.;gR=.3;}}
   else{c=vec3(.10,.55,.65);gE+=vec3(.12,.85,.95)*(.7+1.3*smoothstep(.02,.0,ax-.0))*1.1;}
+ }else if(m>99.5){ // the giants of Jotunheim: leather, iron, rough cloth, pelts
+  float n1=vn(R.xy*26.+R.z*22.),n2=vn(R.xy*95.+R.z*80.),wr=smoothstep(.72,.96,vAO)*smoothstep(.45,.75,n1*.6+n2*.4);gR=.62;
+  if(m<100.5){float hb=R.y>1.31?0.:(R.y-1.03)/.070,f=fract(hb);c*=.70+.55*n1;c=mix(c,c*3.0+.02,wr*.45);gR=.48+.2*n2;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.30;
+   if(ax<.27&&R.y<1.31&&R.y>1.03){c*=1.-.55*smoothstep(.12,.0,f);vec2 g=vec2(fract(atan(R.x,-R.z)*4.5+.25)-.5,(f-.30)*.55);float d=length(g*vec2(.055,.070*1.6)/.0075);c=mix(c,vec3(.20,.20,.21),smoothstep(1.1,.9,d));if(d<1.)gM=.8;}
+   if(R.y>1.32&&R.z<-.05&&ax<.17)c=mix(c,vec3(.13,.030,.024),.8*lin(abs(R.y-1.385-(ax-.07)*.5)-.012,.0022)*step(.025,ax)*step(ax,.125));
+   if(R.y<1.03){float u=atan(R.x,-R.z)/3.14159*4.5;c*=1.-.4*lin(fract(u)-.5,.02);}gE+=envCol(reflect(-V,WN),.6)*.010*uDay;}
+  else if(m<101.5||m>107.5&&m<108.5){c*=.55+.6*n1+.2*n2;gM=.85;gR=.34+.25*n2;c=mix(c,vec3(.09,.045,.025),.5*smoothstep(.62,.8,vn(R.xy*19.+R.z*31.))*step(m,101.5));gE+=envCol(reflect(-V,WN),.4)*c*.35;if(m>107.5&&R.z<-.235)c*=1.7;}
+  else if(m<102.5||m>103.5&&m<104.5){c*=.60+.45*vn(R.xy*7.+R.z*6.)+.22*n2;c*=1.+rl_(vWP)*.25*(vn(vec2((R.x+R.z*.6)*620.,R.y*210.))-.5);gR=.92;gN+=(vec3(n2,vn(R.yz*60.),n1)-.5)*.2;c*=1.-.35*smoothstep(.62,.40,R.y)*n1;}
+  else if(m<103.5){float s1=vn(vec2(atan(R.x,R.z-.02)*46.,R.y*42.+vn(R.xz*44.)*5.)),s2=vn(vec2(atan(R.x,R.z-.02)*130.,R.y*36.));c*=.30+.85*s1+.45*s2;gR=1.;gN+=vec3(s1-.5,s2-.5,s1-.5)*.8;gE+=c*pow(gz,2.)*.35*uMid;}
+  else if(m<105.5){c*=.65+.6*n1;c=mix(c,vec3(.02),step(R.y,.035)*.7);if(R.y>.36)c=vec3(.24,.19,.14)*(.35+1.0*vn(vec2(atan(R.x-sign(R.x)*.1,R.z)*30.,R.y*50.+n1*3.)));gR=.6;}
+  else if(m<106.5){c*=.55+.75*n1;c=mix(c,vec3(.02,.016,.014),.6*smoothstep(.5,.75,vn(R.xy*9.+3.)));c*=1.-.35*lin(abs(R.x)-.175,.0025);gR=.66;}
+  else if(m<107.5){float q=vn(vec2(R.x*240.+R.z*200.,R.y*14.));if(ax<.30&&R.z<-.2&&R.y>.95&&R.y<1.3||R.y>1.5&&ax<.42&&R.x>.05){q=vn(vec2((R.x+R.y)*60.,R.z*9.));float k=R.y>1.5?abs(R.z-.02):9.;c*=1.-.5*lin(fract((R.y>1.5?atan(R.x-.215,R.y-1.69)*2.4:R.y*14.))-.5,.05);if(abs(k-.15)<.014||abs(k-.21)<.014){c=vec3(.12,.12,.13);gM=.8;}}c*=.55+.8*q;if(R.y>.95&&R.y<1.12&&ax>.36&&ax<.40&&R.z<-.03)c=mix(c,vec3(.10,.022,.018),.9);gR=.7;}
+  else{vec2 g=vec2(R.z+.02,R.y-1.065);float a=0.;for(int i=-1;i<2;i++){vec2 q=vec2(g.x*.80+g.y*.60,-g.x*.60+g.y*.80)-vec2(0.,float(i)*.075);float w=.017*(1.-pow(abs(q.x)/(.15-.02*abs(float(i))),2.));a=max(a,inn(abs(q.y)-w)*step(0.,w));}c*=.55+.7*vn(vec2(g.x*30.,g.y*8.));c*=1.-.5*lin(fract(g.x*11.)-.5,.045);c=mix(c,vec3(.24,.030,.024)*(.7+.6*n1),a*.92);gR=.7;}
  }else{ // Asgard
   c*=.82+.28*vn(vec2(R.x*8.+R.y*3.,R.y*5.+R.z*8.));gR=.86;gN+=(vec3(vn(R.xy*34.+R.z*20.),vn(R.yz*31.+3.),vn(R.zx*33.+7.))-.5)*.16;c*=1.+.18*(vn(vec2((R.x+R.z*.6)*800.,R.y*260.))-.5);
   float a=atan(R.x,-R.z),hy=m<80.5?.60:m<81.5?(fem?.10:0.):m<82.5?.70:m<83.5?.06:m<86.5?.05:m<87.5?.24:0.,hw=m>85.5&&m<86.5||m>82.5&&m<83.5?.055:.036,tr=0.;if(hy>0.){float v=(R.y-hy-hw*1.05)/hw;tr=step(abs(v),1.05)*step(R.y,.9);if(tr>0.)c=mix(c*.55,m<82.5&&m>81.5?c*1.9:gold*.8,knot(vec2(a*(m>85.5||m>82.5?13.:15.),v)));}
@@ -220,6 +238,7 @@ const FARC=`vec3 R=vR,c=vC;float m=vMt,ax=abs(R.x),pt=vQ.z;gR=.8;c*=.86+.26*vn(v
  else if(m>49.5&&m<50.5){if(R.y<.028)c=vec3(.6);}
  else if(m>59.5&&m<60.5||m>91.5&&m<92.5){c=gold;gM=1.;gR=.35;}else if(m>75.5&&m<76.5)c=vec3(.10,.055,.026);else if(m>76.5&&m<77.5){c=vec3(.1,.55,.65);gE+=vec3(.12,.85,.95)*1.6;}
  else if(m>25.5&&m<26.5)c*=.8;else if(m>81.5&&m<82.5&&pt>.5)c=vec3(.075,.042,.022);else if(m>89.5&&m<90.5){c=vec3(.10,.105,.115);gM=.8;gR=.5;}else if(m>90.5&&m<91.5){c=vec3(.17,.19,.22);gM=.9;gR=.38;if(R.y>1.62)c=mix(c,gold,step(abs(R.y-1.690),.012));}
+ if(m>99.5){float n1=vn(R.xy*26.+R.z*22.);c*=m<100.5?.75+.6*n1:m>102.5&&m<103.5?.5+.9*vn(R.xy*60.+R.z*50.):.8+.35*n1;if(m>100.5&&m<101.5||m>107.5&&m<108.5){gM=.8;gR=.45;}if(m>108.5){vec2 g=vec2(R.z+.02,R.y-1.065);float y=(-g.x*.6+g.y*.8)/.075;if(abs(y)<1.4&&abs(fract(y+.5)-.5)<.2&&abs(g.x*.8+g.y*.6)<.13)c=vec3(.22,.03,.024);}}
  float hy=m<79.5?0.:m<80.5?.60:m<81.5?0.:m<82.5?.70:m<83.5?.06:m<85.5?0.:m<86.5?.05:m<87.5?.24:0.;if(hy>0.&&abs(R.y-hy-.05)<.04)c=mix(c,gold*.6,.6);
  c*=mix(1.,vAO,.55);gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`;
 const make=(near)=>{const m=new T.MeshStandardMaterial(),key=near?'pedN':'pedF';patch(m,key,{vd:VD,fd:VARY+PAINT+'float rl_(vec3 p){return 1.-smoothstep(4.,11.,distance(cameraPosition,p));}',fc:near?NEAR:FARC});const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\ndress(position);vec3 pj=position;bend(pj,objectNormal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=pj;')};return m};
@@ -229,9 +248,11 @@ let geos=null,job=null;
 /** for the criminals in thugs.js: the same pieces and the same paint on a body of their own */
 export const pieces=()=>geos,PAINTS={VARY,VD:VD.replace('ao();','aO;'),PAINT,NEAR,ROT};
 /** fetch and unpack the pieces, once */
-export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};
- for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}
+export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};await adopt(d,[p,n,a,i]);
  hard();nearM=make(true);farM=make(false);depM=depth()})()}
+/** more pieces of the same kind, from a module of their own */
+export async function adopt(d,u){const [p,n,a,i]=u||await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);
+ for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}}
 /** a hard hat, turned on the lathe: crown, a rib over the top, and a brim that is longer in front */
 function hard(){const p=[],n=[],a=[],o=[],ix=[],N=36,V=[[0,1.803],[.030,1.801],[.058,1.791],[.082,1.771],[.097,1.744],[.103,1.716],[.104,1.698],[.121,1.690],[.120,1.684],[.100,1.688]];
  for(const [r,y] of V)for(let i=0;i<=N;i++){const t=i/N*6.28319,s=Math.sin(t),c=-Math.cos(t),front=Math.max(0,-c),brim=r>.11?1:0,rib=y>1.735?Math.exp(-Math.pow(r*s/.016,2))*.006:0;p.push(r*s*.96,y+rib-brim*front*.006,.006+r*c*1.16-brim*front*front*.030);n.push(0,0,0);a.push(42,3,255,0);o.push(y<1.689?.35:.95)}
