@@ -32,7 +32,7 @@ export const strong=()=>hero==='power'||hero==='thor'||hero==='freya'||hero==='o
 export const spacer=()=>hero==='power'||hero==='thor';
 HERO.odin={name:'Odin',line:'The Allfather, with the spear Gungnir',/* a story mission can set this: nobody chooses him then */locked:false,walk:5,run:20,jump:21,keys:[['melee','Four blows with Gungnir. Hold until it is full: the Wild Hunt rides'],['fire','Throw Gungnir. It never misses and comes back. Hold to charge'],['aim','Draw the rune: binding, fire, frost or protection'],['rune','Choose the next rune'],['a3','Become a flock of ravens'],['tri','The Word, enemies kneel. Next to a car, pick it up'],['ravens','Huginn and Muninn, they strike and show enemies through walls'],['port','Cut a portal to another world'],['jump','Huge jump, hold in the air to glide on his cloak']]};
 export const ORDER=['power','speed','vigil','magic','stretch','thor','freya','odin'];/** how much of a blow gets through to him */
-export const takes=()=>hero==='odin'?1.1-.8*Od.S.power:1;export const tall=()=>elastic.want>0;
+export const takes=()=>hero==='odin'?1-.82*Od.S.power:1;export const tall=()=>elastic.want>0;
 /** does a shield stop something that comes along (dx,dz)? The magic one is all round, Elastic Man's only covers the front */
 export const guard=(dx,dz)=>st.shield&&(hero==='magic'||hero==='odin'||hero==='stretch'&&Math.sin(pl.face)*dx-Math.cos(pl.face)*dz<.25*Math.hypot(dx,dz));
 export let hero='power';export const cur=()=>HERO[hero];

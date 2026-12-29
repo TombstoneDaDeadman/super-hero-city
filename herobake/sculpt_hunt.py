@@ -33,7 +33,7 @@ for f,lo,hi,h,n in((horse,(-.45,-.06,-1.62),(.45,2.22,1.12),.014,5200),(tail,(-.
     else:w=S(.05,.9,z)*(y>1.5)*(np.hypot(x-.4,0)>.06);k=np.where(w>0,5,4)
     V.append(v);N.append(n_);T.append(t+c);L.append(np.stack([k,w*1000],1));c+=len(v);print(f.__name__,v.shape,t.shape)
 v,n,t,l=map(np.concatenate,(V,N,T,L));q=lambda a,s:base64.b64encode(np.round(a*s).astype('<i2').tobytes()).decode()
-js='// Built by herobake/sculpt_hunt.py. Do not edit by hand.\nexport default{p:"'+q(v,14000)+'",n:"'+q(n,32000)+'",k:"'+q(l,1)+'",i:"'+base64.b64encode(t.astype('<u2').tobytes()).decode()+'"};\n';open('../site/js/hunt-data.js','w').write(js);print(len(js)//1024,'KB')
+js='// Built by herobake/sculpt_hunt.py. Do not edit by hand.\nexport default{p:"'+q(v,12000)+'",n:"'+q(n,32000)+'",k:"'+q(l,1)+'",i:"'+base64.b64encode(t.astype('<u2').tobytes()).decode()+'"};\n';open('../site/js/hunt-data.js','w').write(js);print(len(js)//1024,'KB')
 import cv2
 def view(R):
     a=v@R.T;m=n@R.T;im=np.zeros((500,760),np.float32)
