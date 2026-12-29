@@ -1,0 +1,27 @@
+// How a realm is made ready while the game goes on: built in small portions, handed to the graphics card in small portions, and its shaders
+// translated beforehand for the way the game really draws. Every realm should be loaded through these, so that no portal makes the picture stop.
+import * as T from 'three';
+/** the most time, in ms, that building may take out of one frame; ask for more when somebody is waiting at the portal */
+export const pace={ms:4,mb:3,worst:0,now:false};
+let gap=16;/* how long a frame takes; where frames are slow anyway, the portions grow with them, or the way would never open */
+const share=n=>Math.max(pace.now?n*3:n,n*gap/16*(pace.now?1.5:.6));
+/** waits until the next frame has been drawn (or a moment, when the page is hidden) */
+export const frame=()=>new Promise(r=>{const t=performance.now();let d=false;const f=()=>{if(!d){d=true;gap=Math.min(1500,performance.now()-t);r()}};requestAnimationFrame(()=>setTimeout(f,0));setTimeout(f,120)});
+/** runs a generator that yields between small jobs, and stops for a frame whenever the time is used up */
+export async function slices(it){let t=performance.now(),q=t;for(;;){const r=it.next(),n=performance.now();pace.worst=Math.max(pace.worst,n-q);if(r.done)return r.value;q=n;if(n-t>share(pace.ms)){await frame();q=t=performance.now()}}}
+const plain=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,side:T.DoubleSide});let tiny=null;
+const size=o=>{const g=o.geometry;let n=g.index?.array.byteLength||0;for(const k in g.attributes)n+=g.attributes[k].array.byteLength;return n};
+/** root: everything of the realm, already part of the scene and hidden; rt: the target the game draws the scene into (null: the screen) */
+export async function warm(R,scene,cam,root,rt=null){tiny||=new T.WebGLRenderTarget(4,4);const sent=new Set(),L=[];root.traverse(o=>{if(o.geometry&&(o.isMesh||o.isPoints))L.push(o)});
+ // shaders: made for the right target, and translated by the browser on the side. Only while they are being asked for may the realm count as visible
+ {const was=R.getRenderTarget(),v=root.visible;let job;try{R.setRenderTarget(rt);root.visible=true;job=R.compileAsync(root,cam,scene)}finally{root.visible=v;R.setRenderTarget(was)}await job.catch(()=>{})}
+ // shapes: each is drawn once, into a picture of four by four points
+ root.updateMatrixWorld(true);let sum=0;for(const o of L){const n=sent.has(o.geometry)?0:size(o),i=o.instanceMatrix?.array.byteLength||0;sent.add(o.geometry);
+  if(o.isMesh){const s={m:o.material,f:o.frustumCulled,v:o.visible,c:o.children},was=R.getRenderTarget(),sh=R.shadowMap.enabled,ac=R.autoClear;o.material=plain;o.frustumCulled=false;o.visible=true;o.children=[];try{R.shadowMap.enabled=false;R.autoClear=false;R.setRenderTarget(tiny);R.render(o,cam);if(o.customDepthMaterial){o.material=o.customDepthMaterial;R.render(o,cam)}}finally{R.setRenderTarget(was);R.shadowMap.enabled=sh;R.autoClear=ac;o.material=s.m;o.frustumCulled=s.f;o.visible=s.v;o.children=s.c}}
+  sum+=n+i+2e4;if(sum>share(pace.mb)*1e6){sum=0;await frame()}}
+ // and one true drawing of each kind, very small: some drivers finish a shader only when it is first used
+ {const seen=new Set(),small=rt?rt.clone():tiny;if(rt)small.setSize(4,4);const live=o=>{for(let p=o;p&&p!==root;p=p.parent)if(p===o?false:!p.visible)return false;return true};
+  for(const o of L){const k=o.material.uuid+(o.isInstancedMesh?'i':'');if(seen.has(k)||!live(o))continue;seen.add(k);const hid=[],sm=R.shadowMap,q=[sm.autoUpdate,sm.needsUpdate,R.getRenderTarget(),o.frustumCulled],hide=(c,v)=>{hid.push([c,c.visible]);c.visible=v};
+   for(const c of scene.children)if(!c.isLight&&c!==root)hide(c,false);hide(root,true);for(const c of L)hide(c,c===o);o.frustumCulled=false;
+   try{sm.autoUpdate=sm.needsUpdate=false;R.setRenderTarget(small);R.render(scene,cam)}finally{R.setRenderTarget(q[2]);sm.autoUpdate=q[0];sm.needsUpdate=q[1];o.frustumCulled=q[3];for(const [c,v] of hid.reverse())c.visible=v}await frame()}
+  if(rt)small.dispose()}}
