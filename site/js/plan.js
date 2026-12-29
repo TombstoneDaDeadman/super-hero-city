@@ -57,7 +57,7 @@ const SHOP=['diner','cafe','books','grocery','bar','clothes','laundry','pizza','
 export const NAMES={diner:['Skyline Diner','Blue Plate Diner','Night Owl Diner'],cafe:['Third Rail Coffee','Harbor Roast','Early Bird Cafe','Corner Cup'],books:['Paper Lantern Books','Old Town Books'],grocery:['Greenway Market','Union Grocery','Fresh Corner'],bar:['The Brass Lamp','Low Tide Tavern','The Iron Rivet'],clothes:['Thread & Tailor','Midtown Outfitters','Loom'],laundry:['Spin City Laundry','Bubble Laundromat'],pizza:['Luca\u2019s Pizza','Slice of Harbor','Two Brothers Pizza'],barber:['Sharp Edge Barber','Foundry Barbers'],electronics:['Volt Electronics','Circuit House'],records:['Needle Drop Records','B-Side Records'],gym:['Ironworks Gym','Citadel Fitness'],florist:['Wild Stem Florist','Petal & Vine'],arcade:['Pixel Palace Arcade','Extra Life Arcade'],pharmacy:['Meridian Pharmacy','CarePoint Drugs'],noodles:['Golden Noodle','Lucky Bowl'],bakery:['Morning Loaf Bakery','Sugar & Rye'],comics:['Longbox Comics','Splash Page Comics'],hardware:['Rivet Hardware','Nuts & Bolts'],
  bank:['Harbor Trust Bank','Citadel Savings'],hotel:['Hotel Meridian','The Beacon Hotel','Parkside Hotel'],office:['Union Plaza','Exchange Tower','Liberty Center','Beacon Building','Foundry House','Meridian Place'],apts:['The Highland','Parkview Arms','The Wexley','Citadel Court'],gallery:['Loft Gallery','White Box Gallery'],warehouse:['Dockside Storage','Pier Freight Co.'],
  police:['City Police'],hospital:['City General Hospital'],museum:['Museum of Natural Wonders'],library:['Public Library'],cityhall:['City Hall'],tower:['Sentinel Tower'],glasstower:['One Harbor Point'],press:['The Daily Signal']};
-export const buildings=[],blocks=[],courts=[];
+export const buildings=[],blocks=[],courts=[];/** the warehouse in his old neighborhood */export const OLD={b:null};
 const rnd=RNG(71421);let shopK=0;
 const SPECIAL={'4,13':'tower','3,21':'glasstower','1,8':'museum','5,3':'hospital','4,21':'cityhall','5,14':'library','1,14':'police','5,12':'press'};
 function add(b){b.id=buildings.length+1;const [nx,nz]=b.poly?[0,1]:[[0,1],[0,-1],[1,0],[-1,0]][b.dir];
@@ -65,7 +65,7 @@ function add(b){b.id=buildings.length+1;const [nx,nz]=b.poly?[0,1]:[[0,1],[0,-1]
   const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;b.door=b.dir<2?[cx,b.dir===0?b.z1:b.z0]:[b.dir===2?b.x1:b.x0,cz];
   b.y=G(b.door[0]+nx*.6,b.door[1]+nz*.6)+.16;b.W=b.dir<2?b.x1-b.x0:b.z1-b.z0;b.D=b.dir<2?b.z1-b.z0:b.x1-b.x0;
   if(!b.tiers)b.tiers=makeTiers(b);for(const t of b.tiers){t.y0+=b.y;t.y1+=b.y}b.top=b.tiers[b.tiers.length-1].y1;
-  const nm=NAMES[b.type];if(b.enter&&nm){b.name=nm[Math.floor(rnd()*nm.length)]}buildings.push(b);return b}
+  const nm=NAMES[b.type];if(b.enter&&nm){b.name=nm[Math.floor(rnd()*nm.length)]}/* the old warehouse of Atlas's story, see oldware.js: a low one in place of an empty house */if(!b.enter&&b.dir===3&&b.x1<-300&&cz>560&&cz<575){OLD.b=b;b.old=true;b.tiers=[{x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,y0:b.y,y1:b.y+11}];b.top=b.y+11}buildings.push(b);return b}
 function makeTiers(b){const {fh,gh}=b,H=b.h,n=Math.max(1,Math.round((H-gh)/fh)),T=[];const w=b.x1-b.x0,d=b.z1-b.z0;
   if(b.style===3||b.style===2||b.style===5||n<12||Math.min(w,d)<15){T.push({x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,y0:0,y1:gh+n*fh})}
   else{ // 1916-style setbacks: a street wall, then steps back, then a tower on about a quarter to a half of the lot

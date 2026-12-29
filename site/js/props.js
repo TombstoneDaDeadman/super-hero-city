@@ -2,13 +2,13 @@
 import * as T from 'three';
 import {Builder,C,tint,RNG,lerp,clamp} from './util.js';
 import * as P from './plan.js';
-import {world,lod,solid,box,holes} from './build.js';
+import {world,lod,solid,unsolid,box,holes} from './build.js';
 import {clutter} from './clutter.js';
 import {loose} from './bodies.js';
 import {outdoor,leaf,pool,steam,ledMat,U} from './shaders.js';
 import {skySt} from './transit.js';
 import {carGeo,carMat} from './cars.js';
-import {drive,driver,spread,pair,forget} from './drive.js';export {shutOff} from './drive.js';
+import {drive,driver,spread,pair,forget,shutOff,empty} from './drive.js';export {shutOff};
 const {G,S,ax,ROAD,PARK,LAKE}=P,R=RNG(808);
 /** instanced copies split into 200 m tiles so far ones can be dropped */
 export function scatter(geo,list,dist,cast=true,mat=outdoor,from=0){if(Array.isArray(geo)){scatter(geo[0],list,dist*.6,true);scatter(geo[1],list,130,true,leaf());scatter(geo[2],list,dist,true,leaf(),130);return}const m=new Map(),cell=dist<200||mat===leaf()?100:200;for(const o of list){const k=Math.floor(o.x/cell)+'_'+Math.floor(o.z/cell);(m.get(k)||m.set(k,[]).get(k)).push(o)}const M=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),c=new T.Color();
@@ -57,6 +57,7 @@ export function props(){
  for(const l of PL)post(l.x,l.z,4,.12);for(const e of BE){const q=Math.abs(Math.sin(e.r))>.7;e.sol=box(e.x-(q?.3:.85),G(e.x,e.z)-.2,e.z-(q?.85:.3),e.x+(q?.3:.85),G(e.x,e.z)+.48,e.z+(q?.85:.3))}for(const a of[T1,T2,T3])for(const t of a)if(!t.sol)t.sol=post(t.x,t.z,4,.2);
  scatter(tree(3,0),T1,900);scatter(tree(8,1),T2,900);scatter(tree(5,2),T3,900);scatter(lampGeo(),L,900);scatter(parkLamp(),PL,500);scatter(hydrant(),H,160);scatter(bin(),BN,160);scatter(bench(),BE,220);scatter(signal(),SG,520);scatter(mailbox(),MB,160);scatter(kiosk(),KS,260);
  /* police cars at the kerb: a row of them by the station, and one here and there */const st=P.buildings.find(b=>b.special==='police');[0,1].forEach(k=>PK[k].forEach((c,i)=>{const d=Math.hypot(c.x-st.door[0],c.z-st.door[1]);if(d<34||d>150&&(i+k*17)%83===41)parkedPolice.push(Object.assign(c,{pol:1,k,c:[0,1,parkedPolice.length*.127%1]}))}));
+ /* nobody parks in front of the old warehouse's door */if(P.OLD.b){const [x,z]=P.OLD.b.door;PK.forEach(L=>{for(let i=L.length;i--;)if(!L[i].pol&&Math.abs(L[i].x-x)<16&&Math.abs(L[i].z-z)<9){unsolid(L[i].sol);L.splice(i,1)}})}
  for(let k=0;k<3;k++)for(const pol of k<2?[false,true]:[false]){const L=PK[k].filter(c=>!!c.pol===pol);scatter(carGeo(k,0,0,pol),L,90,true,carMat(k,pol));scatter(carGeo(k,0,1,pol),L,230,false,carMat(k,pol),90)}
  detail(segs,SG,free,dd,post);
  self.clutterL=1;self.clutterN=clutter(scatter,{segs,trees:[...T1,...T2,...T3].filter(t=>t.street),lamps:L,free,dd,post});
@@ -71,6 +72,8 @@ function traffic(){ // one-way avenues and streets that take turns at the lights
  pair(lanes);const cnt=[0,0,0,EXTRA,EXTRA];moving.forEach((c,i)=>{/* every now and then a police car on patrol */if(c.k<2&&i%23===11){c.pol=1;c.taxi=false;c.c=[0,1,i*.137%1]}c.m=c.pol?3+c.k:c.k;cnt[c.m]++;c.tc=new T.Color(...c.c)});meshes=[0,1,2,3,4].flatMap(k=>[0,1].map(far=>{const m=new T.InstancedMesh(carGeo(k%3,1,far,k>2),carMat(k%3,k>2),Math.max(1,cnt[k]));m.castShadow=!far;m.receiveShadow=true;m.frustumCulled=false;m.setColorAt(0,new T.Color(1,1,1));m.count=0;world.add(m);moving3.add(m);return m}));
  const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);slots=moving.length;beams=new T.InstancedMesh(g,pool,(moving.length+EXTRA)*3);Array.from({length:slots+EXTRA},(_,i)=>i).forEach(i=>{if(moving[i])moving[i].n=i;beams.setColorAt(i*3,new T.Color(3.4,3.1,2.6));beams.setColorAt(i*3+2,new T.Color(-.86,-.86,-.84));beams.setColorAt(i*3+1,new T.Color(2.2,.12,.08))});beams.frustumCulled=false;beams.renderOrder=3;world.add(beams);moving3.add(beams)}
 /** pull a moving car out of traffic; it becomes a loose object */
+/** close a district to traffic and have it empty straight away */
+export const closeOff=(x,z,r)=>{shutOff(x,z,r);return empty(lanes)};
 export function takeCar(c){const a=c.l.cars,i=a.indexOf(c);if(i<0)return null;a.splice(i,1);forget(c);moving.splice(moving.indexOf(c),1);const Z=new T.Matrix4().makeScale(0,0,0);for(let j=0;j<3;j++)beams.setMatrixAt(c.n*3+j,Z);const m=meshes[c.m*2],z=c.l.axis==='z';if(c.yaw!=null){extras.splice(extras.indexOf(c),1);c.gone=true;c.tc.r=0}return{geo:m.geometry,mat:m.material,col:c.tc,x:c.pos[0],y:c.pos[1],z:c.pos[2],r:c.yaw!=null?c.yaw:z?(c.l.dir>0?0:Math.PI):(c.l.dir>0?Math.PI/2:-Math.PI/2),vx:c.yaw!=null?Math.sin(c.yaw)*c.v:z?0:c.v*c.l.dir,vz:c.yaw!=null?Math.cos(c.yaw)*c.v:z?c.v*c.l.dir:0,k:c.k}}
 /** a police car that somebody else drives (police.js, events.js): it is drawn, solid and can be lifted like the rest of the traffic. Set pos, yaw, pitch and v every frame; tc.r is the lights, 1 on. gone: a hero took it */
 export function squad(k,unit=Math.random()*.99){if(extras.length>=EXTRA)return null;const n=[...Array(EXTRA)].map((_,i)=>slots+i).find(i=>!extras.some(c=>c.n===i)),c={k,m:3+k,pol:1,n,pos:[0,-500,0],yaw:0,pitch:0,v:0,tc:new T.Color(1,1,unit)};c.l={axis:'z',dir:1,cars:[c],leaving:[]};extras.push(c);moving.push(c);return c}
