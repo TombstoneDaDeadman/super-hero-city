@@ -6,6 +6,7 @@ import {waterMat,sheet} from './water.js';
 import {outdoor,road,facade,parkMat,signMat} from './shaders.js';
 const {G,S,ax,ROAD,NA,NR,PARK,LAKE,DIAG}=P;
 import {oldWarehouse} from './oldware.js';
+import {sorted,light} from './lod.js';
 export const world=new T.Group();
 // ---- solids ----
 const CELL=32,grid=new Map();export const key=(x,z)=>(Math.floor(x/CELL)+512)*2048+Math.floor(z/CELL)+512;
@@ -23,7 +24,7 @@ class Fac{constructor(){this.p=[];this.n=[];this.u=[];this.a=[];this.b=[];this.c
     for(const [x,y,z,u,v] of[[xa,y0,za,u0,v0],[xb,y0,zb,u0+L,v0],[xb,y1,zb,u0+L,v0+y1-y0],[xa,y1,za,u0,v0+y1-y0]]){this.p.push(x,y,z);this.n.push(nx,0,nz);this.u.push(u,v);this.a.push(st,seed,bay,fh);this.b.push(col[0],col[1],col[2],id);this.c.push(fl,c1,top,c3)}this.i.push(k,k+1,k+2,k,k+2,k+3)}
   geo(){const g=new T.BufferGeometry(),f=(a,n)=>new T.BufferAttribute(new Float32Array(a),n);g.setAttribute('position',f(this.p,3));g.setAttribute('normal',f(this.n,3));g.setAttribute('uv2f',f(this.u,2));g.setAttribute('aA',f(this.a,4));g.setAttribute('aB',f(this.b,4));g.setAttribute('aC',f(this.c,4));g.setIndex(this.i);g.computeBoundingSphere();return g}}
 const chunks=new Map();export const lod=[];
-export function chunk(x,z){const k=Math.floor(x/200)+'_'+Math.floor(z/200);let c=chunks.get(k);if(!c)chunks.set(k,c={f:new Fac(),o:new Builder(),d:new Builder(),e:new Builder(),s:[]});return c}
+export function chunk(x,z){const k=Math.floor(x/200)+'_'+Math.floor(z/200);let c=chunks.get(k);if(!c){const o=new Builder();/* big and small together: lod.js leaves out what is too small to see */chunks.set(k,c={f:new Fac(),o,d:o,e:o,s:[]})}return c}
 export function addMesh(g,m,o={}){const k=new T.Mesh(g,m);k.castShadow=!!o.cast;k.receiveShadow=o.recv!==false;(o.parent||world).add(k);if(o.dist){lod.push({m:k,c:g.boundingSphere.center,r:g.boundingSphere.radius,d:o.dist})}return k}
 
 /** pour a draped surface over the terrain; lift = height above ground */
@@ -189,4 +190,6 @@ export function surroundings(){const F=new Fac(),O=new Builder(),Q=RNG(31);const
   const cab=x=>x<T0?dk+2+(H-dk-2)*Math.pow(clamp((x-(T0-120))/120,0,1),1.5):x<T1?dk+4+(H-dk-4)*Math.pow((x-(T0+T1)/2)/((T1-T0)/2),2):dk+2+(H-dk-2)*Math.pow(clamp((T1+120-x)/120,0,1),1.5);
   for(let x=T0-120;x<T1+120;x+=7.5)for(const s of[-1,1]){const z=bz+s*(w+.3);O.beam([x,cab(x),z],[x+7.5,cab(x+7.5),z],.5,stl,5);O.beam([x,dk,z],[x,cab(x),z],.1,stl,5);O.box(x-.12,cab(x)+.2,z-.12,x+.12,cab(x)+.5,z+.12,C('#ffe6bd'),10,4)}}
  addMesh(O.geo(),outdoor);addMesh(F.geo(),facade)}
-export function flush(){for(const [k,c] of chunks){if(c.f.i.length)addMesh(c.f.geo(),facade,{cast:true});if(!c.o.empty)addMesh(c.o.geo(),outdoor,{cast:true});if(!c.d.empty)addMesh(c.d.geo(),outdoor,{cast:true,dist:420});if(!c.e.empty)addMesh(c.e.geo(),outdoor,{cast:true,dist:240})}chunks.clear()}
+/** a shape that gets lighter with distance */
+export function thinMesh(g,m,o={}){const k=light(addMesh(sorted(g),m,o));lod.push({m:k,c:g.boundingSphere.center,r:g.boundingSphere.radius,d:o.max||1e5,t:1});return k}
+export function flush(){for(const c of chunks.values()){if(c.f.i.length)thinMesh(c.f.geo(),facade,{cast:true});if(!c.o.empty)thinMesh(c.o.geo(),outdoor,{cast:true})}chunks.clear()}

@@ -1,6 +1,7 @@
 // Up and out: the climb from the rooftops through the clouds into space, the Earth below, and the way to the Moon and the Sun.
 // mode 0 city, 1 high above it (city still real), 2 space (you stay put, the universe moves), 3 near the Moon or the Sun (its ground is "down").
 // Only the hero with S.free set (Atlas, Thor and Odin) gets past CEIL.
+import {lodK} from './lod.js';
 import * as T from 'three';
 import {clamp,lerp,smooth} from './util.js';
 import * as P from './plan.js';
@@ -121,7 +122,7 @@ export function nearSun(h){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).multiplyS
 let R,scene,rt,oc,shotOf=-1,step2=0;export function init(r,s){R=r;scene=s;s.add(group)}
 /** one photograph of the city from straight above, laid on the Earth when you are too high for the real one */
 function photo(key){if(!rt){const n=2048;rt=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4,depthTexture:new T.DepthTexture(n,n,T.UnsignedIntType)});oc=new T.OrthographicCamera(-2600,2600,2600,-2600,10,6000);oc.position.set(0,4000,0);oc.up.set(0,0,-1);oc.lookAt(0,0,0)}
-  const o=[],hide=(m)=>{if(m){o.push([m,m.visible]);m.visible=false}};for(const m of scene.children)if(m!==world&&!m.isLight)hide(m);hide(sheet);for(const l of lod){o.push([l.m,l.m.visible]);l.m.visible=!l.n||l.n>0}const f=M.U.uFog.value,cu=M.U.uCut.value,hi=M.U.uHigh.value;M.U.uFog.value=M.U.uCut.value=0;M.U.uHigh.value=1;R.setRenderTarget(rt);R.render(scene,oc);R.setRenderTarget(null);M.U.uFog.value=f;M.U.uCut.value=cu;M.U.uHigh.value=hi;for(const [m,v] of o)m.visible=v;U.uDT.value=rt.texture;U.uDD.value=rt.depthTexture;U.uDk.value=1;shotOf=key}
+  const o=[],hide=(m)=>{if(m){o.push([m,m.visible]);m.visible=false}};for(const m of scene.children)if(m!==world&&!m.isLight)hide(m);hide(sheet);for(const l of lod){o.push([l.m,l.m.visible]);l.m.visible=!l.n||l.n>0}const f=M.U.uFog.value,cu=M.U.uCut.value,hi=M.U.uHigh.value;M.U.uFog.value=M.U.uCut.value=0;M.U.uHigh.value=1;R.setRenderTarget(rt);lodK.all=true;R.render(scene,oc);lodK.all=false;R.setRenderTarget(null);M.U.uFog.value=f;M.U.uCut.value=cu;M.U.uHigh.value=hi;for(const [m,v] of o)m.visible=v;U.uDT.value=rt.texture;U.uDD.value=rt.depthTexture;U.uDk.value=1;shotOf=key}
 const sunE=new T.Vector3(),sunL=new T.Vector3(),pe=new T.Vector3();let stepD=0;
 /** after the camera is placed: lights, sky and scenery for this height. t: {a,b,k} time of day; L: the lights */
 export function step(dt,cm,t,L,dm){cam=cm;if(S.mode===4){S.alt=pl.y;S.high=false;deck.visible=world.visible=sheet.visible=Mo.ground.visible=Su.arches.visible=false;M.U.uVeil.value=M.U.uDeck.value=U.uDeck.value=M.U.uCut.value=M.U.uHigh.value=0;dm.material=S.realm.sky;if(cam.near!==.12||cam.far!==7500){cam.near=.12;cam.far=7500}cam.updateProjectionMatrix();return S.realm.step(dt,cm,L,M.U.uTime.value)}Mo.bake(3);const k=t.k*t.k*(3-2*t.k);sunE.copy(SUN[t.a]).lerp(SUN[t.b],k).normalize();U.uSS.value.copy(sunE);SC.copy(sunE).multiplyScalar(SD);
