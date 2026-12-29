@@ -15,9 +15,10 @@ export const SAY={
  drones:['Atlas','And toys. Of course there are toys.'],
  clear1:['Atlas','Bridge is yours, people. Walk, don\'t run.'],
  tear:['Dispatch','Atlas, the tear is opening. Something is coming through.'],
- beast:['Atlas','Hey. Easy. Whatever they did to you, I am not them.'],
- horns:['Atlas','Big ones. With horns.'],
- barb:['Atlas','You throw that at me. Not at it.'],
+ beast:['Road worker','It\'s hurt! Look at its head! That thing is running for its life!'],
+ easy:['Atlas','Easy, big fella. You came to the right man. Get behind me.'],
+ horns:['Atlas','So you\'re the ones hunting it. Not on my bridge.'],
+ barb:['Atlas','It never hurt anybody. You throw that at me.'],
  worker1:['Road worker','Atlas! The hanger\'s going! Get under it!'],
  brace1:['Atlas','I have it. I have it under control, just keep your people'],
  drop:['Road worker','Not there! You\'re lifting the wrong side! Here, the hanger, HERE!'],
@@ -36,6 +37,6 @@ export const SAY={
  refuse:['Atlas','You don\'t want to go back in there. No. I wouldn\'t either.'],
  shelter:['Road worker','There\'s an animal shelter at Beacon and 12th. They\'ll want to see that head wound.'],
  next:['Dispatch','Atlas, that was one tear. We are counting more of them.']};
-export const GOAL={men:'Fight the troopers. Send the last one through the others',air:'Drones overhead. Burn them, throw a car, or fly up',horns:'Hold them off the animal',brace:'Hold brace and take it on the Field',release:'Let the force go into them',up:'Get to the failing support',hold:'Hold brace under the deck',other:'Wrong side. Get to the hanger',hold2:'Hold brace here',giant:'Break its guard: heavy blows, cars, a perfect brace',open:'It is open. Everything you have',late:'Stop them before they melt into it',club:'It is swinging the median. Brace, or stay out of reach'};
+export const GOAL={men:'Fight the troopers. Send the last one through the others',air:'Drones overhead. Burn them, throw a car, or fly up',horns:'Protect the wounded lizard from its hunters',brace:'Hold brace and take it on the Field',release:'Let the force go into them',up:'Get to the failing support',hold:'Hold brace under the deck',other:'Wrong side. Get to the hanger',hold2:'Hold brace here',giant:'Break its guard: heavy blows, cars, a perfect brace',open:'It is open. Everything you have',late:'Stop them before they melt into it',club:'It is swinging the median. Brace, or stay out of reach'};
 export const UPGRADES=[['wide','Wider landing impact','The dive and the release reach half as far again.'],['air','Extra aerial follow-up','After an uppercut he goes up after them for one more hit.']];
 export const KEYS=[['melee','Combo. Hold for a heavy blow that breaks guard'],['aim','Hold to brace. Raise it late for a perfect one'],['a3','Let the stored force go'],['dive','In the air: dive onto them'],['fire','Eye beams, or throw'],['tri','Pick up or put down'],['jump','Jump, again to fly']];
