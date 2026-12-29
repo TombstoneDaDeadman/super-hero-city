@@ -11,14 +11,15 @@ import * as We from './weather.js';
 import * as Sp from './space.js';
 import {scare} from './people.js';
 import * as Hm from './hammer.js';
+import * as Wi from './wind.js';
 import {hand,act as arms,joints} from './figure.js';
 import {foes,hero,st,aimAt,blast,explode,face as camDir} from './heroes.js';
 const {pl}=K,v=new T.Vector3(),w=new T.Vector3(),h0=new T.Vector3(),h1=new T.Vector3(),heat=new WeakMap();
 let hooks={rumble:()=>{},toast:()=>{}},cool=0,skyT=0,held=0,clock=0,flying=[],side=1,idle=0,trail=null;
 /** the leap as lightning: where from, where to */
 export const dash={on:null,cool:0};
-export function init(h){hooks=h}
-export function reset(){dash.on=null;pl.gone=false;held=cool=skyT=0;flying=[];trail=null;home(true);if(hero!=='thor')ham?.g.removeFromParent()}
+export function init(h){hooks=h;Wi.init(h)}
+export function reset(){Wi.reset();dash.on=null;pl.gone=false;held=cool=skyT=0;flying=[];trail=null;home(true);if(hero!=='thor')ham?.g.removeFromParent()}
 export const power=()=>1+.5*We.charge();
 const open=()=>!pl.up&&!pl.indoor&&!pl.under&&(!Sp.S.mode||Sp.S.mode===4);
 const mid=f=>[f.p.x,f.p.y+(f.eye||0),f.p.z];
@@ -88,7 +89,7 @@ export function charged(b){flying.push({b,t:0,s:b.v.length()})}
 export function thunder(x,y,z,k=1){Sfx.at('storm',x,y,z,.48,180,1.35,.55);const n=Math.round(5+4*k);for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.5,r=(3.4+2.6*k)*(.7+Math.random()*.5);We.jag([x,y,z],[x+Math.cos(a)*r,y-.7+Math.random()*.8,z+Math.sin(a)*r],{w:.018+.008*k,br:3,life:.26,rough:.15})}We.flash(x,y+2,z,.9*k);F.ring(x,y-.8,z,11*k,{c:[1.4,2.4,5],life:.5});F.puff(x,y,z,{n:2,v:0,life:.13,size:2.2*k,c:[1,1.8,4],a:.55,add:1})}
 /** called up when he changes the weather */
 export function call(){Sfx.weatherClap();arms.call=1;if(open()){const s=[pl.x+(Math.random()-.5)*12,pl.y+150,pl.z+(Math.random()-.5)*12];We.jag(s,()=>inHand()?tip(h1):hand(1,h1),{w:.055,br:10,sky:1,rough:.10});We.flash(pl.x,pl.y+30,pl.z,1.2);We.now.fla=Math.max(We.now.fla,.6);F.ring(pl.x,pl.y+.15,pl.z,8,{c:[1.1,2,4.4],life:.6})}hooks.rumble(.6,.9,350)}
-export function step(dt,I){clock+=dt;cool=Math.max(0,cool-dt);skyT=Math.max(0,skyT-dt);dash.cool=Math.max(0,dash.cool-dt);const free=!st.hold&&!pl.ride&&!pl.swim;
+export function step(dt,I){clock+=dt;Wi.step(dt,I);cool=Math.max(0,cool-dt);skyT=Math.max(0,skyT-dt);dash.cool=Math.max(0,dash.cool-dt);const free=!st.hold&&!pl.ride&&!pl.swim;
  if(I.fire&&free&&!pl.up){held+=dt;zap()}else held=0;if(I.aim&&free&&!pl.up&&skyT<=0&&open())skyBolt();
  for(let i=flying.length-1;i>=0;i--){const o=flying[i],b=o.b;o.t+=dt;const s=b.v.length();if(Math.random()<dt*30){const r=()=>(Math.random()-.5)*2;We.jag([b.p.x+r()*b.h.x,b.p.y+r()*b.h.y,b.p.z+r()*b.h.z],[b.p.x+r()*b.h.x*1.4,b.p.y+r()*b.h.y*1.6,b.p.z+r()*b.h.z*1.4],{w:.014,br:1,life:.13,halo:.5})}
   if(b.gone||o.t>4){flying.splice(i,1)}else if(o.t>.08&&s<o.s*.72){flying.splice(i,1);thunder(b.p.x,b.p.y+.6,b.p.z,.9);blast(b.p.x,b.p.y,b.p.z,6,12,{up:.8,kind:'bolt'});st.shake=Math.max(st.shake,.4)}else o.s=lerp(o.s,s,.3)}

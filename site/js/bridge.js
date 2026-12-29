@@ -15,7 +15,7 @@ import * as Ut from './utgar.js';
 import * as Beast from './beast.js';
 import {outdoor} from './shaders.js';
 import {body} from './figure.js';
-import {gar,meld,absorb,smoulder,ash,hand,pose} from './gar.js';
+import {gar,meld,absorb,smoulder,ash,hand,pose,shove} from './gar.js';
 import * as Mi from './missions.js';
 import {TUNE as N,SAY,GOAL,UPGRADES,KEYS} from './bridge-data.js';
 const {M,foe,trooper,wait,alive,say,hurt,shootAt,group,bolts,drop}=Mi,{pl}=K,{foes}=H,R=(a,b)=>a+Math.random()*(b-a),V=T.Vector3;
@@ -45,7 +45,7 @@ export function* play(){
  const D={bz:P.S[P.TRANSIT.bridgeJ].z,made:[],cast:[],cracks:[],worker:null,deck:N.deck.max,flow:0};D.y=P.G(P.ax(7)-P.ROAD-4,D.bz)+9.5;D.lane=[D.bz-4.7,D.bz+4.7];D.ends=[N.west-4,N.tear+3];S.D=D;S.brute=S.beast=null;S.wave=0;S.zone=510;
  S.stats={combat:0,waiting:0,unseen:0,released:0,launched:0,bowled:0,over:0,retries:0,perfect:0,signature:0};M.unseen=M.launched=M.bowled=M.over=0;Fd.S.perfects=Fd.S.releases=0;ash.length=0;
  const keys=H.HERO.power.keys;H.HERO.power.keys=KEYS;Fd.S.upgrade=story.bridge?.upgrade||null;Fd.start(0);const hooks=Mi.hook();hooks.kit?.();
- try{yield* run(D,hooks)}finally{H.HERO.power.keys=keys;hooks.kit?.();Fd.stop();Fd.S.upgrade=null;pl.far=0;if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const b of D.made)b.gone=true;for(const p of D.cast)p.act=null,p.on=false;S.beast?.dispose();S.beast=null;S.brute=null;for(const c of D.cracks){c.geometry.dispose();c.material.dispose()}if(D.tear){D.tear.geometry.dispose();D.tear.material.dispose()}ash.length=0;setTimeout(()=>{if(!M.on)Ut.rest()},0);M.roll=0}}
+ try{yield* run(D,hooks)}finally{H.HERO.power.keys=keys;hooks.kit?.();Fd.stop();Fd.S.upgrade=null;pl.far=0;if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const b of D.made)b.gone=true;for(const p of D.cast)p.act=null,p.on=false;S.beast?.dispose();D.pre?.dispose();S.beast=null;S.brute=null;for(const c of D.cracks){c.geometry.dispose();c.material.dispose()}if(D.tear){D.tear.geometry.dispose();D.tear.material.dispose()}ash.length=0;setTimeout(()=>{if(!M.on)Ut.rest()},0);M.roll=0}}
 function car(D,x,z,k,col,yaw){const o=Pr.oneCar(k,col),b=B.spareCar({geo:o.geometry,mat:o.material,k,x,y:D.y+.02,z:D.bz+z,r:yaw,col:new T.Color(...col)});D.made.push(b);return b}
 function dress(D){const col=()=>[[.5,.05,.04],[.7,.71,.72],[.05,.06,.08],[.08,.16,.34],[.62,.5,.2],[.2,.24,.22]][Math.floor(Math.random()*6)];
  for(const [x,z,k,y] of[[456,3.6,0,1.45],[484,-3.7,1,1.7],[497,3.9,0,1.2],[507,-4.2,0,1.9],[519,3.4,2,1.5],[530,-3.6,0,1.1],[541,3.9,1,1.8],[552,-3.9,0,1.55],[561,3.7,0,2.0]])car(D,x,z,k,col(),y);
@@ -57,8 +57,11 @@ function dress(D){const col=()=>[[.5,.05,.04],[.7,.71,.72],[.05,.06,.08],[.08,.1
 /** what goes on all the time, whatever the wave */
 function always(D){const dt=tick(),big=S.brute&&!S.brute.gone&&foes.includes(S.brute);pl.far=lerp(pl.far,big?7:foes.some(f=>f.H&&!f.dead)?2.6:0,1-Math.exp(-dt*1.8));const s=S.stats,n=foes.filter(f=>!f.dead).length;if(n)s.combat+=dt;else if(!D.busy)s.waiting+=dt;if(M.talk&&(M.talk.t-=dt)<=0)M.talk=null;smoulder(dt);
  if(D.tear){const u=D.tear.material.uniforms;u.uT.value+=dt;u.uO.value=lerp(u.uO.value,D.open,1-Math.exp(-dt*2.2));if(u.uO.value>.3&&Math.random()<dt*22)F.puff(N.tear-.5,D.y+R(1,22),D.bz+R(-2.5,2.5),{n:1,v:1,dir:[-3,1,0],life:1.4,size:.14,c:[7,1.4,.25],a:.9,add:1})}
+ /* off the bridge and not flying: back up, before anybody has to look for the way */D.below=pl.y<D.y-4&&!pl.fly?(D.below||0)+dt:0;if(D.below>2.2){D.below=0;Mi.hook().drop(clamp(pl.x,N.start-15,N.east-25),D.bz,D.y,Math.PI/2);Mi.hook().toast('Back on the bridge.')}
  const w=D.worker;if(w){const p=w.m.position;let v=0,face=Math.atan2(pl.x-p.x,-(pl.z-p.z));if(w.to){const x=w.to[0]-p.x,z=w.to[1]-p.z,l=Math.hypot(x,z);if(l>.3){v=5.2;face=Math.atan2(x,-z);p.x+=x/l*v*dt;p.z+=z/l*v*dt}}p.y=D.y;w.yaw=(w.yaw??0)+Math.atan2(Math.sin(face-(w.yaw??0)),Math.cos(face-(w.yaw??0)))*Math.min(1,dt*8);w.ph=(w.ph||0)+dt*(v?11:3);const J=w.J,q=Math.sin(w.ph),k=1-Math.exp(-dt*14),t=(o,a,x)=>o.rotation[a]+=(x-o.rotation[a])*k,call=!v&&w.wave>0;w.wave-=dt;t(J.ll,'x',v?q*.9:.03);t(J.lr,'x',v?-q*.9:-.03);t(J.ll.shin,'x',v?-.7-.5*q:-.05);t(J.lr.shin,'x',v?-.7+.5*q:-.05);t(J.al,'x',v?-q*.8:call?2.6+q*.35:.1);t(J.al.fore,'x',v?1.3:call?.4:.25);t(J.ar,'x',v?q*.8:call?1.5:.1);t(J.ar.fore,'x',v?1.3:call?.1:.25);w.m.rotation.set(v?-.14:0,-w.yaw,0,'YXZ')}
- animal(D,dt)}
+ if(Ut.ready())ready(D);animal(D,dt)}
+/** bodies for the horned ones, one per frame during the first waves, and then once through the graphics card out of sight */
+function ready(D){const L=D.spare||=[];if(D.warmed)return;if(L.length<6){L.push(Ut.utgar(L.length<5?'mid':'big',1));return}D.warmed=1;const g=new T.Group(),h=Mi.hook();g.visible=false;for(const q of L)g.add(q);const c=D.pre?.g;if(c){c.position.set(0,0,0);g.add(c)}const back=()=>{for(const q of L)Ut.away(q);if(c&&c.parent===g){if(M.on&&D===S.D)group.add(c);else g.remove(c)}};D.warming=(h.warm?.(g)||Promise.resolve()).catch(()=>{}).then(()=>{back();D.done=true})}
 /** the war lizard: it runs to him, hides behind him, and never goes near the tear of its own will */
 function animal(D,dt){const b=S.beast;if(!b)return;const p=b.p,c=D.bc;let v=0,yaw=b.yaw,o={};
  if(c.st==='run'){const X=c.to[0]-p.x,Z=c.to[1]-p.z,l=Math.hypot(X,Z);v=Math.min(N.beast.run,l*2.4+2);yaw=Math.atan2(X,-Z);p.x+=Math.sin(b.yaw)*v*dt;p.z-=Math.cos(b.yaw)*v*dt;if(Math.random()<dt*14)F.dust(p.x+R(-2,2),D.y,p.z,.8);for(const q of B.bodies)if(!q.held&&Math.hypot(q.p.x-p.x,q.p.z-p.z)<4.2&&Math.abs(q.p.y-D.y)<4){if(q.sleep)B.wake({body:q});q.v.set(-9+R(-3,3),6,(q.p.z>p.z?1:-1)*7)}if(l<3.4){c.st='turn'}o={jaw:.6}}
@@ -79,7 +82,7 @@ function* run(D,hooks){
  yield* go(stage(D,1,function*(){talk('start');yield* pause(.4);const L=men(D,N.troopers.at,N.troopers.n,N.troopers.hp);D.said=false;let t=0;while(alive(L)){t+=tick();if(t>4&&!D.said){D.said=true;talk('men')}const a=L.filter(f=>!f.dead);M.goal=GOAL.men;M.pips=[L.length-a.length,L.length];M.mark=a[0].p;yield}}));
  yield* go(stage(D,2,function*(){talk('drones');const dr=[0,1].map(i=>foe('drone',505+i*9,D.y+9+i*3,D.bz+(i?4:-4),{hp:N.drones.hp,R:1.5,rate:N.drones.rate,dmg:N.drones.dmg,orbit:5}));const L=men(D,508,N.more.n,N.more.hp);let t=0;while(alive(dr)+alive(L)){t+=tick();/* they strafe along the deck */dr.forEach((f,i)=>{f.home.x=clamp(pl.x+Math.sin(t*.5+i*2.6)*22,452,560);f.home.z=D.bz+Math.sin(t*.37+i*3)*5});const all=[...dr,...L],a=all.filter(f=>!f.dead);M.goal=alive(dr)?GOAL.air:GOAL.men;M.pips=[all.length-a.length,all.length];M.mark=a[0].p;yield}}));
  talk('clear1');
- while(!Ut.ready())yield* go(pause(.1));
+ {let w=0;while(!D.done&&(w+=tick())<12)yield* go(pause(.05))}
  yield* go(stage(D,3,()=>animalWave(D)));
  yield* go(stage(D,4,()=>support(D)));
  yield* go(stage(D,5,()=>giant(D)));
@@ -87,7 +90,7 @@ function* run(D,hooks){
 function* arrive(D,hooks){hooks.drop(N.start,D.bz,D.y,Math.PI/2);pl.pitch=.02;M.big='The Bridge';M.goal='';yield;dress(D);yield;Ut.load().then(()=>{D.model=true});for(let i=0;i<3;i++)yield;
  /* the animal is made now, out of sight, so that nothing stops when it comes */D.pre=Beast.make();D.pre.g.scale.setScalar(N.beast.size);D.pre.g.position.set(N.tear+30,D.y-60,D.bz);group.add(D.pre.g);yield}
 /** the animal crashes through, six horned ones after it */
-function* animalWave(D){const again=!!S.beast;D.open=1;D.busy=true;let t=0;if(!again){M.big='Something is coming through';talk('tear');H.st.shake=1;Sfx.cue('boom',.7,.5);while((t+=tick())<1.1)yield;const b=S.beast=D.pre;D.pre=null;b.g.position.set(N.tear-2,D.y,D.bz+1);b.yaw=-Math.PI/2;D.bc={st:'run',to:[clamp(pl.x-15,N.west-8,N.east-20),D.bz+3.4],hiss:0,hurt:0};F.puff(N.tear-3,D.y+4,D.bz,{n:60,v:14,life:.8,size:.6,c:[7,1.5,.3],a:.9,add:1,drag:2});talk('beast')}else{S.beast.p.x=N.start-14;D.bc.st='hide'}
+function* animalWave(D){const again=!!S.beast;D.open=1;D.busy=true;let t=0;if(!again){M.big='Something is coming through';talk('tear');H.st.shake=1;Sfx.cue('boom',.7,.5);while((t+=tick())<1.1)yield;const b=S.beast=D.pre;D.pre=null;group.add(b.g);b.g.position.set(N.tear-2,D.y,D.bz+1);b.yaw=-Math.PI/2;D.bc={st:'run',to:[clamp(pl.x-15,N.west-8,N.east-20),D.bz+3.4],hiss:0,hurt:0};F.puff(N.tear-3,D.y+4,D.bz,{n:60,v:14,life:.8,size:.6,c:[7,1.5,.3],a:.9,add:1,drag:2});talk('beast')}else{S.beast.p.x=N.start-14;D.bc.st='hide'}
  const T_=N.skirmish,L=[];let left=T_.n,next=again?.3:1.3,barb=0,bt=again?1e9:1,said=0;D.busy=false;
  while(left||alive(L)){const dt=tick();next-=dt;if(left&&next<=0&&alive(L)<T_.atOnce){next=1.5;const i=T_.n-left,f=garHere(D,N.tear-9-(i%2)*3,D.bz+(i%2?2.8:-2.8),{hp:T_.hp,rise:1.1,moves:i%3===2?['claw','stomp','spit']:['claw','stomp']});left--;L.push(f);F.ring(f.p.x,D.y+.2,f.p.z,9,{c:[4,1,.2],life:.6});if(!said){said=1;talk('horns')}}
   M.goal=GOAL.horns;const a=L.filter(f=>!f.dead);M.pips=[L.length-a.length,T_.n];M.mark=a.length?a.reduce((x,f)=>f.p.distanceTo(pl)<x.p.distanceTo(pl)?f:x).p:null;
@@ -119,8 +122,8 @@ function* giant(D){const Q=N.brute,G=N.deck;D.deck=G.max;D.open=1;let t=0;D.busy
  f.boss=(d,k,q)=>{if(q?.dir&&(q.fin||d>4)){f.v.x+=q.dir[0]*(k==='field'?16:5)*(f.kneel>0?1:.8);f.v.z+=q.dir[2]*2}if(d>5&&f.wind>.25&&f.kneel<=0&&f.act!=='swing'){f.act=null;f.wind=0;f.rest=.6;f.stag2=.4}};
  f.choose=(d,up)=>{if(clubM)return d<f.r+f.H*.80&&up<f.H*.9?Math.random()<.72?'swing':'slam':d>30&&Math.random()<.5?'charge':up>f.H*.9||d>26?'spit':null;if(up>f.H*.9)return'spit';if(d>24)return Math.random()<.6?'charge':'spit';if(d<f.r+f.H*.5)return up<3&&Math.random()<.45?'slam':'sweep';return null};
  f.brain=(dt,dx,dy,dz,DD)=>{if(!f.dead&&(f.kneel>0||f.stag2>0)){f.kneel-=dt;f.stag2-=dt;if(f.kneel<=0&&f.guard<=0){f.guard=f.gmax;f.rest=.5;F.ring(f.p.x,f.p.y+1,f.p.z,18,{c:[4,1,.2],life:.5});if(f.phase>1&&!clubM)f.wantClub=1.0}
-   const k=f.kneel>0;f.v.x*=Math.exp(-dt*4);f.v.z*=Math.exp(-dt*4);f.p.x=clamp(f.p.x+f.v.x*dt,...f.ends);f.p.z=clamp(f.p.z+f.v.z*dt,...f.lane);f.hitT=0;pose_(f,dt,k?'kneel':'hurt');if(k&&Math.random()<dt*20)F.puff(f.p.x+R(-3,3),f.p.y+f.H*.5+R(-3,3),f.p.z+R(-3,3),{n:1,v:1,dir:[0,2,0],life:.9,size:.35,c:[7,1.6,.3],a:.9,add:1});return}
-  if(f.wantClub>0&&!f.dead){f.wantClub-=dt;pose_(f,dt,'slam',1-f.wantClub);H.st.shake=Math.max(H.st.shake,.4);if(Math.random()<dt*30)F.dust(f.p.x+R(-4,4),D.y,D.bz,1.6);if(f.wantClub<=0){rip();F.chips(f.p.x-4,D.y+1,D.bz,3,[.4,.39,.36],D.y);F.dust(f.p.x-4,D.y,D.bz,4);Sfx.cue('boom',.7,.55);f.rest=.8}return}
+   const k=f.kneel>0;f.v.x*=Math.exp(-dt*4);f.v.z*=Math.exp(-dt*4);f.p.x=clamp(f.p.x+f.v.x*dt,...f.ends);f.p.z=clamp(f.p.z+f.v.z*dt,...f.lane);f.hitT=0;shove(f,dt);pose_(f,dt,k?'kneel':'hurt');if(k&&Math.random()<dt*20)F.puff(f.p.x+R(-3,3),f.p.y+f.H*.5+R(-3,3),f.p.z+R(-3,3),{n:1,v:1,dir:[0,2,0],life:.9,size:.35,c:[7,1.6,.3],a:.9,add:1});return}
+  if(f.wantClub>0&&!f.dead){f.wantClub-=dt;shove(f,dt);pose_(f,dt,'slam',1-f.wantClub);H.st.shake=Math.max(H.st.shake,.4);if(Math.random()<dt*30)F.dust(f.p.x+R(-4,4),D.y,D.bz,1.6);if(f.wantClub<=0){rip();F.chips(f.p.x-4,D.y+1,D.bz,3,[.4,.39,.36],D.y);F.dust(f.p.x-4,D.y,D.bz,4);Sfx.cue('boom',.7,.55);f.rest=.8}return}
   brain(dt,dx,dy,dz,DD)};
  f.ondeath=()=>{letGo()};
  let hunters=[0,1].map(i=>garHere(D,N.tear-7,D.bz+(i?3.4:-3.4),{hp:N.hunters.hp,rise:1.2+i*.5,moves:['spit','claw'],ranged:true})),late=[],said=0,warned=false,went=false;M.deck={v:1};t=0;

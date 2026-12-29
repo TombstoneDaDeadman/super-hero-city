@@ -22,9 +22,9 @@ export const MOVES={
  charge:{w:.95,dmg:20,load:55,rest:[1.4,1.8],big:1},
  swing:{w:.92,r:.86,arc:1.5,dmg:19,load:50,rest:[1,1.7],big:1}};
 const FIRE=glow(9,2.4,.35),turn=(f,x,z,k)=>{const y=Math.atan2(x,-z);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,k)};
-const near=(f,x,y,z)=>Math.hypot(x-f.p.x,y-clamp(y,f.p.y+.3,f.p.y+f.H*.95),z-f.p.z)-f.r;
+const /* the body at that height: a big one that leans over is metres away from its feet */lean=(f,y)=>Math.sin(clamp(f.ln,-.9,.9))*clamp(y-f.p.y,0,f.H*.9),near=(f,x,y,z)=>{const l=lean(f,y);return Math.hypot(x-f.p.x-Math.sin(f.yaw)*l,y-clamp(y,f.p.y+.3,f.p.y+f.H*.95),z-f.p.z+Math.cos(f.yaw)*l)-f.r};
 /** o: H height, look, hp, moves, lane [z0,z1] to stay in, floor height under which it is gone, boss */
-export function gar(x,y,z,o={}){const h=o.H||R(...TALL.small),f=foe('gar',x,y,z,{mesh:Ut.utgar(o.look||'mid',h/HEAD),hp:11,moves:['claw','stomp'],speed:R(6.4,7.6),...o,H:h,R:h*.17});f.r=h*.13;f.eye=h*.62;f.dist=(X,Y,Z)=>near(f,X,Y,Z);f.h={x:f.r,y:h/2,z:f.r};
+export function gar(x,y,z,o={}){const h=o.H||R(...TALL.small),f=foe('gar',x,y,z,{mesh:Ut.utgar(o.look||'mid',h/HEAD),hp:11,moves:['claw','stomp'],speed:R(6.4,7.6),...o,H:h,R:h*.17});f.r=h*(o.boss?.19:.165);f.eye=h*.62;f.dist=(X,Y,Z)=>near(f,X,Y,Z);f.h={x:f.r,y:h/2,z:f.r};
  Object.assign(f,{wind:0,stag:0,rest:o.rest??R(.4,1.6),hitT:0,ln:0,ph:R(0,6),dx:0,act:null,rise:o.rise||0,rise0:o.rise||0,foot:0,seenHit:null});f.brain=(dt,dx,dy,dz,D)=>think(f,dt,dx,dy,dz,D);f.onhit=(d,k,q)=>struck(f,d,k,q);
  f.m.traverse(q=>{if(q.isMesh)q.castShadow=true});if(f.rise)f.m.position.y=y-h*1.02;return f}
 function struck(f,d,k,q){const p=f.p,c=[p.x+(pl.x-p.x)*.12,clamp(pl.y+1.3,p.y+1,p.y+f.H*.9),p.z+(pl.z-p.z)*.12];F.puff(...c,{n:d>3?16:6,v:d>3?9:4,life:.45,size:.13+f.H*.008,c:[6,1.4,.2],a:.9,add:1,drag:2.5});
@@ -41,6 +41,8 @@ function land(f,n,mv,dx,dz,D){const p=f.p,d=Math.hypot(dx,dz)||1,up=pl.y-p.y,rr=
 export function strike(f,mv,dx,dz,n){const d=Math.hypot(dx,dz)||1,b=H.block(dx,dz,mv.load);const a=Math.atan2(-dx,dz)-pl.yaw,off=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>1.05;if(b&&b!=='broken'){if(b==='perfect'){H.st.slow=.12;H.st.shake=Math.max(H.st.shake,.5);if(f.countered)f.countered(n);else f.hit(2.5,'field',{dir:[-dx/d,0,-dz/d],f:12,up:1.3,fin:1})}else{pl.vx+=dx/d*(mv.big?13:6);pl.vz+=dz/d*(mv.big?13:6);f.held?.(n)}return b}
  if(off)M.unseen=(M.unseen||0)+1;hurt(mv.dmg*(b?.5:1),f.p.x,f.p.z);pl.vx+=dx/d*mv.dmg*.9;pl.vz+=dz/d*mv.dmg*.9;if(mv.big)pl.vy=Math.max(pl.vy,6);f.landed?.(n);return null}
 export function begin(f,n){const mv=MOVES[n];f.act=n;f.wind=mv.w*(f.quick||1);f.wind0=f.wind;f.spot=null;if(n==='stomp'||n==='slam')f.spot=[pl.x,f.p.y,pl.z];Sfx.at('boom',f.p.x,f.p.y+f.H*.7,f.p.z,mv.big?.35:.16,100,mv.big?.42:.75,.2)}
+/** nobody stands inside one: it pushes him out in front */
+export function shove(f,dt){const p=f.p,l=lean(f,pl.y+1),X0=pl.x-p.x-Math.sin(f.yaw)*l,Z0=pl.z-p.z+Math.cos(f.yaw)*l,d=Math.hypot(X0,Z0)||.01,up=pl.y-p.y;if(f.dead||f.air||f.rise>0||up<-2||up>f.H*.86)return;const w=f.r+(f.boss?1.3:.45);if(d<w){const k=(w-d)*Math.min(1,dt*14),X=pl.x+X0/d*k,Z=pl.z+Z0/d*k;if(K.clear(X,pl.y+.05,Z,K.solidsAt(X,Z))){pl.x=X;pl.z=Z}}}
 const heavies=()=>foes.filter(q=>q.H&&!q.dead&&q.wind>0).length;
 function think(f,dt,dx,dy,dz,D){const p=f.p,J=f.m.userData.J,sc=f.H/1.8,d=Math.hypot(dx,dz)||1,up=pl.y-p.y;let sp=0,mode='walk',u=0;
  if(f.rise>0){/* it climbs out of the tear */f.rise=Math.max(0,f.rise-dt);const k=clamp(1-f.rise/f.rise0,0,1);mode='rise';u=k;if(Math.random()<dt*30)F.puff(p.x+R(-2,2),p.y+R(0,f.H*k),p.z+R(-2,2),{n:1,v:1.5,dir:[0,2,0],life:.9,size:.2,c:[6,1.1,.2],a:.9,add:1})}
@@ -55,6 +57,7 @@ function think(f,dt,dx,dy,dz,D){const p=f.p,J=f.m.userData.J,sc=f.H/1.8,d=Math.h
  else{turn(f,dx,dz,dt*(f.boss?2.4:4));f.rest-=dt;const reach=f.H*.34+f.r,spits=f.moves.includes('spit');if(f.ranged)sp=d<f.H*1.7?-3.5:d>f.H*3.2?f.speed:0;else if(d>reach)sp=d>reach+3||f.rest<=.3?f.speed:f.speed*.3;else if(d<f.r*1.2)sp=-3;
   /* no more than two wind up at the same time */if(f.rest<=0&&heavies()<2){const n=f.choose?f.choose(d,up):up>f.H||d>f.H*2.6?spits||D<70?'spit':null:d<reach+1.6?f.ranged&&d>f.H?'spit':up<1.5&&Math.random()<.4?'stomp':'claw':f.ranged?'spit':null;if(n)begin(f,n)}}
  f.hitT=Math.max(0,f.hitT-dt);
+ shove(f,dt);
  // where it goes
  let vx=f.v.x,vz=f.v.z;if(sp){vx+=Math.sin(f.yaw)*sp;vz-=Math.cos(f.yaw)*sp}if(!f.air&&!f.boss&&!f.goal)for(const q of foes)if(q!==f&&q.H&&!q.dead){const X=p.x-q.p.x,Z=p.z-q.p.z,l=Math.hypot(X,Z),w=f.r+q.r+1.6;if(l<w&&l>.01){vx+=X/l*3.4*(1-l/w)*2;vz+=Z/l*3.4*(1-l/w)*2}}
  /* thrown at others, it takes them along */if(f.air){const s=Math.hypot(f.v.x,f.v.z);f.flew+=dt;if(s>5)for(const q of[...foes])if(q!==f&&!q.dead&&q.H&&q.hitBy!==f&&!q.rise&&Math.hypot(q.p.x-p.x,q.p.z-p.z)<f.r+q.r+1.1&&Math.abs(q.p.y-p.y)<q.H*.8){q.hitBy=f;q.hit(5,'punch',{dir:[f.v.x/s,0,f.v.z/s],f:s*.8,up:1.1,fin:s>8});M.bowled=(M.bowled||0)+1;F.boom(p.x,p.y+f.H*.4,p.z,.5);Sfx.cue('hit1',.5,.7);H.st.shake=Math.max(H.st.shake,.45);f.v.x*=.7;f.v.z*=.7}}else f.hitBy=null;
@@ -91,4 +94,4 @@ export function* meld(at,from,tick,o={}){const [x,y,z]=at,Hh=o.H||TALL.giant,sec
    if(f){const g=clamp((u-.28)/.72,0,1),e=g*g*(3-2*g);f.yaw=Math.atan2(pl.x-x,-(pl.z-z));f.m.scale.setScalar(Hh/HEAD*lerp(.12,1,e));f.p.set(x,y,z);f.m.userData.J.heat.value=3-2*e;pose(f,dt,e<.75?'kneel':'slam',e<.75?0:(e-.75)*4,0);if(e<.75)f.m.position.y=y}H.st.shake=Math.max(H.st.shake,.25+u*.35);hook().rumble(.3+u*.5,.4,90);yield}
  f.brain=f.brain0;f.quiet=false;f.sy=0;F.ring(x,y+.4,z,30,{c:[4,1.1,.3],life:.9});F.boom(x,y+Hh*.5,z,1.6);B.blast(x,y+.5,z,12,14,{up:.9});Sfx.cue('boom',.8,.4);H.st.shake=1;hook().rumble(1,1,800);f.rest=1.2;return f}
 /** a small one goes into a big one */
-export function absorb(small,big){const p=small.p,q=big.p;for(let i=0;i<40;i++){const u=i/40;F.puff(lerp(p.x,q.x,u),lerp(p.y+4,q.y+big.H*.45,u),lerp(p.z,q.z,u),{n:1,v:2,life:.7,size:.6,c:[7,1.6,.3],a:.9,add:1})}F.ring(q.x,q.y+.5,q.z,16,{c:[4,1.1,.3],life:.6});Sfx.at('boom',q.x,q.y,q.z,.6,140,.5);small.dead=true;small.gone=true;drop(small);big.H*=1.05;big.r=big.H*.13;big.eye=big.H*.62;big.m.scale.setScalar(big.H/HEAD)}
+export function absorb(small,big){const p=small.p,q=big.p;for(let i=0;i<40;i++){const u=i/40;F.puff(lerp(p.x,q.x,u),lerp(p.y+4,q.y+big.H*.45,u),lerp(p.z,q.z,u),{n:1,v:2,life:.7,size:.6,c:[7,1.6,.3],a:.9,add:1})}F.ring(q.x,q.y+.5,q.z,16,{c:[4,1.1,.3],life:.6});Sfx.at('boom',q.x,q.y,q.z,.6,140,.5);small.dead=true;small.gone=true;drop(small);big.H*=1.05;big.r=big.H*.19;big.eye=big.H*.62;big.m.scale.setScalar(big.H/HEAD)}
