@@ -31,7 +31,7 @@ const KEY='shc-story';export const story={v:1,bridge:null};try{const s=JSON.pars
 export const saved=()=>{const a=story.at;return a&&a.wave>1&&Date.now()-a.when<36e5?a:null};let resume=false,only=0;export const again=()=>{resume=true};
 /** the next start goes straight to the stranger */
 export const skip=(n=7)=>{only=n};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(story))}catch{}};
+export const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(story))}catch{}};
 /** the state of this attempt; tests look at it too */
 export const S={wave:0,brute:null,beast:null,stats:null,D:null,zone:0,thor:null,lost:false};
 const tick=()=>Mi.tick,pose_=(f,dt,m,u=0)=>pose(f,dt,m,u,0);
