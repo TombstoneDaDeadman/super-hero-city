@@ -35,9 +35,16 @@ export function rig(m,r1=.205,r3=.06,wide=.07){const root=new T.Group(),J={},v=a
  const limb=(par,off,a,b,s,hold,r1,r2)=>{const h=grp(par,X(a,s).sub(off));h.rotation.z=s*hold;const u=grp(h,new T.Vector3());u.rotation.z=s*r1;root.updateMatrixWorld(true);const f=grp(u,u.worldToLocal(X(b,s)));f.rotation.x=r2;return[u,f]};
  for(const s of[1,-1]){const [a,f]=limb(J.body,B0,m.sh,m.el,s,wide,r1,.3);a.fore=f;J[s>0?'ar':'al']=a;bone.push(a,f)}
  for(const s of[1,-1]){const [a,f]=limb(root,new T.Vector3(),m.hip,m.kn,s,.045,r3,-.12);a.shin=f;J[s>0?'lr':'ll']=a;bone.push(a,f)}
- root.updateMatrixWorld(true);J.hand=.31;J.grip={value:0};return{root,J,bone}}
+ fine(m,root,J,bone);root.updateMatrixWorld(true);J.hand=.31;J.grip={value:0};return{root,J,bone}}
+/** ankles and a chest that breathes: bones the sculpted skin was not made with, see refine() */
+const ANKLE=.105;function fine(m,root,J,bone){root.updateMatrixWorld(true);const q=new T.Quaternion();for(const s of[1,-1]){const n=(s>0?J.lr:J.ll).shin,f=grp_(n,n.worldToLocal(new T.Vector3(s*(m.an[0]+.004),ANKLE,m.an[2]*.62)));f.quaternion.copy(n.getWorldQuaternion(q).invert());f.userData.q0=f.quaternion.clone();n.foot=f;bone.push(f)}J.chest=grp_(J.body,new T.Vector3(0,.33,.07));bone.push(J.chest)}
+const grp_=(par,p)=>{const g=new T.Group();g.position.copy(p);par.add(g);return g};
+/** hand the weight of the shoes to the ankles and that of the ribs to the chest */
+function refine(g){if(g.userData.fine)return;g.userData.fine=1;const P=g.attributes.position.array,W=g.attributes.skinWeight.array,J=g.attributes.skinIndex.array,st=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ for(let i=0,n=P.length/3;i<n;i++){const y=P[i*3+1];let from=-1,to=0,k=0;if(y<.16){k=1-st(.075,.145,y);from=7}else if(y>1.08&&y<1.52){k=st(1.08,1.26,y)*(1-st(1.40,1.52,y));from=1;to=12}if(k<.01)continue;
+  for(let e=0;e<4;e++){const j=J[i*4+e],w=W[i*4+e];if(!w||j!==from&&!(from===7&&j===9))continue;const t=to||(j===7?10:11),mv=Math.round(w*k);if(!mv)continue;if(mv>=w){J[i*4+e]=t;continue}let f=-1;for(let q=0;q<4;q++)if(!W[i*4+q]){f=q;break}if(f<0)continue;J[i*4+f]=t;W[i*4+f]=mv;W[i*4+e]=w-mv;break}}}
 /** a mesh that bends with the skeleton */
-export function skinned(g,mat,root,bone){const sm=new T.SkinnedMesh(g,mat);root.add(sm);sm.updateMatrixWorld(true);sm.bind(new T.Skeleton(bone),sm.matrixWorld);sm.frustumCulled=false;return sm}
+export function skinned(g,mat,root,bone){if(bone.length>12)refine(g);const sm=new T.SkinnedMesh(g,mat);root.add(sm);sm.updateMatrixWorld(true);sm.bind(new T.Skeleton(bone),sm.matrixWorld);sm.frustumCulled=false;return sm}
 /** build him; gives back the same {root,J} the stand-in has, so every pose and power works on both */
 export async function hero(){const D=(await import('./powerhero-data.js')),d=D.default,[gb,gh,gr,tb,th]=await Promise.all([geo(d.body),geo(d.head),geo(d.hair),pic(D.bodyPic),pic(D.headPic)]);
  const m=d.J,{root,J,bone}=rig(m);const M=(o,key,t)=>patch(new T.MeshStandardMaterial(),key,{...o,uniforms:{uGrip:J.grip,uT:{value:t},uK:{value:d.K}}});

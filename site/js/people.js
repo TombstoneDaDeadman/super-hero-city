@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {RNG,clamp,lerp} from './util.js';
 import * as P from './plan.js';
-import {Crowd,citizen,load} from './wardrobe.js';export {load};
+import {Crowd,citizen,load,ease,loiter,glance} from './wardrobe.js';export {load};
 import {phase} from './props.js';
 import {sub} from './transit.js';
 import {world} from './build.js';
@@ -48,7 +48,7 @@ const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S
 let lx=0,lz=0;
 export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;crowdM.begin(cam);const under=pl.under,far=pl.y>150&&!under;const sig=phase(time),since=((time%40)+40)%40;let seen=0;/* a jump across town brings a new street, already full of people */if(Math.hypot(pl.x-lx,pl.z-lz)>70)for(const p of folk)p.on=p.seen=false;lx=pl.x;lz=pl.z;
  for(const p of folk){if(p.act&&p.act.free&&Math.hypot(p.x-pl.x,p.z-pl.z)>60){p.act=null;p.on=false}if(p.act){p.on=!far&&!under&&Math.hypot(p.x-pl.x,p.z-pl.z)<220}else if(p.i>=crowd||far){p.on=false}else{const D=Math.hypot(p.x-pl.x,p.z-pl.z);if(!p.on||p.under!==under&&(under||D>30)||D>128){if(under)p.i<60?platform(p,pl.x,pl.z):p.on=false;else place(p,pl.x,pl.z,p.fresh?55:p.on===false&&!p.seen?5:55,118,pl.yaw||0);p.seen=true}}
-  if(!p.on){p.air=null;continue}seen++;
+  if(!p.on){p.air=null;p.pc=undefined;p.a=0;continue}seen++;
   let v=0;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);p.fear=Math.max(0,p.fear-dt);
   if(p.air)p.air.step(p,dt);/* carried by a tornado, see wind.js */
   else if(p.fall>0){p.fall-=dt}
@@ -56,7 +56,7 @@ export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;crowdM.beg
   else if(p.under){v=0;if(p.fear)p.pose=3;else p.pose=p.phone?4:0;if(d<4&&!p.fear){const a=Math.atan2(dx,-dz);let q=a-p.yaw;p.yaw+=Math.atan2(Math.sin(q),Math.cos(q))*Math.min(1,dt*3)}}
   else{ // notice heroes
    if(show.on&&!p.fear&&p.t<=0&&!p.sit&&p.ring?.fest&&p.x<0&&p.look<.8){p.t=R.r(4,14);p.pose=p.look<.25?1:p.look<.5?2:6;p.gaze=[-930,302]}else if(!show.on)p.gaze=null;
-   if(!p.fear&&p.t<=0&&hero.wow&&d<34&&p.look<.55&&!p.cross&&!p.sit){p.t=R.r(2.5,6);p.pose=R.c(.5)?1:2}
+   if(!p.fear&&p.t<=0&&hero.wow&&d<34&&p.look<.55&&!p.cross&&!p.sit){p.t=R.r(2.5,6);p.pose=R.p([1,1,2,2,17,18])}
    if(p.t>0){p.t-=dt;const a=(p.gaze?Math.atan2(p.gaze[0]-p.x,-(p.gaze[1]-p.z)):Math.atan2(dx,-dz))-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5);if(p.t<=0){p.pose=0;p.look=R()}}
    else if(p.idle>0&&!p.fear){p.idle-=dt;p.pose=p.sit?6+p.sit:p.ip===0&&p.ring?.roam?0:4;if(p.bench&&K.benchGone(p.bench)){p.bench=null;p.idle=0}if(p.idle<=0&&p.ring?.roam)K.next(p)}
    else{v=p.fear?p.sp*3:p.sp;p.pose=p.fear&&p.look<.5?3:p.phone&&!p.fear?4:0;
@@ -73,10 +73,11 @@ export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;crowdM.beg
    // step out of the player's way
    if(d<1.25&&Math.abs(pl.y-p.y)<2&&p.sit&&(p.sit===2||pl.speed>14)&&!p.fall)K.next(p);if(d<1.25&&Math.abs(pl.y-p.y)<2&&!p.sit){const k=(1.25-d)*Math.min(1,dt*9),l=d||1;let X=p.x-dx/l*k,Z=p.z-dz/l*k;if(p.ring&&!p.cross){const b=p.ring.pad;if(X<b[0]+.5||X>b[2]-.5||Z<b[1]+.5||Z>b[3]-.5){X=p.x;Z=p.z}const e=5.1;if(!p.ring.park&&X>b[0]+e&&X<b[2]-e&&Z>b[1]+e&&Z<b[3]-e){X=p.x;Z=p.z}}if(p.ring?.roam&&!K.clear(X,Z,.1)){X=p.x;Z=p.z}p.x=X;p.z=Z;if(pl.speed>14&&!p.fall){p.fall=2.4;p.fear=6}}}
   if(!p.under&&!p.air){let g=p.act?.y??gy(p.x,p.z);if(p.cross){const q=p.ring.pad,n=p.nx.pad,on=b=>p.x>b[0]&&p.x<b[2]&&p.z>b[1]&&p.z<b[3];if(!on(q)&&!on(n))g-=.13}p.y=lerp(p.y||g,g,Math.min(1,dt*12));if(Math.abs(p.y-g)>1)p.y=g}
-  p.ph+=dt*(v?3.6+v*1.55:0);const A=v?(v>3?1.75:.55+v*.35):0;p.a=lerp(p.a||0,A,Math.min(1,dt*8));let po=p.pose===6?0:p.pose;if(!po&&p.a<.2&&!p.fear&&!p.act)po=p.gr&&!p.sit?10:p.look<.16?11:p.look<.28?12:0;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
+  const rate=3.9+v*1.72;p.ph+=dt*(v?rate:0);const A=v?(v>3?1.75:.55+v*.35):0;p.a=lerp(p.a||0,A,Math.min(1,dt*8));let po=p.pose===6?0:p.pose;if(!po&&p.a<.2&&!p.fear&&!p.act)po=p.gr&&!p.sit?10:v?0:loiter(p,dt);if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
   if(p.air){po=9;p.a=1.3;p.ph+=dt*11}
+  /* they look round at a hero who comes by */po=ease(p,po,dt,v,rate,p.fall>0||p.fear||p.look>.8||po===2?0:glance(p,dx,dz,d,hero.wow?26:9));
   M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(p.air?E.set(p.air.rx,-p.yaw,p.air.rz):E.set(0,-p.yaw,0)),SC.setScalar(p.h));
-  p.near=crowdM.put(p.wear,M,p.ph,p.a,po,Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z)<reach+(p.near?1.5:0))}
+  p.near=crowdM.put(p.wear,M,p.ph,p.a,po,Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z)<reach+(p.near?1.5:0),p)}
  crowdM.end();group.visible=seen>0;return seen}
 /** for the trailer */export const hide=v=>{group.visible=v};
 export const clearAt=(x,z)=>K.clear(x,z,.05);

@@ -60,6 +60,9 @@ export const fist=(f,s=1,o=q1)=>{const J=f.J,a=(s>0?J.ar:J.al).fore;a.updateWorl
 /** take him away; his body goes back to whoever plays him next */
 export function away(f){if(!f||!own?.on)return;own.on=false;const b=own.b;b.coat?.mesh.parent===group&&b.coat.mesh.removeFromParent();if(b.root.parent===own.m)own.m.remove(b.root);own.m.removeFromParent();giveBack(b)}
 /** o: D the bridge, at [x,y,z], round 0 to 2 */
+/** the soles lie flat on what he stands on, and hang when the feet leave it */
+const fq=new T.Quaternion(),fr=new T.Quaternion(),fe=new T.Euler(0,0,0,'YXZ'),fv=new T.Vector3();
+function soles(f){const J=f.J;f.m.updateMatrixWorld(true);for(const l of[J.ll,J.lr]){const o=l.shin.foot;if(!o)return;o.getWorldPosition(fv);const h=(fv.y-f.p.y)/N.tall,k=f.aloft||f.air||f.dead?0:clamp((.42-h)/.24,0,1),q0=o.userData.q0;l.shin.getWorldQuaternion(fq).invert();fe.set(0,f.m.rotation.y,0);fr.setFromEuler(fe);fq.multiply(fr);o.quaternion.copy(q0||fr.identity());const a=o.quaternion.angleTo(fq);o.quaternion.slerp(fq,k*Math.min(1,1.05/(a||1)))}}
 export function make(D,o){const w=wrap(),b=w.b,m=w.m;w.on=true;m.clear();m.add(b.root);b.root.scale.setScalar(1);b.root.position.set(0,0,0);b.root.rotation.set(0,0,0);b.root.visible=true;m.scale.setScalar(N.tall);const J=m.userData.J=b.J;m.userData.keep=true;J.base=P({});J.idle=IDLE;J.quick=1.5;J.leg=[.9602,.427,.372,.1665];J.al.userData.z0=-.11;J.ar.userData.z0=.11;if(J.grip)J.grip.value=1;
  const f=foe('thor',...o.at,{mesh:m,hp:1e6,R:.55,big:true,H:2.15});f.J=J;f.eye=1.25;f.dist=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-clamp(Y,f.p.y+.3,f.p.y+1.95),Z-f.p.z)-.55;f.h={x:.5,y:1,z:.5};m.dispose=()=>away(f);
  Object.assign(f,{D,round:o.round||0,breaks:0,wind:0,gap:1.2,late:0,open:0,stag:0,air:false,aloft:false,act:null,did:null,queue:[],marks:[],ph:0,spd:0,quick:1,heat:.3,ang:R(0,6),pest:0,since:99,close:0,as:HOVER.slice(),mix:HOVER.slice(),vel:new V3(),yaw:Math.atan2(pl.x-o.at[0],-(pl.z-o.at[2]))});f.guard=f.gmax=N.guard[f.round];f.quick=N.quick[f.round];
@@ -153,7 +156,7 @@ function aura(f,dt){f.heat=lerp(f.heat,f.cold?0:f.open>0?.15:.42,1-Math.exp(-dt*
 /** and what can be seen of all that */
 function show(f,dt,mode,u){const p=f.p,sp=Math.hypot(f.vel.x,f.vel.z),J=f.J;if(f.aloft&&(mode==='walk'||mode==='run')){const v=f.vel.length(),k=clamp((v-6)/12,0,1)*(Math.cos(Math.atan2(f.vel.x,-f.vel.z)-f.yaw)>.2?1:.25);for(let i=0;i<f.as.length;i++)f.mix[i]=lerp(HOVER[i],FLY[i],k);f.as=f.mix;f.asHard=.8;mode='as'}
  else if(mode==='walk'){const fw=Math.sin(f.yaw)*f.vel.x-Math.cos(f.yaw)*f.vel.z;f.spd=Math.abs(fw)>.15?(fw<0?-1:1)*sp:sp*.6;if(sp>5.5)mode='run';f.ph+=dt*f.spd/stride(f.spd,N.tall,mode==='run')[1]}
- pose(f,dt,mode,u,f.spd);if(f.aloft||f.air){/* in the air he turns about his middle, not his feet */const th=f.m.rotation.x,c=1.05*N.tall;q2.set(0,c,0).applyEuler(f.m.rotation);f.m.position.set(p.x-q2.x,p.y+c-q2.y,p.z-q2.z)}
+ pose(f,dt,mode,u,f.spd);soles(f);if(f.aloft||f.air){/* in the air he turns about his middle, not his feet */const th=f.m.rotation.x,c=1.05*N.tall;q2.set(0,c,0).applyEuler(f.m.rotation);f.m.position.set(p.x-q2.x,p.y+c-q2.y,p.z-q2.z)}
  if(J.grip&&!f.openHand)J.grip.value=lerp(J.grip.value,mode==='th_grab'||mode==='th_lance'&&u>.8||mode==='th_clap'?.15:1,1-Math.exp(-dt*14));
  if(f.coat)f.coat.step(Math.min(dt,.05));if(f.aloft&&f.vel.length()>9&&Math.random()<dt*40){const v=f.vel.length();We.jag(()=>mid(f),[p.x-f.vel.x/v*R(2,5)+R(-1,1),p.y+1-f.vel.y/v*3+R(-1,1),p.z-f.vel.z/v*R(2,5)+R(-1,1)],{w:.012,br:2,life:.16,rough:.2,halo:.6})}}
 /** for the parts that are told: hold this pose from now on */

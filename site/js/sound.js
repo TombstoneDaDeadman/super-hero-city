@@ -1,3 +1,4 @@
+import {voices as creatures} from './voices.js';
 // Sound effects run independently of music, including when music is disabled.
 const files='storm city air step0 step1 step2 step3 hit0 hit1 hit2 beam hum rain wind arc shot boom bow metal magic rubber ui door cats splash rail water car park siren snow'.split(' ');
 const buffers=new Map(), loops=new Map(), last=new Map();
@@ -38,6 +39,7 @@ function wake(){
       comp.knee.value=8;
       comp.ratio.value=6;
       bus.connect(comp).connect(ctx.destination);
+      setTimeout(()=>{try{for(const [n,b] of creatures(ctx))buffers.set(n,b)}catch(e){console.warn(e)}},600);
       for(const name of files){
         const ready=load(name);
         if(name==='storm')stormReady=ready;
