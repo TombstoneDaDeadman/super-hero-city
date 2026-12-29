@@ -98,7 +98,7 @@ function twist(dt){const o=tw.on;tw.cool=Math.max(0,tw.cool-dt);if(!o){for(const
   b.v.x=lerp(b.v.x,-Z/d*s-X/d*(d-ring)*2.2+o.vx,q);b.v.z=lerp(b.v.z,X/d*s-Z/d*(d-ring)*2.2+o.vz,q);b.v.y=lerp(b.v.y,8*Math.min(1.3,f+.3)*M,q)+17*dt*.92;b.w.y+=dt*2;b.w.x+=rn(-3,3)*dt;b.smoke>10&&(b.smoke=10);o.n++}
  for(const f of[...foes]){if(firm(f))continue;const X=f.p.x-x,Z=f.p.z-z,d=Math.hypot(X,Z)||.1,h=f.p.y-y;if(d>R*1.05||h<-4||h>34)continue;const w=o.hit.get(f)||0;
   if(o.t-w>.45){o.hit.set(f,o.t);f.hit(1.15*M,'wind',{dir:[-Z/d,0,X/d],f:15,up:1.4,fin:1});if(f.dead)continue}
-  if(f.kind==='soldier'||f.kind==='gar'){f.air=true;f.stag=Math.max(f.stag,.3);f.v.x=-Z/d*10-X/d*(d-4)*2;f.v.z=X/d*10-Z/d*(d-4)*2;if(h<15)f.v.y=Math.max(f.v.y,7)}else{const q=1-Math.exp(-dt*2.5);f.p.x+=(-Z/d*13-X/d*(d-6)*1.5)*dt;f.p.z+=(X/d*13-Z/d*(d-6)*1.5)*dt;if(f.home&&f.kind==='drone'){f.home.x=lerp(f.home.x,f.p.x,q);f.home.z=lerp(f.home.z,f.p.z,q)}}}
+  if(/^(soldier|gar|troll|wolf)$/.test(f.kind)){f.air=true;f.stag=Math.max(f.stag,.3);f.v.x=-Z/d*10-X/d*(d-4)*2;f.v.z=X/d*10-Z/d*(d-4)*2;if(h<15)f.v.y=Math.max(f.v.y,7)}else{const q=1-Math.exp(-dt*2.5);f.p.x+=(-Z/d*13-X/d*(d-6)*1.5)*dt;f.p.z+=(X/d*13-Z/d*(d-6)*1.5)*dt;if(f.home&&f.kind==='drone'){f.home.x=lerp(f.home.x,f.p.x,q);f.home.z=lerp(f.home.z,f.p.z,q)}}}
  if((o.fear-=dt)<=0){o.fear=.4;scare(x,z,42,R*.75,y);sweep(x,y,z,R*1.05)}
  // a storm puts lightning into it
  const c=We.charge();if(c>.3&&(o.arc-=dt)<=0){o.arc=rn(.35,1.1)/c;const a=rn(0,6.28),h0=rn(45,75),h1=rn(4,30);We.jag([x+Math.cos(a)*7,y+h0,z+Math.sin(a)*7],[x+Math.cos(a+2)*4,y+h1,z+Math.sin(a+2)*4],{w:.07,br:6,life:.3,rough:.14});We.flash(x,y+30,z,.7);We.now.fla=Math.max(We.now.fla,.18)}
