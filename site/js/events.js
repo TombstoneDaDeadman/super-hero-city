@@ -57,6 +57,8 @@ function open(o){const ev={t:0,hot:false,cast:[],...o,play:()=>o.play(ev),
   /* no menu and no starting over: back on your feet a street away */
   knocked(){const s=ev.site,c=[];for(let i=0;i<P.NA;i++)for(let j=0;j<=P.NR;j++)if(P.interAt(i,j))for(const q of[-1,1])c.push([P.ax(i)+q*12.6,P.S[j].z+13]);const [x,z]=c.filter(q=>K.inland(q[0],q[1])).sort((a,b)=>Math.abs(Math.hypot(a[0]-s.x,a[1]-s.z)-85)-Math.abs(Math.hypot(b[0]-s.x,b[1]-s.z)-85))[0];hooks.drop(x,z,null,Math.atan2(s.x-x,-(s.z-z)));M.hurt=0;hooks.toast('Knocked down. Catch your breath and go back in.')}};
  S.last=ev;Mi.open(ev);return ev}
+/** the police are after the Vigilante, with live rounds. h.over ends it, h.text is what the player reads then */
+export function hunt(h){const ev=open({kind:'crime',c:'hunt',hunt:true,name:'Police',site:site(pl.x,pl.y,pl.z,70),won:'',*play(ev){ev.hot=true;M.big=h.mad?'Officer down':'Shots fired';for(;;){ev.site.set(pl.x,pl.y,pl.z);goal('Get away from the police',null);if(h.over)lose(h.text||'');yield}}}),up=ev.knocked;ev.knocked=()=>{up();h.over=true;h.text='The police shot you down. You got away with your life, a few streets on.'};return ev}
 const goal=(t,m)=>{M.goal=t;M.mark=m};
 const site=(x,y,z,r)=>Object.assign(new V(x,y,z),{r});
 
