@@ -8,7 +8,7 @@ import {trains,sub,tunnel,inStation,TUBE} from './transit.js';
 import {cars} from './props.js';
 import {waterY,isLake} from './water.js';
 import * as Sp from './space.js';
-export const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:-.08,face:0,fly:false,ground:true,ride:null,up:null,indoor:0,under:false,speed:0,swim:false,skim:false,step:.5,cam:0};
+export const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:-.08,face:0,fly:false,ground:true,ride:null,up:null,indoor:0,under:false,speed:0,swim:false,skim:false,step:.5,cam:0,/* the camera steps back by this much, for enemies as big as houses */far:0};
 export const active=new Map(); // building id -> built ground floor
 const H=1.8,RAD=.34;
 const inR=(o,x,z,m=0)=>x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m;
@@ -105,7 +105,7 @@ function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L
 export const fig=new T.Group();
 let camD=5;const buf=[];
 let sh1=.42;
-export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;
+export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;if(!first&&pl.far)want+=pl.far;
   sh1+=((pl.side||.42)-sh1)*(1-Math.exp(-dt*9));const sh=first||pl.ride?0:sh1,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
   if(pl.ride?.seat){const s=pl.ride,o=s.o,p=pl.pitch+(o.pitch||0)*.85,c=Math.cos(p),e=[Math.sin(pl.yaw)*c,Math.sin(p),-Math.cos(pl.yaw)*c],D=first||s.seat.still?0:3.3;camD=D;cam.position.set(ox+(s.seat.out||0)-e[0]*D+(o.up?o.up.x*.9:0),pl.y+(s.seat.still?1.5:1.55)-e[1]*D,oz-e[2]*D+(o.up?o.up.z*.9:0));cam.up.set(0,1,0);if(o.up){s.u||=o.up.clone();s.u.lerp(o.up,1-Math.exp(-dt*6));cam.up.copy(s.u)}cam.lookAt(cam.position.x+e[0],cam.position.y+e[1],cam.position.z+e[2]);fig.visible=D>.7;return}
   if(pl.ride){let D=want;const c=pl.ride.c,t=pl.ride.t,cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);for(let q=want;q>0;q-=.1){const x=ox-d[0]*q-c.pos[0],z=oz-d[2]*q-c.pos[2],y=oy-d[1]*q-c.pos[1];D=q;if(Math.abs(x*cs-z*sn)<t.g.w-.16&&Math.abs(x*sn+z*cs)<t.g.L/2-.2&&y<t.g.h-.25&&y>.25)break}camD=D;cam.position.set(ox-d[0]*D,oy-d[1]*D,oz-d[2]*D)}

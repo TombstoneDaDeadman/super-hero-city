@@ -17,6 +17,7 @@ export const LOOK={
  crook1:{suit:'#2c3036',trim:'#8d8f92',boot:'#1b1a1a',glove:'#1d1c1c',skin:'#c99570',hair:'#15161a',leg:'#26324a',cowl:1,mask:'#141518',visor:'#c99570',wide:1.1},
  crook2:{suit:'#6e2323',trim:'#d8d4ca',boot:'#d8d4ca',glove:'#8d5a3b',skin:'#8d5a3b',hair:'#141210',leg:'#1c1d21',cowl:1,mask:'#6e2323',visor:'#8d5a3b',wide:1.04},
  terror:{suit:'#22251f',trim:'#55523c',boot:'#12110f',glove:'#141414',skin:'#b98a66',hair:'#111111',leg:'#2d3026',cowl:1,mask:'#0e0f10',visor:'#b98a66',wide:1.14},
+ worker:{suit:'#d4581a',trim:'#e9e04a',boot:'#5a3a22',glove:'#b88a4a',skin:'#8d5a3b',hair:'#17130f',leg:'#2b3550',wide:1.1},
  crook3:{suit:'#3c4a3a',trim:'#a08a5a',boot:'#3a2a1e',glove:'#e0b08c',skin:'#e0b08c',hair:'#4a2f1b',leg:'#4a4a4e',wide:1.18},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
  vigil:{suit:'#4a505c',trim:'#a02a2a',boot:'#1d1f24',glove:'#24272d',skin:'#8d5a3b',hair:'#17181c',wide:1.03,cowl:1,visor:'#e8edf0',armour:1,cape:{c:'#30333c',w:.34,flare:.62,len:1.24,wing:1}},
@@ -68,13 +69,14 @@ const MOVES={
  hamB:[mv({ra:1.35,ro:-.95,re:1.35,tw:.95,dy:-.12,la:.2,le:1.4}),mv({ra:1.4,ro:1.05,re:.12,tw:-.85,ln:.18,dy:-.12,la:.9,lo:-.4,le:1.2,ll:.7,lk:-.8,rl:-.55})],
  hamU:[mv({ra:-1.0,ro:.25,re:.35,tw:-.6,dy:-.26,bw:-.35,ll:.8,lk:-1.3,rl:.1,rk:-1.1,la:.9}),mv({ra:2.75,ro:.02,re:.15,tw:.55,ln:-.14,dy:.12,bw:.14,la:-.5,lo:-.5,le:.7,ll:-.05,lk:-.1,rl:-.35,rk:-.3})],
  hamS:[mv({la:2.6,lo:.15,le:1.0,ra:2.95,ro:-.05,re:1.0,bw:.28,ln:-.18,dy:.2,ll:.3,lk:-.9,rl:-.1,rk:-1.0,tw:-.15}),mv({la:-.4,lo:-.7,le:.7,ra:.95,ro:-.12,re:.05,bw:-.55,ln:.48,dy:-.4,ll:1.25,lk:-1.75,rl:-.2,rk:-1.3,tw:.35})],
+ brace:[mv({la:1.35,lo:.35,le:1.0,ra:1.35,ro:-.35,re:1.0,dy:-.16,ll:.7,lk:-.95,rl:-.45,rk:-.45,ln:.16,tw:0,bw:-.12}),mv({la:1.42,lo:.30,le:.85,ra:1.42,ro:-.30,re:.85,dy:-.18,ll:.78,lk:-1.05,rl:-.55,rk:-.45,ln:.24,tw:0,bw:-.15})],
  charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.16,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
 /** the same move with the other hand */
 const flip=P=>P.map((_,i)=>[P[3],-P[4],P[5],P[0],-P[1],P[2],P[8],P[9],P[6],P[7],-P[10],P[11],P[12],P[13],P[14]][i]);
 // with the bow, which she holds in her left hand: across, back across, up from below, and round her with everything
 for(const q of['A','B','U','S'])MOVES['bow'+q]=MOVES['ham'+q].map(flip);
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
-function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='bowS')spin=Math.PI*2*clamp((u-.06)/.46,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
+function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'||m.n==='brace'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='bowS')spin=Math.PI*2*clamp((u-.06)/.46,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge'&&m.n!=='brace')w=1-clamp((u-.82)/.18,0,1)*.6}
  const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='bowS'||m.n==='clap';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
