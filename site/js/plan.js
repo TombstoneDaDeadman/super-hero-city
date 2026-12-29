@@ -1,5 +1,6 @@
 // The city plan: geography, street grid, districts, blocks and buildings. Pure data, no rendering.
-import {RNG,clamp,lerp,smooth,rectSub,clipPoly,polyArea,insetPoly} from './util.js';
+import {RNG,clamp,lerp,smooth,rectSub,clipPoly,polyArea,insetPoly,curve} from './util.js';
+import * as I from './isle.js';/** the island across the bridge */export {I as isle};
 export const NA=8,NR=24,BW=92,BD=56,PITCH=122,ROAD=9.5,WALK=5.5;
 export const ax=i=>(i-(NA-1)/2)*PITCH;
 export const WIDE=new Set([3,11,16,20]);
@@ -20,14 +21,11 @@ export const LAKE={x:20,z:PARK.z1-130,rx:70,rz:46,y:0};
 function G0(x,z){return 3.4+20*smooth(150,870,-z)*(.75+.25*Math.cos((x+180)/420))+3*Math.exp(-(x*x/9e4+(z-60)*(z-60)/67600))}
 LAKE.y=G0(LAKE.x,LAKE.z+30)-.6;
 /** ground height: harbour flats in the south, a mild rise under Midtown, bedrock heights in the north */
-export function G(x,z){let g=G0(x,z);if(x>PARK.x0&&x<PARK.x1&&z>PARK.z0&&z<PARK.z1){const r=Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz);if(r<1.7)g=lerp(g,LAKE.y-1.8,1-smooth(.86,1.35,r));
+export function G(x,z){if(x>I.MID)return I.G(x,z);let g=G0(x,z);if(x>PARK.x0&&x<PARK.x1&&z>PARK.z0&&z<PARK.z1){const r=Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz);if(r<1.7)g=lerp(g,LAKE.y-1.8,1-smooth(.86,1.35,r));
   const k=Math.hypot((x+95)/46,(z-PARK.z0-95)/40);if(k<1)g+=7*(1-smooth(0,1,k))}return g}
 const W=[[-1000,-40],[-997,-105],[-988,-190],[-965,-290],[-921,-368],[-850,-462],[-700,-497],[-500,-514],[0,-530],[500,-516],[700,-498],[790,-468],[858,-392],[925,-268],[965,-160],[985,-88],[990,-40]],
   E=[[-1000,20],[-997,85],[-988,170],[-965,272],[-921,362],[-850,462],[-700,502],[-500,520],[0,508],[400,520],[700,502],[790,470],[858,392],[925,264],[965,150],[985,78],[990,30]];
-/* smooth curve through the points that never overshoots them, so the shore has no bumps or corners */
-const tang=t=>{const n=t.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((t[i+1][1]-t[i][1])/(t[i+1][0]-t[i][0]));for(let i=0;i<n;i++)m.push(i===0?d[0]:i===n-1?d[n-2]:d[i-1]*d[i]<=0?0:3*(t[i+1][0]-t[i-1][0])/((2*(t[i+1][0]-t[i][0])+t[i][0]-t[i-1][0])/d[i-1]+(t[i+1][0]-t[i][0]+2*(t[i][0]-t[i-1][0]))/d[i]));return m},Wm=tang(W),Em=tang(E);
-const ev=(t,m,z)=>{if(z<=t[0][0])return t[0][1];for(let k=1;k<t.length;k++)if(z<=t[k][0]){const h=t[k][0]-t[k-1][0],f=(z-t[k-1][0])/h,f2=f*f,f3=f2*f;return t[k-1][1]*(2*f3-3*f2+1)+m[k-1]*h*(f3-2*f2+f)+t[k][1]*(3*f2-2*f3)+m[k]*h*(f3-f2)}return t[t.length-1][1]};
-export const westX=z=>ev(W,Wm,z),eastX=z=>ev(E,Em,z),LZ0=-1000,LZ1=990;
+export const westX=curve(W),eastX=curve(E),LZ0=-1000,LZ1=990;
 /** the pier on the harbour side: planks at height y over these rectangles [x0,z0,x1,z1], and the festival ground on land in front of it */
 export const PIER={y:3.62,z:302,rects:[[-606,285,-514,319],[-760,230,-600,374],[-814,282,-754,322]],land:[-520,224,-434,380]};
 export const onPier=(x,z,m=0)=>PIER.rects.some(r=>x>r[0]+m&&x<r[2]-m&&z>r[1]+m&&z<r[3]-m);
@@ -37,7 +35,7 @@ export const atGate=(x,z)=>x<-500&&x>westX(z)-2&&GATES.some(g=>Math.abs(z-g[0])<
 /** inside the pier's railings; the three parts run into each other, so only the outer sides count */
 export const inPier=(x,z,m)=>{const [n,d,h]=PIER.rects;return x>n[0]&&x<n[2]&&z>n[1]+m&&z<n[3]-m||x>d[0]+m&&x<d[2]-m&&z>d[1]+m&&z<d[3]-m||x>h[0]+m&&x<h[2]&&z>h[1]+m&&z<h[3]-m};
 export const inFest=(x,z,m=0)=>x>PIER.land[0]-m&&x<PIER.land[2]+m&&z>PIER.land[1]-m&&z<PIER.land[3]+m;
-export const onLand=(x,z)=>z>LZ0&&z<LZ1&&x>westX(z)&&x<eastX(z);
+export const onLand=(x,z)=>x>I.MID?I.on(x,z):z>LZ0&&z<LZ1&&x>westX(z)&&x<eastX(z);
 
 // Old diagonal road that predates the grid (as Broadway does), Midtown to Old Town
 export const DIAG={a:[ax(2),S[11].z],b:[ax(4),S[19].z],hw:8,sw:4};
@@ -47,12 +45,13 @@ export const diagDist=(x,z)=>DIAG.n[0]*x+DIAG.n[1]*z-DIAG.c;
 export const TRANSIT={sub:{ave:5,rows:[2,7,12,17,21]},sky:{a0:1,a1:6,j0:3,j1:20,R:26,ave:[7,13,18],col:3},bridgeJ:16};
 // facade styles: bay width, floor height, window rectangle inside a bay as fractions
 export const STY=[{n:'brick',bay:2.7,fh:3.3,w:[.27,.73,.25,.8]},{n:'deco',bay:2.5,fh:3.7,w:[.2,.8,.2,.86]},{n:'ribbon',bay:3.1,fh:3.8,w:[.03,.97,.32,.88]},{n:'glass',bay:1.7,fh:3.9,w:[.03,.97,.2,.97]},
- {n:'castiron',bay:2.9,fh:4.2,w:[.15,.85,.14,.86]},{n:'steel',bay:1.9,fh:3.8,w:[.09,.91,.2,.94]},{n:'grid',bay:3.5,fh:3.7,w:[.13,.87,.15,.86]},{n:'brownstone',bay:2.4,fh:3.5,w:[.26,.74,.2,.82]}];
+ {n:'castiron',bay:2.9,fh:4.2,w:[.15,.85,.14,.86]},{n:'steel',bay:1.9,fh:3.8,w:[.09,.91,.2,.94]},{n:'grid',bay:3.5,fh:3.7,w:[.13,.87,.15,.86]},{n:'brownstone',bay:2.4,fh:3.5,w:[.26,.74,.2,.82]},
+ {n:'siding',bay:2.7,fh:3,w:[.33,.67,.27,.8]},{n:'mill',bay:3.6,fh:4.4,w:[.09,.91,.2,.87]}];
 const COL={0:['#7a3b2c','#8a4a35','#6b3328','#9a5d42','#b08a66','#a3765a','#c2a57f','#5d2f27'],1:['#c9b28c','#bda27a','#d2c0a0','#b39c7c','#c4b7a2'],2:['#d8d0c6','#c9c4bd','#b7a894'],3:['#5f7f8c','#4a6b7a','#6c8f92','#50647e','#7d97a6'],
- 4:['#d9d2c0','#a8b2a6','#c7b9a0','#8f9aa3','#b0645a','#e3dccd'],5:['#1e1c1c','#2a2420','#22282c'],6:['#cfc8bc','#b9b0a4','#a09a92','#ddd6ca'],7:['#5e3a2d','#6e4636','#54342b','#7a5341']};
-export const DNAME={heights:'The Heights',uptown:'Uptown',park:'Sentinel Park',midtown:'Midtown',lofts:'Foundry District',oldtown:'Old Town',docks:'West Docks',financial:'Harbor Point'};
+ 4:['#d9d2c0','#a8b2a6','#c7b9a0','#8f9aa3','#b0645a','#e3dccd'],5:['#1e1c1c','#2a2420','#22282c'],6:['#cfc8bc','#b9b0a4','#a09a92','#ddd6ca'],7:['#5e3a2d','#6e4636','#54342b','#7a5341'],8:['#c9c4b4','#8fa3a8','#b9b48a','#a8553f','#d8cba6','#7f8f7a','#9aa0a6','#e0dcd0'],9:['#7a4030','#6b382b','#8a5038']};
+export const DNAME={heights:'The Heights',uptown:'Uptown',park:'Sentinel Park',midtown:'Midtown',lofts:'Foundry District',oldtown:'Old Town',docks:'West Docks',financial:'Harbor Point',...I.DNAME};
 export function districtOf(c,r){if(isPark(c,r))return 'park';if(r<=4)return 'heights';if(r<=10)return 'uptown';if(c===0&&r<20)return 'docks';if(r<=15)return 'midtown';if(r<=19)return c<=2?'lofts':'oldtown';return 'financial'}
-export function districtAt(x,z){const c=clamp(Math.floor((x-ax(0))/PITCH),0,6);let r=NR-1;for(let j=0;j<NR;j++)if(z<S[j+1].z){r=j;break}return districtOf(c,r)}
+export function districtAt(x,z){if(x>I.MID)return I.districtOf(...I.cell(x,z));const c=clamp(Math.floor((x-ax(0))/PITCH),0,6);let r=NR-1;for(let j=0;j<NR;j++)if(z<S[j+1].z){r=j;break}return districtOf(c,r)}
 const SHOP=['diner','cafe','books','grocery','bar','clothes','laundry','pizza','barber','electronics','records','gym','florist','arcade','pharmacy','noodles','bakery','comics','hardware'];
 export const NAMES={diner:['Skyline Diner','Blue Plate Diner','Night Owl Diner'],cafe:['Third Rail Coffee','Harbor Roast','Early Bird Cafe','Corner Cup'],books:['Paper Lantern Books','Old Town Books'],grocery:['Greenway Market','Union Grocery','Fresh Corner'],bar:['The Brass Lamp','Low Tide Tavern','The Iron Rivet'],clothes:['Thread & Tailor','Midtown Outfitters','Loom'],laundry:['Spin City Laundry','Bubble Laundromat'],pizza:['Luca\u2019s Pizza','Slice of Harbor','Two Brothers Pizza'],barber:['Sharp Edge Barber','Foundry Barbers'],electronics:['Volt Electronics','Circuit House'],records:['Needle Drop Records','B-Side Records'],gym:['Ironworks Gym','Citadel Fitness'],florist:['Wild Stem Florist','Petal & Vine'],arcade:['Pixel Palace Arcade','Extra Life Arcade'],pharmacy:['Meridian Pharmacy','CarePoint Drugs'],noodles:['Golden Noodle','Lucky Bowl'],bakery:['Morning Loaf Bakery','Sugar & Rye'],comics:['Longbox Comics','Splash Page Comics'],hardware:['Rivet Hardware','Nuts & Bolts'],
  bank:['Harbor Trust Bank','Citadel Savings'],hotel:['Hotel Meridian','The Beacon Hotel','Parkside Hotel'],office:['Union Plaza','Exchange Tower','Liberty Center','Beacon Building','Foundry House','Meridian Place'],apts:['The Highland','Parkview Arms','The Wexley','Citadel Court'],gallery:['Loft Gallery','White Box Gallery'],warehouse:['Dockside Storage','Pier Freight Co.'],
@@ -60,12 +59,12 @@ export const NAMES={diner:['Skyline Diner','Blue Plate Diner','Night Owl Diner']
 export const buildings=[],blocks=[],courts=[];/** the warehouse in his old neighborhood */export const OLD={b:null};
 const rnd=RNG(71421);let shopK=0;
 const SPECIAL={'4,13':'tower','3,21':'glasstower','1,8':'museum','5,3':'hospital','4,21':'cityhall','5,14':'library','1,14':'police','5,12':'press'};
-function add(b){b.id=buildings.length+1;const [nx,nz]=b.poly?[0,1]:[[0,1],[0,-1],[1,0],[-1,0]][b.dir];
+export function add(b){b.id=buildings.length+1;const [nx,nz]=b.poly?[0,1]:[[0,1],[0,-1],[1,0],[-1,0]][b.dir];
   const S0=STY[b.style];b.fh=b.fh||S0.fh;b.gh=b.gh||(b.type==='home'?3.6:4.8);b.seed=rnd();b.col=b.col||rnd.p(COL[b.style]);
   const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;b.door=b.dir<2?[cx,b.dir===0?b.z1:b.z0]:[b.dir===2?b.x1:b.x0,cz];
-  b.y=G(b.door[0]+nx*.6,b.door[1]+nz*.6)+.16;b.W=b.dir<2?b.x1-b.x0:b.z1-b.z0;b.D=b.dir<2?b.z1-b.z0:b.x1-b.x0;
+  b.y=G(b.door[0]+nx*.6,b.door[1]+nz*.6)+.16+(b.raise||0);b.W=b.dir<2?b.x1-b.x0:b.z1-b.z0;b.D=b.dir<2?b.z1-b.z0:b.x1-b.x0;
   if(!b.tiers)b.tiers=makeTiers(b);for(const t of b.tiers){t.y0+=b.y;t.y1+=b.y}b.top=b.tiers[b.tiers.length-1].y1;
-  const nm=NAMES[b.type];if(b.enter&&nm){b.name=nm[Math.floor(rnd()*nm.length)]}/* the old warehouse of Atlas's story, see oldware.js: a low one in place of an empty house */if(!b.enter&&b.dir===3&&b.x1<-300&&cz>560&&cz<575){OLD.b=b;b.old=true;b.tiers=[{x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,y0:b.y,y1:b.y+11}];b.top=b.y+11}buildings.push(b);return b}
+  const nm=NAMES[b.type];if(b.enter&&nm&&!b.name){b.name=nm[Math.floor(rnd()*nm.length)]}/* the old warehouse of Atlas's story, see oldware.js: a low one in place of an empty house */if(!b.enter&&b.dir===3&&b.x1<-300&&cz>560&&cz<575){OLD.b=b;b.old=true;b.tiers=[{x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,y0:b.y,y1:b.y+11}];b.top=b.y+11}buildings.push(b);return b}
 function makeTiers(b){const {fh,gh}=b,H=b.h,n=Math.max(1,Math.round((H-gh)/fh)),T=[];const w=b.x1-b.x0,d=b.z1-b.z0;
   if(b.style===3||b.style===2||b.style===5||n<12||Math.min(w,d)<15){T.push({x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,y0:0,y1:gh+n*fh})}
   else{ // 1916-style setbacks: a street wall, then steps back, then a tower on about a quarter to a half of the lot
@@ -131,5 +130,5 @@ export function frame(b,r=b){return{0:(x,z)=>[r.x0+x,r.z1-z],1:(x,z)=>[r.x1-x,r.
 export function front(b){const W=b.W,h=b.gh-.35,rw=Math.min(W-.7,b.special==='tower'?40:b.special?34:27),rx=(W-rw)/2,D=Math.min(b.D-.35,b.special?26:b.D>26?22:b.D-.35),c=W/2,big=!!b.special||b.type==='hotel'||b.type==='office'||b.type==='bank';
   const dw=big?1.6:.95,dh=big?2.9:2.5,top=b.type==='home'?2.75:3.15,door={x0:c-dw,x1:c+dw,y1:dh},glass=[];
   if(b.type==='home'){const w=1.1;for(const s of[-1,1]){const m=c+s*(dw+(W/2-dw)/2);if(W/2-dw>1.8)glass.push([m-w/2,.8,m+w/2,2.7])}}
-  else{const e=.35,n=Math.max(1,Math.round((rw/2-dw-.25)/2.6));for(const s of[0,1]){const a=s?c+dw+.25:rx+e,z=s?rx+rw-e:c-dw-.25,w=(z-a)/n;if(w>.5)for(let k=0;k<n;k++)glass.push([a+k*w+.06,b.type==='warehouse'?1.4:.5,a+(k+1)*w-.06,top])}}
+  else if(b.type!=='church'){const e=.35,n=Math.max(1,Math.round((rw/2-dw-.25)/2.6));for(const s of[0,1]){const a=s?c+dw+.25:rx+e,z=s?rx+rw-e:c-dw-.25,w=(z-a)/n;if(w>.5)for(let k=0;k<n;k++)glass.push([a+k*w+.06,b.type==='warehouse'||b.type==='factory'?1.4:.5,a+(k+1)*w-.06,top])}}
   return{door,glass,rx,rw,D,h,top}}

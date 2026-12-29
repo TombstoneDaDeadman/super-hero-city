@@ -45,7 +45,7 @@ const SHOPS=new Set(['diner','cafe','books','grocery','bar','clothes','laundry',
 const OUT=[[0,1],[0,-1],[1,0],[-1,0]];let shops=null;
 const outside=b=>{const d=OUT[b.dir];return[b.door[0]+d[0]*2.6,b.door[1]+d[1]*2.6]};
 /** the avenue or street next to a spot */
-function street(x,z){let i=0,j=0;for(let k=0;k<P.NA;k++)if(Math.abs(P.ax(k)-x)<Math.abs(P.ax(i)-x))i=k;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-z)<Math.abs(P.S[j].z-z))j=k;return Math.abs(P.ax(i)-x)<Math.abs(P.S[j].z-z)?P.AVE[i]:P.streetName(j)}
+function street(x,z){if(x>P.isle.MID){const [i,j]=P.isle.corner(x,z);return Math.abs(P.isle.BX[i]-x)<Math.abs(P.isle.S[j].z-z)?P.isle.AVE[i]:P.isle.streetName(j)}let i=0,j=0;for(let k=0;k<P.NA;k++)if(Math.abs(P.ax(k)-x)<Math.abs(P.ax(i)-x))i=k;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-z)<Math.abs(P.S[j].z-z))j=k;return Math.abs(P.ax(i)-x)<Math.abs(P.S[j].z-z)?P.AVE[i]:P.streetName(j)}
 const inPark=(x,z)=>x>P.PARK.x0&&x<P.PARK.x1&&z>P.PARK.z0&&z<P.PARK.z1;
 const placeName=(x,z)=>P.onPier(x,z)||P.inFest(x,z)?'at Lantern Pier':inPark(x,z)?'in Sentinel Park':'on '+street(x,z);
 
@@ -169,7 +169,7 @@ function crime(o={}){shops||=P.buildings.filter(b=>b.enter&&b.name&&!b.poly&&!b.
 
 // ---- attacks on a district ----
 /** crossings that leave room to fight: none under the sky rail or beside subway stairs, and two squares without traffic */
-function crossings(){const o=[];for(const i of[0,2,3,4,7])for(let j=2;j<=P.NR-2;j++)if(j!==3&&j!==20&&P.aveAt(i,j-1)&&P.aveAt(i,j)&&K.inland(P.ax(i)+24,P.S[j].z)&&K.inland(P.ax(i)-24,P.S[j].z))o.push({x:P.ax(i),z:P.S[j].z,d:P.DNAME[P.districtAt(P.ax(i)+(i>3?-20:20),P.S[j].z+20)],at:P.AVE[i]+' and '+P.streetName(j),ave:i>1&&i<5&&Math.abs(j-3)>2&&Math.abs(j-20)>2});
+function crossings(){const o=[];for(const i of[0,2,3,4,7])for(let j=2;j<=P.NR-2;j++)if(j!==3&&j!==20&&P.aveAt(i,j-1)&&P.aveAt(i,j)&&K.inland(P.ax(i)+24,P.S[j].z)&&K.inland(P.ax(i)-24,P.S[j].z))o.push({x:P.ax(i),z:P.S[j].z,d:P.DNAME[P.districtAt(P.ax(i)+(i>3?-20:20),P.S[j].z+20)],at:P.AVE[i]+' and '+P.streetName(j),ave:i>1&&i<5&&Math.abs(j-3)>2&&Math.abs(j-20)>2});const J=P.isle;for(let i=1;i<J.NB;i++)for(let j=1;j<J.NR;j++)o.push({x:J.BX[i],z:J.S[j].z,d:P.DNAME[P.districtAt(J.BX[i]+(i>3?-20:20),J.S[j].z+20)],at:J.AVE[i]+' and '+J.streetName(j),ave:j===J.MAIN});
  o.push({x:-484,z:302,d:'Lantern Pier',at:'the festival plaza'});return o}
 const ENEMY=[{k:'raid',text:'War machines are attacking '},{k:'swarm',text:'Gun drones are attacking '},{k:'rift',text:'Something is tearing the air open at '},{k:'giant',text:'A Colossus is loose at '},
  {k:'wolves',need:'wolf',n:6,text:'A wolf pack is hunting at '},{k:'hunters',need:'hunter',n:5,text:'Winged hunters are circling over '},{k:'trolls',need:'troll',n:6,text:'Trolls are raiding '},{k:'worm',need:'worm',n:2,text:'Something is moving under the street at '},{k:'utgar',need:'utgar',text:'The Ut-Gar are climbing out of the ground at '}];

@@ -1,3 +1,4 @@
+import {lodK} from './lod.js';
 import * as Sfx from './sound.js';
 // The weather Thor commands, in two climbs from mild to fierce: rain, thunderstorm, hurricane, then snow, hail, blizzard. Rain, snow and hail fall around the camera, drawn and moved
 // by the graphics card. One height picture of the city from above tells every surface and every drop what has open sky over it.
@@ -34,10 +35,10 @@ export function set(i){now.mode=((i%MODES.length)+MODES.length)%MODES.length;bol
 export const next=()=>set(now.mode+1);
 // ---- the city from above ----
 let rt=null;
-export function above(R,hide){if(!rt){rt=new T.WebGLRenderTarget(2048,3072,{depthTexture:new T.DepthTexture(2048,3072,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter})}
+export function above(R,hide){if(!rt){rt=new T.WebGLRenderTarget(4096,3072,{depthTexture:new T.DepthTexture(4096,3072,T.UnsignedIntType),minFilter:T.NearestFilter,magFilter:T.NearestFilter})}
  const cam=new T.OrthographicCamera(-TOP.w/2,TOP.w/2,TOP.d/2,-TOP.d/2,1,1+TOP.h);cam.position.set(TOP.x+TOP.w/2,TOP.y+1,TOP.z+TOP.d/2);cam.up.set(0,0,-1);cam.lookAt(cam.position.x,0,cam.position.z);cam.updateMatrixWorld();
  const off=[],key=o=>o.material.customProgramCacheKey?.()||'';world.traverse(o=>{if(o.isPoints&&o.visible){off.push([o,true]);o.visible=false}else if(o.isMesh&&(o.material===pool||o.material===paneMat||o.material.transparent||/^water|^leaf/.test(key(o))||o.userData.dyn||hide.has(o))){off.push([o,o.visible]);o.visible=false}else if(o.isMesh&&!o.visible&&!o.userData.far){off.push([o,false]);o.visible=true}});
- const sc=new T.Scene(),p=world.parent,au=R.shadowMap.enabled;sc.overrideMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});sc.add(world);R.shadowMap.enabled=false;U.uTop.value=null;R.setRenderTarget(rt);R.clear();R.render(sc,cam);R.setRenderTarget(null);R.shadowMap.enabled=au;p.add(world);for(const [o,k] of off)o.visible=k;U.uTop.value=rt.depthTexture;hide_=hide;ready=true}
+ const sc=new T.Scene(),p=world.parent,au=R.shadowMap.enabled;sc.overrideMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});sc.add(world);R.shadowMap.enabled=false;U.uTop.value=null;R.setRenderTarget(rt);R.clear();lodK.all=true;R.render(sc,cam);lodK.all=false;R.setRenderTarget(null);R.shadowMap.enabled=au;p.add(world);for(const [o,k] of off)o.visible=k;U.uTop.value=rt.depthTexture;hide_=hide;ready=true}
 let ready=false,hide_=null;
 /** makes everything that can fall, so that the first change of weather does not stop the picture */
 export function prepare(){if(rain)return;rain=falling(0);drops=splashes();snow=falling(1);hail=falling(0,1);balls=splashes(1)}

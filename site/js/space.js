@@ -1,6 +1,7 @@
 // Up and out: the climb from the rooftops through the clouds into space, the Earth below, and the way to the Moon and the Sun.
 // mode 0 city, 1 high above it (city still real), 2 space (you stay put, the universe moves), 3 near the Moon or the Sun (its ground is "down").
 // Only the hero with S.free set (Atlas, Thor and Odin) gets past CEIL.
+import {lodK} from './lod.js';
 import * as T from 'three';
 import {clamp,lerp,smooth} from './util.js';
 import * as P from './plan.js';
@@ -42,7 +43,7 @@ export const dome=new T.ShaderMaterial({uniforms:{...M.U,...U},side:T.BackSide,d
   vec3 sky=skyCol(normalize(vec3(d.x,max(d.y+sqrt(2.*uAlt/RE)*.85,0.),d.z)));
   if(hit){float t=c/(-b+sqrt(disc));near=min(near,t);vec3 p=uE+d*t,N=normalize(p+vec3(0.,RE,0.));vec2 m=onMap(N);float r=length(m),mu=max(dot(N,-d),0.);float sl=dot(N,uSS),lit=smoothstep(-.1,.28,sl);
    // land and sea: our river mouth in the middle, made-up coasts everywhere else
-   vec2 w=vec2(fbm(m*.05+1.7),fbm(m*.05+9.2));float n=fbm(m*.028+w*.9+4.)+.22*fbm(m*.3)+.08*fbm(m*1.7)-.19;float riv=.18*fbm(m*.9)+.1;float home=abs(m.x+.1+sin(m.y*.38)*.9*smoothstep(1.8,6.,abs(m.y)))>max(.4,1.05+riv+max(0.,m.y-2.)*.55-max(0.,-m.y-1.4)*.25)?.62:.3;n=mix(n,home+(n-.45)*.25,smoothstep(16.,5.,r));
+   vec2 w=vec2(fbm(m*.05+1.7),fbm(m*.05+9.2));float n=fbm(m*.028+w*.9+4.)+.22*fbm(m*.3)+.08*fbm(m*1.7)-.19;float riv=.18*fbm(m*.9)+.1;float home=abs(m.x-clamp(m.x,0.,1.05)+.1+sin(m.y*.38)*.9*smoothstep(1.8,6.,abs(m.y)))>max(.4,1.05+riv+max(0.,m.y-2.)*.55-max(0.,-m.y-1.4)*.25)?.62:.3;n=mix(n,home+(n-.45)*.25,smoothstep(16.,5.,r));
    float land=smoothstep(.485,.497,n);float hgt=fbm(m*.45+w*2.);float lat=abs(N.z);vec3 g=mix(vec3(.045,.075,.028),vec3(.16,.13,.07),smoothstep(.4,.66,fbm(m*.09+w)+.12*hgt));g=mix(g,vec3(.10,.105,.06),smoothstep(3.,8.,r)*0.+.25);g=mix(g,vec3(.10,.088,.026),smoothstep(12.,4.,r)*.8);g*=.65+.8*hgt;g=mix(g,vec3(.7),smoothstep(.72,.8,lat+.1*hgt));
    vec3 sea=mix(vec3(.004,.016,.04),vec3(.012,.05,.075),smoothstep(.40,.485,n));vec3 sc=mix(vec3(1.,.5,.25),vec3(1.,.97,.92),smoothstep(0.,.35,sl))*4.;vec3 s=mix(sea,g,land)*lit*sc*(.15+max(sl,0.));vec3 H=normalize(uSS-d);s+=(1.-land)*sc*lit*pow(max(dot(N,H),0.),120.)*.7;
    // towns at night
@@ -121,7 +122,7 @@ export function nearSun(h){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).multiplyS
 let R,scene,rt,oc,shotOf=-1,step2=0;export function init(r,s){R=r;scene=s;s.add(group)}
 /** one photograph of the city from straight above, laid on the Earth when you are too high for the real one */
 function photo(key){if(!rt){const n=2048;rt=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4,depthTexture:new T.DepthTexture(n,n,T.UnsignedIntType)});oc=new T.OrthographicCamera(-2600,2600,2600,-2600,10,6000);oc.position.set(0,4000,0);oc.up.set(0,0,-1);oc.lookAt(0,0,0)}
-  const o=[],hide=(m)=>{if(m){o.push([m,m.visible]);m.visible=false}};for(const m of scene.children)if(m!==world&&!m.isLight)hide(m);hide(sheet);for(const l of lod){o.push([l.m,l.m.visible]);l.m.visible=!l.n||l.n>0}const f=M.U.uFog.value,cu=M.U.uCut.value,hi=M.U.uHigh.value;M.U.uFog.value=M.U.uCut.value=0;M.U.uHigh.value=1;R.setRenderTarget(rt);R.render(scene,oc);R.setRenderTarget(null);M.U.uFog.value=f;M.U.uCut.value=cu;M.U.uHigh.value=hi;for(const [m,v] of o)m.visible=v;U.uDT.value=rt.texture;U.uDD.value=rt.depthTexture;U.uDk.value=1;shotOf=key}
+  const o=[],hide=(m)=>{if(m){o.push([m,m.visible]);m.visible=false}};for(const m of scene.children)if(m!==world&&!m.isLight)hide(m);hide(sheet);for(const l of lod){o.push([l.m,l.m.visible]);l.m.visible=!l.n||l.n>0}const f=M.U.uFog.value,cu=M.U.uCut.value,hi=M.U.uHigh.value;M.U.uFog.value=M.U.uCut.value=0;M.U.uHigh.value=1;R.setRenderTarget(rt);lodK.all=true;R.render(scene,oc);lodK.all=false;R.setRenderTarget(null);M.U.uFog.value=f;M.U.uCut.value=cu;M.U.uHigh.value=hi;for(const [m,v] of o)m.visible=v;U.uDT.value=rt.texture;U.uDD.value=rt.depthTexture;U.uDk.value=1;shotOf=key}
 const sunE=new T.Vector3(),sunL=new T.Vector3(),pe=new T.Vector3();let stepD=0;
 /** after the camera is placed: lights, sky and scenery for this height. t: {a,b,k} time of day; L: the lights */
 export function step(dt,cm,t,L,dm){cam=cm;if(S.mode===4){S.alt=pl.y;S.high=false;deck.visible=world.visible=sheet.visible=Mo.ground.visible=Su.arches.visible=false;M.U.uVeil.value=M.U.uDeck.value=U.uDeck.value=M.U.uCut.value=M.U.uHigh.value=0;dm.material=S.realm.sky;if(cam.near!==.12||cam.far!==7500){cam.near=.12;cam.far=7500}cam.updateProjectionMatrix();return S.realm.step(dt,cm,L,M.U.uTime.value)}Mo.bake(3);const k=t.k*t.k*(3-2*t.k);sunE.copy(SUN[t.a]).lerp(SUN[t.b],k).normalize();U.uSS.value.copy(sunE);SC.copy(sunE).multiplyScalar(SD);

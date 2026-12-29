@@ -38,9 +38,9 @@ function wall(b,t,s,eye){const S=P.STY[b.style],st=b.style;const [xa,za,xb,zb]=[
     else if(st===4){const q=clamp(a,.16,L-.16);put('box',w0,q,y,.3,fh*.9,.16*g,lite);put('box',w0,q,y+fh*.86,.42,.12,.24*g,lite);put('box',w0,q,y,.4,.18,.22*g,lite)}
     if(k>c1)continue;const h=hash(b.id,f,k+s*97),mid=a+wc;
     if(st===3){if(k%1===0&&f>=0)put('metal',w0,a+bay/2,y+fh*.2-.03,bay,.05,.07*g,GREY);continue}
-    if(st===0||st===7||st===1||st===6||st===4){const cc=st===0?STONE:lite;
+    if(st===0||st===7||st===1||st===6||st===4||st===8||st===9){const cc=st===0||st===9?STONE:st===8?WHITE:lite;
      put('box',w0,mid,y+W[2]*fh-.1,ww+.22,.1,.17*g,cc);                                   // sill
-     if(st===0||st===7){put('box',w0,mid,y+W[3]*fh,ww+.26,.2,.07*g,cc);if(st===7)put('box',w0,mid,y+W[3]*fh+.2,ww+.42,.08,.18*g,cc);else if(b.id%3===0)put('box',w0,mid,y+W[3]*fh,.18,.27,.12*g,cc)}}
+     if(st===8)for(const e of[-1,1])put('box',w0,mid+e*(ww/2+.05),y+W[2]*fh-.1,.11,(W[3]-W[2])*fh+.2,.06*g,cc);if(st===0||st===7||st===8||st===9){put('box',w0,mid,y+W[3]*fh,ww+.26,.2,.07*g,cc);if(st===7)put('box',w0,mid,y+W[3]*fh+.2,ww+.42,.08,.18*g,cc);else if(b.id%3===0)put('box',w0,mid,y+W[3]*fh,.18,.27,.12*g,cc)}}
     if((st===0||st===7)&&g>.4&&y>b.y+3){if(h<.11)put('ac',w0,mid,y+W[2]*fh+.02,1,1,g,[1,1,1]);else if(h>.955&&(b.type==='home'||b.type==='apts'||st===7))put('pot',w0,mid,y+W[2]*fh,1,1,g,[1,1,1])}
    }}
   // brackets under the cornice
@@ -50,7 +50,7 @@ function wall(b,t,s,eye){const S=P.STY[b.style],st=b.style;const [xa,za,xb,zb]=[
 }
 let lx=1e9,ly=0,lz=0;
 export function stepRelief(eye,on){group.visible=on;if(!on)return;if(Math.abs(eye.x-lx)+Math.abs(eye.y-ly)+Math.abs(eye.z-lz)<2.5)return;lx=eye.x;ly=eye.y;lz=eye.z;for(const k in kit)kit[k].count=0;
-  const near=[];for(const b of P.buildings){if(b.poly||b.old||b.special==='glasstower')continue;const dx=Math.max(b.x0-eye.x,0,eye.x-b.x1),dz=Math.max(b.z0-eye.z,0,eye.z-b.z1),d=dx*dx+dz*dz;if(d<R1*R1&&eye.y<b.top+R1)near.push([d,b])}near.sort((a,b)=>a[0]-b[0]);
+  const near=[];for(const b of P.buildings){if(b.poly||b.old||b.plain||b.special==='glasstower')continue;const dx=Math.max(b.x0-eye.x,0,eye.x-b.x1),dz=Math.max(b.z0-eye.z,0,eye.z-b.z1),d=dx*dx+dz*dz;if(d<R1*R1&&eye.y<b.top+R1)near.push([d,b])}near.sort((a,b)=>a[0]-b[0]);
   for(const [,b] of near)for(const t of b.tiers)for(let s=0;s<4;s++)wall(b,t,s,eye);
   for(const k in kit){const m=kit[k];m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceColor.clearUpdateRanges();m.instanceColor.addUpdateRange(0,m.count*3);m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}}
 export const reliefInfo=()=>Object.fromEntries(Object.entries(kit).map(([k,m])=>[k,m.count]));
