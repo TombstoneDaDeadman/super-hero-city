@@ -83,7 +83,7 @@ function castPhase(){S.phase=LONG;Sfx.cue('air',.35,1.8);Sfx.cue('magic',.2,1.9)
 let dir=[0,-1],wasIn=false;
 /** before he moves: is he solid at the moment? */
 function solid(dt,I){if(S.phase>0){S.phase=Math.max(0,S.phase-dt);if(!S.phase){S.wait.phase=POWERS[4].cool;Sfx.cue('air',.25,1.2)}}
- const v=Math.hypot(pl.vx,pl.vz),ok=!Sp.S.mode&&!pl.under&&!pl.up&&!pl.ride&&!pl.swim&&!st.climb&&!st.hoist,at=ok&&pl.phase&&inside();if(v>4)dir=[pl.vx/v,pl.vz/v];
+ const v=Math.hypot(pl.vx,pl.vz),ok=!Sp.S.mode&&!pl.under&&!pl.up&&!pl.ride&&!pl.swim&&!st.climb&&!st.hoist,in_=ok&&inside(),at=in_&&(pl.phase||/* a leap at full speed can end in a wall: out of it again */(S.shut=(S.shut||0)+dt)>.12);if(!in_||at)S.shut=0;if(v>4)dir=[pl.vx/v,pl.vz/v];
  /* running he passes through things by himself; off the ground he does not, so that he can jump at a wall and run up it */
  pl.thin=S.phase>0;/* a kerb or a dip in the road is not a jump */S.off=pl.ground?0:pl.vy>4.5?9:(S.off||0)+dt;const run=S.off<.45&&(v>(pl.phase?12:17)||/* from a standing start too */I.travel&&!pl.indoor&&(I.f||I.s));pl.phase=ok&&(run||at||pl.thin);
  if(at!==wasIn){wasIn=at;if(v>12){Sfx.cue('air',.2,at?.8:1.4);F.ring(pl.x,pl.y+1,pl.z,2.2,{rx:Math.PI/2,ry:-Math.atan2(dir[0],-dir[1]),c:[.7,.35,.1],life:.28,a:.35})}}
