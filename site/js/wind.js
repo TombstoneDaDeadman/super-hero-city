@@ -10,13 +10,14 @@ import * as B from './bodies.js';
 import * as W from './water.js';
 import * as We from './weather.js';
 import * as Sp from './space.js';
-import {scare} from './people.js';
+import {scare,folk,letGo} from './people.js';
+import * as Park from './park.js';
 import {act as arms} from './figure.js';
 import {foes,hero,st,aimAt,blast,face as camDir} from './heroes.js';
 const {pl}=K,rn=(a,b)=>a+(b-a)*Math.random(),H=96;
 let hooks={rumble:()=>{},toast:()=>{}};export function init(h){hooks=h}
 /** too heavy or too strange for the wind to carry */
-const firm=f=>f.dead||f.big||f.quiet||/colossus|bomb|jammer|rift/.test(f.kind);
+const firm=f=>f.dead||f.big||f.quiet||f.H>15/* the great Ut-Gar keep their feet */||f.rise>0||/colossus|bomb|jammer|rift/.test(f.kind);
 const mid=f=>f.p.y+(f.eye||0);
 // ---- the look of a tornado ----
 const u={uP:{value:new T.Vector3()},uL:{value:new T.Vector2()},uR:{value:9},uK:{value:0},uC:{value:new T.Color()},uS:{value:0},uFla:U.uFla};
@@ -49,6 +50,18 @@ export const root=new T.Group();We.group.add(root);
   if(soft>.5){h=t*t*13.;r=uR*(.28+.95*iB.z*(.4+t));s=(2.6+6.5*t)*(uR/12.);a=iB.x*6.283+uTime*(2.6-iB.z*1.2);}else{h=t*${H}.*.8;float v=h/${H}.;r=wide(v)*(1.02+.75*iB.z*(1.-t*.5));s=(.10+.34*iB.x*iB.x)*(uS>.5?.5:1.);a=iB.x*40.+uTime*(3.6-2.*iB.z);}
   vec2 c=axis(h/${H}.,uTime);vP=uP+vec3(c.x+cos(a)*r,h+(soft>.5?.6:.3),c.y+sin(a)*r);vI=vec3(soft,t,iB.x);float D=distance(vP,cameraPosition);vI.y=sin(t*3.1416)*uK*(soft>.5?smoothstep(3.,11.,D):smoothstep(.6,2.,D));float w=uTime*(4.+9.*iB.z)+iB.x*9.;if(soft<.5)vQ=vQ;vec4 e=viewMatrix*vec4(vP,1.);vec2 o=position.xy*s;if(soft<.5)o=mat2(cos(w),sin(w),-sin(w),cos(w))*(o*vec2(1.,.35+.65*abs(sin(w*.7))));e.xy+=o;gl_Position=projectionMatrix*e;}`,
  `${HEAD}varying vec3 vP,vI;varying vec2 vQ;${COMMON}void main(){float al;vec3 c;if(vI.x>.5){float r=length(vQ);al=smoothstep(1.,.1,r)*(.25+.95*vn(vQ*1.9+vI.z*31.))*.62*vI.y;c=uC*(.26+.8*uDay)*(.75+.5*vI.z);}else{al=step(abs(vQ.x)+abs(vQ.y)*.6,.95)*min(1.,vI.y*3.);c=mix(vec3(.035,.032,.03),uC*1.1,uS>.5?1.:step(.8,vI.z))*(.3+.7*uDay);}if(al<.006)discard;gl_FragColor=vec4(haze(c,vP),al);${TAIL}`,8).geometry.instanceCount=N}
+// ---- people in the tornado ----
+/** nobody dies of it: they are whirled round, set down more gently than they went up, lie there for a moment and run */
+const MOST=16;let flying=0;const safe=new WeakMap();
+/** may somebody be carried over this spot? Not into a wall, over a roof, out to sea, or under anything they would be lifted into */
+const room=(x,z,y)=>{const f=floorOf(x,z),g=top(x,z,y+30,.5);return f>-60&&!afloat(x,z,g)&&g<f+(K.wet(x,z)?6:3)};
+function lift(p){p.sit=p.ip=p.t=p.idle=p.pose=p.wait=p.cross=p.fall=0;p.gr=p.bench=null;p.air={vx:0,vy:3,vz:0,rx:0,rz:0,spin:rn(1.5,3.5)*(Math.random()<.5?-1:1),roll:rn(-2,2),t:0,out:0,high:rn(11,27),ring:rn(3,7.5),step:carried}}
+function carried(p,dt){const a=p.air,o=tw.on;a.t+=dt;let held=false;if(o&&tw.k>.35&&!a.out){const X=p.x-o.x,Z=p.z-o.z,d=Math.hypot(X,Z)||.1,h=p.y-o.y;if(d<24*might()){held=true;const s=11+h*.12,q=1-Math.exp(-dt*3.4);a.vx=lerp(a.vx,-Z/d*s-X/d*(d-a.ring-h*.12)*2+o.vx,q);a.vz=lerp(a.vz,X/d*s-Z/d*(d-a.ring-h*.12)*2+o.vz,q);a.vy=lerp(a.vy,h<a.high?6.5:0,q);if(a.t>4.5+a.ring*.5)a.out=1}}
+ if(!held){a.out=1;const q=Math.exp(-dt*.8);a.vx*=q;a.vz*=q;a.vy=Math.max(a.vy-12*dt,-8.5)}
+ const x=p.x+a.vx*dt,z=p.z+a.vz*dt;if(room(x,z,p.y)){p.x=x;p.z=z}else{a.vx*=-.35;a.vz*=-.35}p.y+=a.vy*dt;p.yaw+=a.spin*dt;/* they come down feet first */const k=held?1:Math.exp(-dt*2.2);a.rx=(a.rx+(held?a.roll*dt:0))*k;a.rz=(a.rz+(held?a.roll*.6*dt:0))*k;
+ const g=top(p.x,p.z,p.y,.1);if(p.y>g||a.vy>0)return;p.y=g;p.air=null;flying--;safe.set(p,U.uTime.value+6);F.dust(p.x,g,p.z,.5);
+ if(p.ring?.roam)Park.next(p);else if(!p.ring?.park){p.act={pose:0};letGo(p,18)}p.fall=2.6;p.fear=rn(7,11)}
+function sweep(x,y,z,R){flying=0;for(const p of folk)if(p.air)flying++;for(const p of folk){if(flying>=MOST)return;if(!p.on||p.air||p.under||p.act||Math.abs(p.y-y)>5||Math.hypot(p.x-x,p.z-z)>R||(safe.get(p)||0)>U.uTime.value||!room(p.x,p.z,p.y))continue;lift(p);flying++}}
 // ---- the tornado ----
 const DUST=[.33,.27,.20],SNOW=[.80,.85,.92],SPRAY=[.58,.68,.74];
 /** on: where it is and how long it has; k: how strong it stands, 0 to 1 */
@@ -85,8 +98,8 @@ function twist(dt){const o=tw.on;tw.cool=Math.max(0,tw.cool-dt);if(!o){for(const
   b.v.x=lerp(b.v.x,-Z/d*s-X/d*(d-ring)*2.2+o.vx,q);b.v.z=lerp(b.v.z,X/d*s-Z/d*(d-ring)*2.2+o.vz,q);b.v.y=lerp(b.v.y,8*Math.min(1.3,f+.3)*M,q)+17*dt*.92;b.w.y+=dt*2;b.w.x+=rn(-3,3)*dt;b.smoke>10&&(b.smoke=10);o.n++}
  for(const f of[...foes]){if(firm(f))continue;const X=f.p.x-x,Z=f.p.z-z,d=Math.hypot(X,Z)||.1,h=f.p.y-y;if(d>R*1.05||h<-4||h>34)continue;const w=o.hit.get(f)||0;
   if(o.t-w>.45){o.hit.set(f,o.t);f.hit(1.15*M,'wind',{dir:[-Z/d,0,X/d],f:15,up:1.4,fin:1});if(f.dead)continue}
-  if(f.kind==='soldier'){f.air=true;f.stag=Math.max(f.stag,.3);f.v.x=-Z/d*10-X/d*(d-4)*2;f.v.z=X/d*10-Z/d*(d-4)*2;if(h<15)f.v.y=Math.max(f.v.y,7)}else{const q=1-Math.exp(-dt*2.5);f.p.x+=(-Z/d*13-X/d*(d-6)*1.5)*dt;f.p.z+=(X/d*13-Z/d*(d-6)*1.5)*dt;if(f.home&&f.kind==='drone'){f.home.x=lerp(f.home.x,f.p.x,q);f.home.z=lerp(f.home.z,f.p.z,q)}}}
- if((o.fear-=dt)<=0){o.fear=.4;scare(x,z,42,R*.75,y)}
+  if(f.kind==='soldier'||f.kind==='gar'){f.air=true;f.stag=Math.max(f.stag,.3);f.v.x=-Z/d*10-X/d*(d-4)*2;f.v.z=X/d*10-Z/d*(d-4)*2;if(h<15)f.v.y=Math.max(f.v.y,7)}else{const q=1-Math.exp(-dt*2.5);f.p.x+=(-Z/d*13-X/d*(d-6)*1.5)*dt;f.p.z+=(X/d*13-Z/d*(d-6)*1.5)*dt;if(f.home&&f.kind==='drone'){f.home.x=lerp(f.home.x,f.p.x,q);f.home.z=lerp(f.home.z,f.p.z,q)}}}
+ if((o.fear-=dt)<=0){o.fear=.4;scare(x,z,42,R*.75,y);sweep(x,y,z,R*1.05)}
  // a storm puts lightning into it
  const c=We.charge();if(c>.3&&(o.arc-=dt)<=0){o.arc=rn(.35,1.1)/c;const a=rn(0,6.28),h0=rn(45,75),h1=rn(4,30);We.jag([x+Math.cos(a)*7,y+h0,z+Math.sin(a)*7],[x+Math.cos(a+2)*4,y+h1,z+Math.sin(a+2)*4],{w:.07,br:6,life:.3,rough:.14});We.flash(x,y+30,z,.7);We.now.fla=Math.max(We.now.fla,.18)}
  if(far<70){st.shake=Math.max(st.shake,.22*(1-far/70)*tw.k);if(Math.random()<dt*5)hooks.rumble(.45*(1-far/70),.3,220)}}
