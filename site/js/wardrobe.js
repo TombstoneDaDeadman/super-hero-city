@@ -204,7 +204,7 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   else{c=vec3(.10,.55,.65);gE+=vec3(.12,.85,.95)*(.7+1.3*smoothstep(.02,.0,ax-.0))*1.1;}
  }else if(m>99.5){ // the giants of Jotunheim: leather, iron, rough cloth, pelts
   float n1=vn(R.xy*26.+R.z*22.),n2=vn(R.xy*95.+R.z*80.),wr=smoothstep(.72,.96,vAO)*smoothstep(.45,.75,n1*.6+n2*.4);gR=.62;
-  if(m<100.5){float hb=R.y>1.31?0.:(R.y-1.03)/.070,f=fract(hb);c*=.70+.55*n1;c=mix(c,c*3.0+.02,wr*.45);gR=.48+.2*n2;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.30;
+  if(m<100.5){float hb=R.y>1.31?0.:(R.y-1.03)/.070,f=fract(hb);c*=.82+.30*n1+.12*n2;c=mix(c,c*2.0+.010,wr*.30);gR=.48+.2*n2;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.30;
    if(ax<.27&&R.y<1.31&&R.y>1.03){c*=1.-.55*smoothstep(.12,.0,f);vec2 g=vec2(fract(atan(R.x,-R.z)*4.5+.25)-.5,(f-.30)*.55);float d=length(g*vec2(.055,.070*1.6)/.0075);c=mix(c,vec3(.20,.20,.21),smoothstep(1.1,.9,d));if(d<1.)gM=.8;}
    if(R.y>1.32&&R.z<-.05&&ax<.17)c=mix(c,vec3(.13,.030,.024),.8*lin(abs(R.y-1.385-(ax-.07)*.5)-.012,.0022)*step(.025,ax)*step(ax,.125));
    if(R.y<1.03){float u=atan(R.x,-R.z)/3.14159*4.5;c*=1.-.4*lin(fract(u)-.5,.02);}gE+=envCol(reflect(-V,WN),.6)*.010*uDay;}

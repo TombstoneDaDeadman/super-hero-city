@@ -70,7 +70,7 @@ const FC=/*glsl*/`
  float sn=0.;if(!ins&&snow>0.&&m!=2){sn=smoothstep(.50,.78,N.y+.26*(vn(P.xz*.8+v*.7)-.5)+.12*(vn(P.xz*4.+v)-.5))*smoothstep(.12,.42,snow*(.62+.55*fbm(P.xz*.21+v*.05)));c=mix(c,vec3(.74,.82,.92)*(.84+.24*vn(P.xz*1.9)),sn);gM*=1.-sn;gR=mix(gR,.93,sn);gW*=1.-sn;hh=mix(hh,nr*(vn(P.xz*3.)*.03+vn(P.xz*14.)*.008),sn);gE*=1.-.92*sn;}
  vec3 base=c;if(ins){gIns=1.;c*=.34;if(m!=3&&m!=7&&m!=10&&m!=15&&m!=16)gE*=.35;gW*=.7;}
  vec3 lp=vec3(0.);for(int i=0;i<10;i++){float w=abs(uLp[i].w);if(w<=0.)continue;vec3 l=uLp[i].xyz-P;float d2=dot(l,l);if(d2>1600.)continue;lp+=(uLp[i].w>0.?vec3(1.,.47,.15):vec3(.10,.55,.70))*w*(.18+max(dot(N,l)/sqrt(d2+.01),0.))/(1.+d2*.055);}
- if(m==3&&ins)lp*=.45;gE+=base*(1.-gM*.6)*lp*(.85+1.0*max(float(ins),uNight));
+ lp/=1.+.55*max(lp.r,lp.b);if(m==3&&ins)lp*=.45;gE+=base*(1.-gM*.6)*lp*(.85+1.0*max(float(ins),uNight));
  {float ff=1.-smoothstep(.03,.16,fw*.5);vec3 dx=dFdx(vWP),dy=dFdy(vWP),r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);vec3 g=(dt<0.?-1.:1.)*(dFdx(hh)*r1+dFdy(hh)*r2)/max(abs(dt),1e-9);float gl=length(g);if(gl>1.1)g*=1.1/gl;gN-=g*max(ff,m==14?.5:0.);}
  diffuseColor.rgb=c;`;
 const mk=(key,side)=>patch(new T.MeshStandardMaterial({vertexColors:true,side}),key,{uniforms:A,vd:'attribute vec2 aM;varying vec2 vM;uniform float uTime,uCalm;',vc:`

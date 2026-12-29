@@ -77,7 +77,7 @@ function* terraces(){const edge=[];/* things that must stay open: [level, strip,
     parapet([X1-.3,TY[i]+.2,Zf-up*.6],[X1-.3,TY[i+1],Zt]);parapet([X1-.3,TY[i+1],Zt],[X1-.3,TY[i+1],Ze]);parapet([x0,TY[i+1],Ze+up*.3],[X1,TY[i+1],Ze+up*.3])}
   }
   // the wall under the mountain, with ribs and slits of light
-  {const x=AX[5][s],b=g(x,zc),y=TY[4];if(!(mz(s)<THRONE.z1&&mz(s)>THRONE.z0-9)){b.quad([x,y,z1],[x,y,z0],[x,y+15,z0],[x,y+15,z1],c.dark,m.wall);b.box(x-2,y+15,z0,x+.7,y+16.4,z1,c.stone,m.wall,0,'b');for(const u of[1.4,9,16.6])b.taper(x+.9,z1-u,1.7,1.3,.9,1,y,y+15,c.stone,m.wall,0,false);S3(x-2.2,y-2,z0,x,y+16.4,z1)}else S3(x-2.2,y-2,Math.max(z0,zc>-110?-101:z0),x,y+16,Math.min(z1,zc<-110?-119:z1))}
+  {const x=AX[5][s],b=g(x,zc),y=TY[4];if(!(mz(s)<THRONE.z1&&mz(s)>THRONE.z0-9)){b.quad([x,y,z1],[x,y,z0],[x,y+15,z0],[x,y+15,z1],c.dark,m.wall);b.box(x-2,y+15,z0,x+.7,y+16.4,z1,c.stone,m.wall,0,'b');for(const u of[1.4,9,16.6])b.taper(x+.9,z1-u,1.7,1.3,.9,1,y,y+15,c.stone,m.wall,0,false);S3(x-2.2,y-2,z0,x,y+16.4,z1)}else if(s!==GS)S3(x-2.2,y-2,Math.max(z0,zc>-110?-101:z0),x,y+16,Math.min(z1,zc<-110?-119:z1))}
   if(s<NS-1){const x=AX[5][s],e=AX[5][s+1],y=TY[4];if(e!==x)g(x,z0).quad([Math.max(e,x),y,z0],[Math.min(e,x),y,z0],[Math.min(e,x),y+16,z0],[Math.max(e,x),y+16,z0],c.dark,m.wall)}
   // ---- the east side ----
   {const x0=EX[0][s],x1=EX[1][s],x2=EX[2][s],b=g((x0+x1)/2,zc),st=STS.find(q=>q[0]==='e'&&q[2]===s),xb=st?x1-SW:x1;for(let k=0;k<2;k++)b.quad([lerp(x0,xb,k/2),EY[0],z1],[lerp(x0,xb,(k+1)/2),EY[0],z1],[lerp(x0,xb,(k+1)/2),EY[0],z0],[lerp(x0,xb,k/2),EY[0],z0],c.pave,m.pave,0);
@@ -191,7 +191,7 @@ function clutter(x,y,z,q,k){const F=frame(x,y,z,q),b=F.b();if(k===0){b.barrel(0,
 function* streets(){let n=0;const kinds=['home','tavern','store','home','arms','home'];
  for(let i=0;i<4;i++)for(let s=0;s<NS;s++){const x=AX[i+1][s],z=mz(s),y=TY[i];if(BUSY.has('w'+i+'_'+s))continue;yield;const r=Q.h1(i+20,s),W=[15.6,14,16.4,13][Math.floor(Q.h1(i,s+40)*4)],D=TW_[i]>28?13:11.5,H=8.6+Math.floor(Q.h1(i+5,s)*3)*.8;
    if(r<.80)house(x+D,y,z,1,W,D,H,{kind:kinds[(n++)%6],awning:Q.h1(s,i+9)<.42?1+n%2:0,claw:Q.h1(s,i+3)<.35,banner:Q.h1(s,i+6)<.40,dx:[0,-2.4,2.4][n%3]});else if(r<.9){stall(x+4,y,z,1,n++);tower(x+3.4,y,z+7,2.6,2.2,14+r*8,[1])}else{tower(x+4,y,z,3.8,3.8,21,[1]);clutter(x+3,y,z-6.4,1,1)}
-   /* on the edge */const e=AX[i][s]-2;if(Q.h1(s*3,i)<.5)clutter(e,y,z+R.r(-6,6),R.i(0,3),[3,0,1,4,3][Math.floor(R()*5)])}
+   /* on the edge */const e=AX[i][s]-2;if(Q.h1(s*3,i)<.5&&(i||!Q.BRIDGES.some(b=>b.s===s)))clutter(e,y,z+R.r(-6,6),R.i(0,3),[3,0,1,4,3][Math.floor(R()*5)])}
  // the lowest terraces: cranes, stacks, and towers that stand on the edge with chains between them
  yield;crane(AX[0][1]-4,TY[0],mz(1)-2,-.25,9.5,10,'logs',4.5);crane(AX[2][5]-5,TY[2],mz(6),.2,8,9,'crate',5);crane(EX[0][13]+4.5,EY[0],mz(13),PI+.3,9.5,10,'stone',5);crane(AX[1][14]-5,TY[1],mz(15)+2,0,8.5,9,'stone',6);
  for(const [i,s,h] of[[1,1,17],[1,8,16],[2,9,19],[2,11,19],[3,1,17],[3,9,21],[3,11,21],[4,4,18],[4,9,23],[4,11,23],[4,17,20],[3,17,17],[2,18,15],[1,12,15],[0,9,15],[0,11,15]]){const x=AX[i][s]-3.1,z=mz(s)+(s===9?-5.6:s===11?5.6:6);tower(x,TY[i],z,2.5,2.4,h,[1,0]);if(s===9)g(x,z).chain([x,TY[i]+h*.86,z-1.6],[AX[i][10]-1.5,TY[i]+1.3,-100.4],2,.8);if(s===11)g(x,z).chain([x,TY[i]+h*.86,z+1.6],[AX[i][10]-1.5,TY[i]+1.3,-119.6],2,.8)}
@@ -292,7 +292,7 @@ function* make(say){const st=[columns,valley,terraces,bridges,ice,cave,mountains
  for(const k of[0,1,2]){const q=new T.Mesh(new T.PlaneGeometry(330,720).rotateX(-PI/2),X.mistMat(k));q.position.set(-20,-27+k*4.5,-250);q.renderOrder=2+k*.1;q.frustumCulled=false;add(q,false,false)}{const q=new T.Mesh(new T.PlaneGeometry(130,60).rotateX(-PI/2),X.mistMat(1));q.position.set(88,-22,302);q.renderOrder=2.2;add(q,false,false)}
  {const N=2600,o=new Float32Array(N*3);for(let i=0;i<N*3;i++)o[i]=R();const pg=new T.PlaneGeometry(2,2),ge=new T.InstancedBufferGeometry();ge.index=pg.index;ge.setAttribute('position',pg.attributes.position);ge.setAttribute('aO',new T.InstancedBufferAttribute(o,3));ge.instanceCount=N;flakes=new T.Mesh(ge,X.flakeMat);flakes.frustumCulled=false;flakes.renderOrder=6;add(flakes,false,false)}
  yield* Folk.build(o=>group.add(o),floorAt,rooms,solids,jobs);for(const o of solids)solid(o);for(const o of slopes)ramps.push(o);
- Object.assign(spots,{landing:[20,LAND.y+.1,LAND.z+8,0],city:[60,12,30,-1.05],forge:[AX[4][GS]-14,TY[4],-128,-PI/2-.3],gate:[50,12,-300,.25],cave:[74,14,280,.2],hall:[-44,20,PROM.z+22,0]});
+ Object.assign(spots,{landing:[20,LAND.y+.1,LAND.z+8,0],city:[60,12,30,-1.05],forge:[AX[4][GS]-14,TY[4],-128,-PI/2-.3],gate:[57,12,-292,.05],cave:[74,14,280,.2],hall:[-44,20,PROM.z+22,0]});
 }
 // ---- coming and going ----
 /** 0 in the storm, 1 under the northern lights */
