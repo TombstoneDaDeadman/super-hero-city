@@ -150,7 +150,7 @@ export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1)
  const legs=(a,b,c,e,z=0,y=.12)=>{FK[0]=a;FK[4]=b;FK[1]=-z;FK[5]=z;FK[2]=y;FK[6]=-y;FK[3]=c;FK[7]=e},arms=(a,b,za,zb,fa,fb)=>{A(I.lax,a,za);A(I.rax,b,zb);P[I.le]=fa;P[I.re]=fb},HD=(x,y=0,z=0)=>A(I.hx,x,z,y),BD=(x,y=0,z=0)=>A(I.bx,x,z,y);
  const setFoot=(i,x,y,z,p,toe)=>{const o=i*5;F[o]=x;F[o+1]=y;F[o+2]=z;F[o+3]=p;F[o+4]=toe};
  let ln=0,rl=0,drop=0,spin=0,idle=false,step=false;P[I.grip]=.14;F[10]=1;
- if(st==='fly'){const f=clamp(sp/28,0,1),h=1-f,q=Math.sin(t*1.5),q2=drift(t*.9,2),rush=clamp((sp-40)/60,0,1);/* point the way you fly: upright going up, head first going down */ln=f*clamp(1.32-Math.asin(clamp(pl.vy/(sp||1),-1,1))*.94,-.05,2.75);drop=f*clamp(ln-1.4,0,1.35)*1.15+h*q*.045;rl=clamp(yawV*.5,-.75,.75)*f;
+ if(st==='fly'){const f=clamp(sp/28,k.chase?.85:0,1),h=1-f,q=Math.sin(t*1.5),q2=drift(t*.9,2),rush=clamp((sp-40)/60,0,1);/* point the way you fly: upright going up, head first going down */ln=f*clamp(1.32-Math.asin(clamp(pl.vy/(sp||1),-1,1))*.94,-.05,2.75);drop=f*clamp(ln-1.4,0,1.35)*1.15+h*q*.045;rl=clamp(yawV*.5,-.75,.75)*f;
   legs(-.05+h*(.10+q2*.06)+f*q2*.03,.22*(1-f*.6)+h*(.05-q2*.05)-f*q2*.03,-.10-h*(.10+q*.05),-.5*h-.08-h*q*.07,.03+h*.05);fl=-.55-f*.35;fr_=-.75-f*.2;
   arms(lerp(-.08+q*.05,-.22,f),lerp(-.05-q*.05,2.95,f),lerp(-.30-q2*.04,-.14,f),lerp(.30+q2*.04,.02,f),lerp(.35,.12,f)+h*q*.05,lerp(.35,.08,f)-h*q*.05);P[I.lax]+=Math.sin(t*23)*.012*rush;P[I.rax]+=Math.sin(t*21+1)*.012*rush;HD(f*.95+h*-.02,h*lookY.x);BD(h*.03+Math.sin(t*1.5+.7)*.02,clamp(yawV*.12,-.3,.3)+h*lookY.x*.2,clamp(yawV*.12,-.25,.25)*h);P[I.grip]=.2+.8*f;w=9}
  /* Odin: he stands upon the air, whatever his speed */
