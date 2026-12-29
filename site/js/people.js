@@ -40,7 +40,7 @@ export function scare(x,z,Rr=22,hard=0,y=null){others?.(x,z,Rr,hard,y);for(const
 /** someone in a scene: stands at a spot, faces a way and holds a pose until let go. pose 3 arms over the head, 9 cheering */
 export function cast(x,z,yaw,pose=0){let best=null,b=-1;for(const p of folk){if(p.act||p.i>=Math.min(crowd,80))continue;const d=p.on?Math.hypot(p.x-lx,p.z-lz):1e3;if(d>b){b=d;best=p}}const p=best;if(!p)return null;Object.assign(p,{act:{pose},on:true,seen:true,under:false,x,z,y:gy(x,z),yaw,pose,fear:0,fall:0,t:0,idle:0,cross:0,wait:0,sit:0,ip:0,gr:null,bench:null,ring:null,off:0});return p}
 /** back to ordinary life: walk on along the pavement, or where there is none, stay until the hero has gone */
-export function letGo(p){if(!p?.act)return;let b=null,m=5;for(const r of rings){if(r.park)continue;const q=r.pad,d=Math.max(q[0]-p.x,p.x-q[2],q[1]-p.z,p.z-q[3],Math.min(p.x-q[0],q[2]-p.x,p.z-q[1],q[3]-p.z)-6);if(d<m&&open(r,0,1)&&open(r,1,1)&&open(r,2,1)&&open(r,3,1)){m=d;b=r}}
+export function letGo(p,m=5){if(!p?.act)return;let b=null;for(const r of rings){if(r.park)continue;const q=r.pad,d=Math.max(q[0]-p.x,p.x-q[2],q[1]-p.z,p.z-q[3],Math.min(p.x-q[0],q[2]-p.x,p.z-q[1],q[3]-p.z)-6);if(d<m&&open(r,0,1)&&open(r,1,1)&&open(r,2,1)&&open(r,3,1)){m=d;b=r}}
  if(!b){p.act.free=true;return}p.act=null;p.ring=b;p.dir=1;p.pose=0;p.fear=0;p.d=clamp(p.d||3,2.25,3.75);const k=[0,1,2,3].map(k=>[k,cornerAt(b.pad,k,p.d)]).sort((u,w)=>Math.hypot(u[1][0]-p.x,u[1][1]-p.z)-Math.hypot(w[1][0]-p.x,w[1][1]-p.z))[0];p.k=(k[0]+3)%4;p.to=k[1]}
 /** everybody near who has seen it is glad */
 export function cheer(x,z,r=26){for(const p of folk)if(p.on&&!p.act&&!p.under&&!p.sit&&!p.cross&&Math.hypot(p.x-x,p.z-z)<r&&p.look<.85){p.fear=p.fall=0;p.t=R.r(3,7);p.pose=9}}
@@ -48,9 +48,10 @@ const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S
 let lx=0,lz=0;
 export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;crowdM.begin(cam);const under=pl.under,far=pl.y>150&&!under;const sig=phase(time),since=((time%40)+40)%40;let seen=0;/* a jump across town brings a new street, already full of people */if(Math.hypot(pl.x-lx,pl.z-lz)>70)for(const p of folk)p.on=p.seen=false;lx=pl.x;lz=pl.z;
  for(const p of folk){if(p.act&&p.act.free&&Math.hypot(p.x-pl.x,p.z-pl.z)>60){p.act=null;p.on=false}if(p.act){p.on=!far&&!under&&Math.hypot(p.x-pl.x,p.z-pl.z)<220}else if(p.i>=crowd||far){p.on=false}else{const D=Math.hypot(p.x-pl.x,p.z-pl.z);if(!p.on||p.under!==under&&(under||D>30)||D>128){if(under)p.i<60?platform(p,pl.x,pl.z):p.on=false;else place(p,pl.x,pl.z,p.fresh?55:p.on===false&&!p.seen?5:55,118,pl.yaw||0);p.seen=true}}
-  if(!p.on)continue;seen++;
+  if(!p.on){p.air=null;continue}seen++;
   let v=0;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);p.fear=Math.max(0,p.fear-dt);
-  if(p.fall>0){p.fall-=dt}
+  if(p.air)p.air.step(p,dt);/* carried by a tornado, see wind.js */
+  else if(p.fall>0){p.fall-=dt}
   else if(p.act){p.fear=0;p.pose=p.act.pose;v=p.act.v||0;if(p.act.at){const a=Math.atan2(p.act.at.x-p.x,-(p.act.at.z-p.z))-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5)}}
   else if(p.under){v=0;if(p.fear)p.pose=3;else p.pose=p.phone?4:0;if(d<4&&!p.fear){const a=Math.atan2(dx,-dz);let q=a-p.yaw;p.yaw+=Math.atan2(Math.sin(q),Math.cos(q))*Math.min(1,dt*3)}}
   else{ // notice heroes
@@ -71,9 +72,10 @@ export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;crowdM.beg
     else if(v){const a=Math.atan2(ex,-ez)-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*7);p.x+=ex/L*v*dt;p.z+=ez/L*v*dt}}
    // step out of the player's way
    if(d<1.25&&Math.abs(pl.y-p.y)<2&&p.sit&&(p.sit===2||pl.speed>14)&&!p.fall)K.next(p);if(d<1.25&&Math.abs(pl.y-p.y)<2&&!p.sit){const k=(1.25-d)*Math.min(1,dt*9),l=d||1;let X=p.x-dx/l*k,Z=p.z-dz/l*k;if(p.ring&&!p.cross){const b=p.ring.pad;if(X<b[0]+.5||X>b[2]-.5||Z<b[1]+.5||Z>b[3]-.5){X=p.x;Z=p.z}const e=5.1;if(!p.ring.park&&X>b[0]+e&&X<b[2]-e&&Z>b[1]+e&&Z<b[3]-e){X=p.x;Z=p.z}}if(p.ring?.roam&&!K.clear(X,Z,.1)){X=p.x;Z=p.z}p.x=X;p.z=Z;if(pl.speed>14&&!p.fall){p.fall=2.4;p.fear=6}}}
-  if(!p.under){let g=p.act?.y??gy(p.x,p.z);if(p.cross){const q=p.ring.pad,n=p.nx.pad,on=b=>p.x>b[0]&&p.x<b[2]&&p.z>b[1]&&p.z<b[3];if(!on(q)&&!on(n))g-=.13}p.y=lerp(p.y||g,g,Math.min(1,dt*12));if(Math.abs(p.y-g)>1)p.y=g}
+  if(!p.under&&!p.air){let g=p.act?.y??gy(p.x,p.z);if(p.cross){const q=p.ring.pad,n=p.nx.pad,on=b=>p.x>b[0]&&p.x<b[2]&&p.z>b[1]&&p.z<b[3];if(!on(q)&&!on(n))g-=.13}p.y=lerp(p.y||g,g,Math.min(1,dt*12));if(Math.abs(p.y-g)>1)p.y=g}
   p.ph+=dt*(v?3.6+v*1.55:0);const A=v?(v>3?1.75:.55+v*.35):0;p.a=lerp(p.a||0,A,Math.min(1,dt*8));let po=p.pose===6?0:p.pose;if(!po&&p.a<.2&&!p.fear&&!p.act)po=p.gr&&!p.sit?10:p.look<.16?11:p.look<.28?12:0;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
-  M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));
+  if(p.air){po=9;p.a=1.3;p.ph+=dt*11}
+  M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(p.air?E.set(p.air.rx,-p.yaw,p.air.rz):E.set(0,-p.yaw,0)),SC.setScalar(p.h));
   p.near=crowdM.put(p.wear,M,p.ph,p.a,po,Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z)<reach+(p.near?1.5:0))}
  crowdM.end();group.visible=seen>0;return seen}
 /** for the trailer */export const hide=v=>{group.visible=v};
