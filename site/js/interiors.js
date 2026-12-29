@@ -54,8 +54,9 @@ function shell(k,W,D,H,look,open,lampS){ // floor, ceiling, side and back walls,
   for(let i=0;i<lampS.nx;i++)for(let j=0;j<lampS.nz;j++){const x=W/2+(i-(lampS.nx-1)/2)*lampS.x,z=D/2+(j-(lampS.nz-1)/2)*lampS.x;if(x<.6||x>W-.6||z<.6||z>D-.6)continue;lampS.warm?(k.cy(x,H-.1,H,z,.24,.28,'#ffe6bd',6,1.5)):k.bx(x-.6,H-.04,z-.15,x+.6,H-.005,z+.15,'#f6fbff',6,1.8,'')}}
 const lampsFor=(W,D,warm)=>{const x=warm?2.9:3.3;return{x,nx:Math.max(1,Math.floor(W/x)),nz:Math.max(1,Math.floor(D/x)),warm}};
 function lift(k,x,z,o){k.at(x,z,o,k=>{k.bx(-.95,0,0,.95,2.55,.08,'#8a8478',11);k.bx(-.65,0,.08,.65,2.2,.11,'#b9bcbe',5);k.bx(-.01,0,.11,.01,2.2,.115,'#333',5);k.bx(-.2,2.28,.08,.2,2.45,.1,'#ff9a4a',6,1.1);k.bx(.75,1.05,.08,.85,1.2,.1,'#ffd27a',6,1.2)})}
+/** rooms that somebody else builds: Blackline's place (hideout.js) */export const own={ground:null,upper:null};
 /** ground floor of building b. Returns {group, col, lift, floor rect} */
-export function groundFloor(b){const o=b.fr||P.front(b),f0=P.frame(b),W=o.rw,D=o.D-.35,H=o.h,f=(x,z)=>f0(o.rx+x,z+.3),k=new Kit(b,b.y,f),r=k.r,t=b.type,look=LOOK[t]||LOOK.office;const warm=!['grocery','pharmacy','hospital','police','electronics','laundry','hardware','warehouse','gym','office','glasstower','comics','school','firehouse','factory'].includes(t);
+export function groundFloor(b){if(b.hide&&own.ground)return own.ground(b);const o=b.fr||P.front(b),f0=P.frame(b),W=o.rw,D=o.D-.35,H=o.h,f=(x,z)=>f0(o.rx+x,z+.3),k=new Kit(b,b.y,f),r=k.r,t=b.type,look=LOOK[t]||LOOK.office;const warm=!['grocery','pharmacy','hospital','police','electronics','laundry','hardware','warehouse','gym','office','glasstower','comics','school','firehouse','factory'].includes(t);
   k.wallM=['bar','gallery','warehouse','factory','records','barber'].includes(t)&&t!=='gallery'?7:t==='pizza'||t==='laundry'?3:0;
   shell(k,W,D,H,look,[[0,0,0,D],[W,0,W,D],[0,D,W,D]],lampsFor(W,D,warm));
   // inside face of the street wall, with the same openings as outside
@@ -122,7 +123,7 @@ function house(k,W,D,H){const r=k.r,m=Math.min(D*.5,7),cx=W/2;k.at(0,0,0,k=>{});
   const L=D-m;if(L>4){F.kitchen(k,W*.36,D-.08,2,Math.min(3.6,W*.55));F.table(k,W*.4,m+L*.38,1.5,.85,'#8a5a34');for(const s of[-1,1]){F.chair(k,W*.4-.35,m+L*.38+s*.7,s>0?2:0);F.chair(k,W*.4+.35,m+L*.38+s*.7,s>0?2:0)}F.pend(k,W*.4,m+L*.38,1.75,H);F.cab(k,.1,m+L*.4,3,1.4,.95,.45,'#6b4426');F.frame(k,W-.07,1.4,m+L*.4,1,.9,.7)}}
 
 /** an upper storey: windows on the open sides matching the facade bays, furnished as flat, hotel room or office */
-export function upperFloor(b,n){const y=b.y+b.gh+(n-1)*b.fh;const t=b.tiers.find(t=>y>=t.y0-.1-(t.y0===b.y?b.gh:0)&&y+b.fh<=t.y1+.1)||b.tiers[0];const f0=P.frame(b,t),TW=b.dir<2?t.x1-t.x0:t.z1-t.z0,TD=b.dir<2?t.z1-t.z0:t.x1-t.x0;const H=b.fh-.3,ty=b.type;
+export function upperFloor(b,n){if(b.hide&&own.upper&&n===floorsOf(b))return own.upper(b,n);const y=b.y+b.gh+(n-1)*b.fh;const t=b.tiers.find(t=>y>=t.y0-.1-(t.y0===b.y?b.gh:0)&&y+b.fh<=t.y1+.1)||b.tiers[0];const f0=P.frame(b,t),TW=b.dir<2?t.x1-t.x0:t.z1-t.z0,TD=b.dir<2?t.z1-t.z0:t.x1-t.x0;const H=b.fh-.3,ty=b.type;
   const kind=['office','bank','press','tower','glasstower','police','cityhall','museum','library'].includes(ty)?'office':ty==='hotel'||ty==='hospital'?'hotel':ty==='gallery'||b.style===4?'loft':'flat';
   const W0=TW-.5,D0=TD-.5,W=Math.min(W0,kind==='office'?30:kind==='loft'?20:13),D=Math.min(D0,kind==='office'?22:14),ox=.25+(W0-W)/2,f=(x,z)=>f0(ox+x,z+.25),k=new Kit(b,y,f),r=k.r;
   const look=kind==='office'?['#7d8488',4,'#dcdad3','#dcdad3']:kind==='hotel'?['#7a4a3a',4,'#d8c8a8','#8a6a4a']:kind==='loft'?['#8a5a34',1,'#d6cfc0','#d6cfc0']:[r.p(WD),1,r.p(['#dcd2bc','#cdd3c8','#d9cbbd','#c9d0d6']),r.p(['#dcd2bc','#b9c4b4','#d9cbbd'])];
