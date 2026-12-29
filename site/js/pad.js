@@ -1,5 +1,5 @@
 // PlayStation 4 controller. Button numbers follow the browser's "standard" layout.
-import {clamp} from './util.js';
+import {clamp} from './util.js';import * as Yg from './worldtree.js';
 const $=q=>document.querySelector(q);
 export const X=0,CIRCLE=1,SQUARE=2,TRI=3,L1=4,R1=5,L2=6,R2=7,SHARE=8,OPTIONS=9,L3=10,R3=11,UP=12,DOWN=13,LEFT=14,RIGHT=15,TOUCH=17;
 export const pad={on:false,active:false,move:[0,0],look:[0,0],rise:false,sink:false,boost:false,fire:false,aim:false,b:new Array(18).fill(false)};
@@ -27,9 +27,14 @@ function mark(e){sel?.classList.remove('sel');sel=e;if(e){e.classList.add('sel')
 function go(d){const L=items(open);if(!L.length)return;let i=L.indexOf(sel);if(sel?.type==='range'&&(d==='l'||d==='r')){sel[d==='r'?'stepUp':'stepDown']();sel.dispatchEvent(new Event('input'));return}if(sel?.tagName==='SELECT'&&(d==='l'||d==='r')){const n=clamp(sel.selectedIndex+(d==='r'?1:-1),0,sel.options.length-1);if(n!==sel.selectedIndex){sel.selectedIndex=n;sel.dispatchEvent(new Event('change'))}return}
   if(d==='u')i=i<=0?L.length-1:i-1;else if(d==='d')i=(i+1)%L.length;else return;mark(L[i])}
 function cross(){const e=$('#cross');e.hidden=!(useCross&&open?.id==='map');if(e.hidden)return;const r=$('#bigmap').getBoundingClientRect();e.style.left=r.left+cx*r.width+'px';e.style.top=r.top+cy*r.height+'px'}
+/** the World Tree: either stick or the D-pad moves the light from realm to realm, X chooses, Triangle another version, Circle back */
+let far=false;function tree(dt,hit,ax){const b=pad.b,L=Math.hypot(ax[0],ax[1]),K=Math.hypot(ax[2],ax[3]);let x=(b[RIGHT]?1:0)-(b[LEFT]?1:0),y=(b[DOWN]?1:0)-(b[UP]?1:0);if(!x&&!y&&Math.max(L,K)>(far?.35:.55))[x,y]=L>=K?[ax[0],ax[1]]:[ax[2],ax[3]];
+  const on=!!(x||y);if(on&&!far)rep=0;far=on;if(on&&(rep-=dt)<=0){rep=rep>-1&&dir==='t'?.2:.42;dir='t';if(Yg.move(x,y))rumble(.08,.2,40)}if(!on)dir='';
+  if(hit(X))Yg.pick();else if(hit(TRI))Yg.turn();else if(hit(CIRCLE))Yg.close();return true}
 function menus(dt,hit,ax){const s=[...document.querySelectorAll('section')].find(s=>!s.hidden)||null;
-  if(s!==open){open=s;dir='';mark(s?items(s)[0]:null);if(s){s.scrollTop=0;$('#toast').hidden=true}useCross=false;if(s?.id==='map')[cx,cy]=h.where()}
+  if(s!==open){open=s;dir='';mark(s&&s.id!=='tree'?items(s)[0]:null);if(s){s.scrollTop=0;$('#toast').hidden=true}useCross=false;if(s?.id==='map')[cx,cy]=h.where()}
   if(!s)return false;
+  if(s.id==='tree')return tree(dt,hit,ax);
   if(s.id==='map'){const m=stick(ax[0],ax[1],.16,1.6);if(m[0]||m[1]){if(!useCross){useCross=true;mark(null)}cx=clamp(cx+m[0]*dt*.55,0,1);cy=clamp(cy+m[1]*dt*.3,0,1)}}
   const b=pad.b,st=s.id!=='map';const d=b[UP]||st&&ax[1]<-.55?'u':b[DOWN]||st&&ax[1]>.55?'d':b[LEFT]||st&&ax[0]<-.6?'l':b[RIGHT]||st&&ax[0]>.6?'r':'';
   if(d!==dir){dir=d;rep=.38;if(d){useCross=false;go(d)}}else if(d&&(rep-=dt)<0){rep=.11;go(d)}

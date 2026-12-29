@@ -112,6 +112,8 @@ export function goMoon(h=300){Mo.bake(9999);pl.fly=true;pl.up=pl.ride=null;S.p.c
 export function goSun(h=300,dir=d3(20,8)){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).addScaledVector(dir,RS+h);S.mode=2;arrive(STAR);pl.vx=pl.vy=pl.vz=0;pl.pitch=-.1}
 /** set you down on your feet, for those who come through a portal */
 export function land(w){w==='sun'?goSun(4):goMoon(4);pl.fly=false;pl.y=ground();pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.pitch=0;S.p.copy(W.C);offK=0;if(w==='sun')S.seenSun=2;else S.seen=2;S.note=null}
+/** floating at a point in space, for whoever comes back through a portal that was opened there */
+export function drift(x,y,z,yaw){if(S.mode===4)reset();pl.fly=true;pl.ground=pl.swim=pl.under=false;pl.up=pl.ride=null;S.p.set(x,y,z);S.mode=2;S.on=null;S.site=null;offK=0;pl.x=pl.z=0;pl.y=SPACE;pl.vx=pl.vy=pl.vz=0;pl.pitch=0;pl.yaw=pl.face=yaw}
 /** drifting free, for tests and pictures: so many metres from the Sun's ground, looking at it */
 export function nearSun(h){pl.fly=true;pl.up=pl.ride=null;S.p.copy(SC).multiplyScalar((SD-RS-h)/SD);S.mode=2;S.on=null;pl.x=pl.z=0;pl.y=SPACE;pl.vx=pl.vy=pl.vz=0;a.copy(SC).normalize();pl.yaw=pl.face=Math.atan2(a.x,-a.z);pl.pitch=Math.asin(a.y)}
 
