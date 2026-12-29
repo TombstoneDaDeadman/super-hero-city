@@ -8,7 +8,7 @@ import {loose} from './bodies.js';
 import {outdoor,leaf,pool,steam,ledMat,U} from './shaders.js';
 import {skySt} from './transit.js';
 import {carGeo,carMat} from './cars.js';
-import {drive,driver,spread,pair,forget} from './drive.js';
+import {drive,driver,spread,pair,forget} from './drive.js';export {shutOff} from './drive.js';
 const {G,S,ax,ROAD,PARK,LAKE}=P,R=RNG(808);
 /** instanced copies split into 200 m tiles so far ones can be dropped */
 export function scatter(geo,list,dist,cast=true,mat=outdoor,from=0){if(Array.isArray(geo)){scatter(geo[0],list,dist*.6,true);scatter(geo[1],list,130,true,leaf());scatter(geo[2],list,dist,true,leaf(),130);return}const m=new Map(),cell=dist<200||mat===leaf()?100:200;for(const o of list){const k=Math.floor(o.x/cell)+'_'+Math.floor(o.z/cell);(m.get(k)||m.set(k,[]).get(k)).push(o)}const M=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),c=new T.Color();

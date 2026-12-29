@@ -103,7 +103,7 @@ function march(f,dt,dx,dz,D){const p=f.p,J=f.m.userData.J,d=Math.hypot(dx,dz)||1
 /** event foes stay with the place they attack while the hero is not there */
 const far=f=>f.site&&Math.hypot(pl.x-f.site.x,pl.z-f.site.z)>f.site.r;
 /** people who were knocked out stay down until nobody is looking */
-export const lying=[];export function stepLying(dt){for(let i=lying.length-1;i>=0;i--){const q=lying[i],p=q.m.position,x=p.x-pl.x,z=p.z-pl.z,d=Math.hypot(x,z);q.t+=dt;if(q.held)continue;if(d>90||q.t>9&&d>6&&x*Math.sin(pl.yaw)-z*Math.cos(pl.yaw)<-2||q.t>60){away(q.m);lying.splice(i,1)}}}
+export const lying=[];export function stepLying(dt){for(let i=lying.length-1;i>=0;i--){const q=lying[i],p=q.m.position,x=p.x-pl.x,z=p.z-pl.z,d=Math.hypot(x,z);q.t+=dt;if(q.held)continue;if(d>90&&q.t>2||q.t>9&&d>6&&x*Math.sin(pl.yaw)-z*Math.cos(pl.yaw)<-2||q.t>60){away(q.m);lying.splice(i,1)}}}
 function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);f.m.userData.skin?.tick(f,dt,D);if(f.brain){f.brain(dt,dx,dy,dz,D);if(f.dead)return}else if(f.kind==='soldier'){march(f,dt,dx,dz,D);if(f.dead)return}else
  if(f.kind==='drone'){const a=f.ph*.5,rr=f.orbit??5;v1.set(f.home.x+Math.cos(a)*rr,f.home.y+Math.sin(f.ph*1.3)*.8,f.home.z+Math.sin(a)*rr);if(f.hunt&&D>38&&!far(f)){f.home.x+=dx/D*dt*7;f.home.z+=dz/D*dt*7}
    v2.copy(p);p.lerp(v1,1-Math.exp(-dt*1.6));f.v.copy(p).sub(v2).divideScalar(Math.max(dt,.001));const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*4);f.m.rotation.set(0,-f.yaw,f.v.x*.02);
