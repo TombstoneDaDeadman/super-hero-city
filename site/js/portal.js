@@ -1,5 +1,5 @@
 // Portals. Freya looses a short arrow of divine light, it bursts open a few metres ahead, and anyone may walk through and back again.
-// A portal has two ends; both stay open until she opens another one. New realms: add a line to REALM and a picture to the shader.
+// A portal has two ends; both stay open until she closes them (shut) or opens another one. New realms: add a line to REALM and a picture to the shader.
 import * as T from 'three';
 import * as Sfx from './sound.js';
 import {clamp} from './util.js';
@@ -48,6 +48,8 @@ let gate=null;export function home(g){if(!gate){gate=make(2);ends.push(gate);gat
 export const open=()=>ends[0].on;
 /** closes both ends */
 export function close(){ends[0].on=ends[1].on=false}
+/** the one who opened it shuts it, from either side: both ends fall in on themselves */
+export function shut(){if(!open())return false;const w=here();close();for(const e of ends){if(e.home||e.realm!==w)continue;const d=Math.hypot(e.x-pl.x,e.z-pl.z);if(d>400)continue;const y=e.y+MID;for(let i=0;i<34;i++){const a=i/34*6.283,[fx,fz]=fwd(e.yaw),rx=-fz,rz=fx,c=Math.cos(a)*W,s=Math.sin(a)*H;F.puff(e.x+rx*c,y+s,e.z+rz*c,{n:1,v:.3,dir:[-rx*c*3.2,-s*3.2,-rz*c*3.2],life:.38,size:.09,c:GOLD,a:1,add:1,shape:2})}F.puff(e.x,y,e.z,{n:1,v:0,life:.3,size:2.2,c:DEEP,a:.6,add:1});Sfx.at('magic',e.x,y,e.z,.5,60,.55);Sfx.at('air',e.x,y,e.z,.4,60,.6)}hooks.rumble(.5,.4,200);hooks.toast('The portal is closed.');return true}
 /** a clear, level spot for a portal near you, best straight ahead; yaw is the way you look at it */
 export function spot(yaw=pl.yaw,far=[5.2,3.8]){for(const D of far)for(const t of[0,.4,-.4,.8,-.8,1.3,-1.3,1.9,-1.9,2.5,-2.5,3.14]){const a=yaw+t,[x,z]=fwd(a);if(Sp.S.mode===3){const X=pl.x+x*D,Z=pl.z+z*D;return{x:X,y:Sp.ground(X,Z),z:Z,yaw:a}}
   let ok=true,y=pl.y;for(const k of[.4,.7,1])if(ok)for(const s of k===1?[0,-.95,.95]:[0]){const X=pl.x+x*D*k-z*s,Z=pl.z+z*D*k+x*s,L=K.solidsAt(X,Z),g=K.groundAt(X,Z,pl.y+.8,L);if(!(Math.abs(g-pl.y)<1)||K.wet(X,Z)&&g<.5||!K.clear(X,g,Z,L)){ok=false;break}if(k===1&&!s)y=g}
