@@ -10,7 +10,7 @@ const FIELDS=['iA','iB','iS','iT','iU','iL','iH','iP'],NF=32;
 const ROT=`mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}float hs(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}`;
 // aM: material, how it moves (0 trunk 1 leg 2 arm 3 head 4 skirt 5 cape 6 a spear, which stays upright), weight of the first joint, weight of the second
 const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
- float kind(){return mod(aM.y,16.);}   // a graphics card takes 16 attributes: the shading of the folds travels with the kind
+ float kind(){return mod(aM.y,16.);}float ao(){return floor(aM.y/16.)/4095.;}   // a graphics card takes 16 attributes: the shading of the folds travels with the kind
  // 1 while the pose lies between a and b, and on the way there or back a part of it
  float is(float a,float b){return mix(step(a,iP.x)*step(iP.x,b),step(a,iA.z)*step(iA.z,b),iP.y);}
  float bob(float A,float run){float c=cos(2.*iA.x);return min(A,1.)*mix(-.040+.016*c,-.055-.035*c,run);}   // the hips are highest over the standing leg, in a run in the air
@@ -77,7 +77,7 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   p.y+=is(8.5,9.5)*abs(sin(uTime*7.+sd*20.))*.08;p.y-=.40*sB+.78*sG;}`;
 const VARY='varying vec3 vR;varying vec3 vC;varying vec4 vC2;flat varying vec4 vQ;varying float vAO;flat varying float vMt;';
 const VD=BEND+'attribute vec4 iS,iT,iU,iL,iH;'+VARY+`
- void dress(vec3 p){float r=aM.x;vR=p;vMt=r;vAO=floor(aM.y/16.)/4095.;vC2=vec4(iU.rgb,iB.w);vec3 c=iT.rgb;float q=iT.w;
+ void dress(vec3 p){float r=aM.x;vR=p;vMt=r;vAO=ao();vC2=vec4(iU.rgb,iB.w);vec3 c=iT.rgb;float q=iT.w;
   if(r<.5){c=iS.rgb;vC2.rgb=iH.rgb;q=iS.w;if(iB.z>.5)q+=10.;if(iH.w>.5)q+=20.;}
   else if(r>13.5&&r<14.5||r>16.5&&r<17.5||r>83.5&&r<84.5){c=iU.w>1.5?vec3(.055,.06,.075):vec3(.62,.62,.60);}
   else if(r>14.5&&r<15.5||r>23.5&&r<24.5||r>24.5&&r<25.5||r>80.5&&r<81.5||r>84.5&&r<85.5||r>69.5&&r<70.5){c=iU.rgb;vC2.rgb=iT.rgb;}
@@ -219,12 +219,12 @@ let nearM,farM,depM;
 const depth=()=>{const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});m.customProgramCacheKey=()=>'pedD';m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEP).replace('#include <begin_vertex>','vec3 transformed=position;{vec3 nn=vec3(0.,1.,0.);bend(transformed,nn);}')};return m};
 let geos=null,job=null;
 /** for the criminals in thugs.js: the same pieces and the same paint on a body of their own */
-export const pieces=()=>geos,PAINTS={VARY,VD,PAINT,NEAR,ROT};
+export const pieces=()=>geos,PAINTS={VARY,VD:VD.replace('ao();','aO;'),PAINT,NEAR,ROT};
 /** fetch and unpack the pieces, once */
 export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};
- for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),a:Uint16Array.from(a.subarray(v0*4,v0*4+v*4)),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.a[j*4+1]+=16*Math.round(clamp(n[(v0+j)*4+3]/127,0,1)*4095)}geos[k]=g}
+ for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}
  nearM=make(true);farM=make(false);depM=depth()})()}
-function mesh(name,cap,near){const d=geos[name],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));g.setAttribute('normal',new T.BufferAttribute(d.n,3));g.setAttribute('aM',new T.BufferAttribute(d.a,4));g.setIndex(new T.BufferAttribute(d.i,1));
+function mesh(name,cap,near){const d=geos[name],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));g.setAttribute('normal',new T.BufferAttribute(d.n,3));const am=d.am||=Uint16Array.from(d.a,(q,j)=>j%4===1?q+16*Math.round(clamp(d.o[j>>2],0,1)*4095):q);g.setAttribute('aM',new T.BufferAttribute(am,4));g.setIndex(new T.BufferAttribute(d.i,1));
  const b=new T.InstancedInterleavedBuffer(new Float32Array(cap*NF),NF);b.setUsage(T.DynamicDrawUsage);FIELDS.forEach((f,i)=>g.setAttribute(f,new T.InterleavedBufferAttribute(b,4,i*4)));
  const m=new T.InstancedMesh(g,near?nearM:farM,cap);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.customDepthMaterial=depM;m.castShadow=!near;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.visible=false;m.name=name;m.userData.dyn=1;
  const q={m,b,n:0,cap};
