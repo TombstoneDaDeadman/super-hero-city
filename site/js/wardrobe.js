@@ -13,17 +13,18 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
  float kind(){return mod(aM.y,16.);}float ao(){return floor(aM.y/16.)/4095.;}   // a graphics card takes 16 attributes: the shading of the folds travels with the kind
  // 1 while the pose lies between a and b, and on the way there or back a part of it
  float is(float a,float b){return mix(step(a,iP.x)*step(iP.x,b),step(a,iA.z)*step(iA.z,b),iP.y);}
- float bob(float A,float run){float c=cos(2.*iA.x);return min(A,1.)*mix(-.029+.019*c,-.055-.035*c,run);}   // the hips are highest over the standing leg, in a run in the air
+ float bob(float A,float run){float c=cos(2.*iA.x-mix(.88,-.88,run));return min(A,1.)*mix(-.010-.022*min(A,1.2)+.022*c,-.070-.018*c,run);}   // the hips are highest over the standing leg, in a run in the air
  float rest_(){return clamp(sin(uTime*.33+iA.w*40.)*2.4,-1.,1.);}                                              // which leg carries the weight while standing
  // a leg: where the foot is, then how hip and knee get it there. th hip forward, sh knee, an the sole against the shin
  void legA(float s,float A,float run,float still,float dh,out float th,out float sh,out float an){
-  float d=mix(.60,.40,run),k=min(A,1.),u=fract((iA.x+1.5708)/6.28318+(s>0.?0.:.5)),hs_=iP.w,F,fp,up=0.;
-  if(u<d){float g=u/d;F=hs_*(1.-2.*g);fp=.30*(1.-run)*(1.-smoothstep(0.,.16,g))-mix(.62,.80,run)*pow(smoothstep(.50,1.,g),1.4);}
-  else{float g=(u-d)/(1.-d),g2=g*g,g3=g2*g,m=-2.*hs_*(1.-d)/d;F=(2.*g3-3.*g2+1.)*-hs_+(g3-2.*g2+g)*m+(3.*g2-2.*g3)*hs_+(g3-g2)*m;
-   fp=mix(-mix(.62,.80,run),.30*(1.-run),smoothstep(.0,.85,g))-.35*sin(3.14159*min(1.,g*1.6))*(1.-g);up=(mix(.035,.24,run))*pow(sin(3.14159*g),1.3)*k;}
-  F-=.045*k*(1.-run);fp*=k;
+  float d=mix(.60,.36,run),k=min(A,1.),u=fract((iA.x+1.5708)/6.28318+(s>0.?0.:.5)),hs_=iP.w,F,fp,up=0.;
+  float off=mix(.66,.85,run),hit=.26*(1.-run);
+  if(u<d){float g=u/d;F=hs_*(1.-2.*g);fp=hit*(1.-smoothstep(0.,.20,g))-off*pow(smoothstep(.55,1.05,g),1.2);}
+  else{float g=(u-d)/(1.-d),g2=g*g,g3=g2*g,m=-2.*hs_*(1.-d)/d;F=-(2.*g3-3.*g2+1.)*hs_+(g3-2.*g2+g)*m*.6+(3.*g2-2.*g3)*hs_+(g3-g2)*m*.5;
+   fp=mix(-off*.984,hit,smoothstep(.05,.9,g))-mix(.25,.70,run)*sin(3.14159*min(1.,g*1.5))*(1.-g);up=mix(.045,.25,run)*sin(3.14159*pow(g,.8))*k;}
+  F-=.055*k;fp*=k;
   float r=still*max(0.,-s*rest_());F+=r*.035;fp-=r*.17;
-  float cf=cos(fp),sf=sin(fp),ay,az;if(fp<0.){ay=cf*.075-sf*.11;az=sf*.075+cf*.11-.11;}else{ay=cf*.075+sf*.05;az=sf*.075-cf*.05+.05;}   // over the ball of the foot, or the heel
+  float cf=cos(fp),sf=sin(fp),ay,az;if(fp<0.){ay=cf*.075-sf*.12;az=sf*.075+cf*.12-.12;}else{ay=cf*.075+sf*.05;az=sf*.075-cf*.05+.05;}   // over the ball of the foot, or the heel
   float y=.92+dh-(ay+up),z=F-az,D=clamp(length(vec2(y,z)),.30,.8445);
   th=atan(z,y)+acos(clamp((.1936+D*D-.164)/(.88*D),-1.,1.));sh=-acos(clamp((D*D-.3576)/.3564,-1.,1.));an=fp-th-sh;
   float a=is(6.5,7.5),b=is(7.5,8.5),f=is(4.5,6.5);
@@ -263,7 +264,7 @@ export class Crowd{
 export function ease(p,po,dt,v,rate,lk=0){const c=po>=5&&po<=6?5:po;if(p.pc===undefined){p.pc=c;p.pv=p.pw=po;p.pk=1;p.lk=0;p.hs=0}
  if(p.pk<1)p.pk=Math.min(1,p.pk+dt/(c===5||p.pc===5?.18:p.sit||p.pv>=7&&p.pv<=8?.55:c>=19||p.pv>=19?.8:.38));
  if(c!==p.pc&&(p.pk>=1||c===5)){p.pv=p.pc===5?0:p.pw;p.pc=c;p.pk=0}
- if(c===p.pc)p.pw=po;p.lk+=(lk-p.lk)*Math.min(1,dt*4.5);const run=clamp((p.a-1.05)/.55,0,1),d=.60-.20*run*run*(3-2*run),h=v?Math.min(.62,v/(p.h||1)*Math.PI*d/rate):0;p.hs+=(h-p.hs)*Math.min(1,dt*9);return p.pw}
+ if(c===p.pc)p.pw=po;p.lk+=(lk-p.lk)*Math.min(1,dt*4.5);const run=clamp((p.a-1.05)/.55,0,1),d=.60-.24*run*run*(3-2*run),h=v?Math.min(.62,v/(p.h||1)*Math.PI*d/rate):0;p.hs+=(h-p.hs)*Math.min(1,dt*9);return p.pw}
 /** what somebody who just stands there does next */
 const WAIT=[0,0,0,11,11,12,14,15,16,16];
 export function loiter(p,dt){if((p.lt=(p.lt??p.look*9)-dt)<=0){p.lt=4+Math.random()*7;p.lp=p.lp?(Math.random()<.45?0:WAIT[Math.random()*WAIT.length|0]):WAIT[Math.random()*WAIT.length|0];if(p.lp===14)p.lt=2.6;}return p.lp||0}
