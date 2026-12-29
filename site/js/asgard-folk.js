@@ -41,7 +41,7 @@ export function step(dt,time,cam,hx,hz){if(!crowd||state_===1)return;crowd.begin
   else{p.pose=p.fear?3:p.talk?(p.look<.2?11:10):loiter(p,dt);if(d<4.5&&!p.fear)turn(Math.atan2(dx,-dz),4);else turn(p.y0,3)}
   if(d<1.1&&Math.abs(pl.y-p.y)<2&&p.way){const k=(1.1-d)*Math.min(1,dt*9)/(d||1);p.o=clamp(p.o+(p.way.p[0][0]===p.way.p[1][0]?dx*k:-dz*k),-p.way.w,p.way.w);if(pl.speed>14&&!p.fall&&!lord){p.fall=2.4;p.fear=6}}
   const g=p.ry??where(p.x,p.z);p.y=p.y==null||Math.abs(p.y-g)>1.5?g:lerp(p.y,g,Math.min(1,dt*12));
-  const rate=3.7+v*1.72;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(v>2.4?1.6:.5+v*.33):0,Math.min(1,dt*8));let po=p.guard&&(p.pose===0||p.pose===3)?13:p.pose;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
+  const rate=4.4+v*2;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(v>2.4?1.6:.5+v*.33):0,Math.min(1,dt*8));let po=p.guard&&(p.pose===0||p.pose===3)?13:p.pose;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*5,p.fall*1.6),0,1);
   M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));const D=Math.hypot(p.x-ex,p.y+1-ey,p.z-ez);
   po=ease(p,po,dt,v,rate,p.fall>0||p.fear||p.look>.8?0:glance(p,dx,dz,d,10));
   if(D<260)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?1.5:0),p)}

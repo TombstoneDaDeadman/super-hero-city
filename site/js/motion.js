@@ -19,15 +19,17 @@ export class Blend{constructor(n){this.o=new Float64Array(n);this.off=new Float6
 export class Spring{constructor(w=12,z=1,x=0){this.w=w;this.z=z;this.x=x;this.v=0}to(t,dt,w=this.w){const n=Math.max(1,Math.ceil(dt*w*2)),h=dt/n;for(let i=0;i<n;i++){this.v+=((t-this.x)*w*w-2*this.z*w*this.v)*h;this.x+=this.v*h}return this.x}}
 
 // ---- walking and running ----
-const CAD=[[0,.5],[1.5,.95],[3,1.3],[6.5,1.62],[12,2.05],[20,2.5],[60,3.2],[205,4]],DUTY=[[0,.64],[1.5,.6],[3,.42],[6.5,.29],[12,.215],[20,.175],[60,.15]],LIFT=[[0,.05],[1.5,.075],[3,.17],[6.5,.30],[12,.42],[25,.52]];
+const CAD=[[0,.55],[1.5,1.13],[3,1.55],[6.5,1.85],[12,2.15],[20,2.5],[60,3.2],[205,4]],DUTY=[[0,.64],[1.5,.6],[3,.44],[6.5,.265],[12,.19],[20,.165],[60,.15]],LIFT=[[0,.05],[1.5,.05],[3,.14],[6.5,.30],[12,.42],[25,.52]];
 /** steps per second (both feet once) at speed v */
 export const cadence=v=>tab(CAD,v);
-/** where one foot is: u 0..1 from the moment it lands, v speed, k: size of the body. out: z (ahead is negative), y above the ground, p pitch (toes down is negative) */
-export function foot(u,v,k,out){u-=Math.floor(u);const b=tab(DUTY,v),T=Math.min(v*b/cadence(v)/k,1.24),run=sm(2.2,4.5,v),zf=-T*lerp(.52,.40,run),zb=zf+T,off=lerp(-.62,-1.0,run),hit=lerp(.30,.10,run);out.on=u<b;
- if(u<b){const s=u/b;out.z=lerp(zf,zb,s);const q=sm(lerp(.62,.45,run),1,s);out.p=hit*(1-sm(0,.18,s))+off*q*q;out.y=.155*Math.sin(Math.max(0,-out.p))+.03*Math.max(0,out.p)}
- else{const s=(u-b)/(1-b),m=T/b*(1-b)*lerp(.5,.3,run),s2=s*s,s3=s2*s;out.z=(2*s3-3*s2+1)*zb+(s3-2*s2+s)*m+(3*s2-2*s3)*zf+(s3-s2)*m;const mid=lerp(-.55,-1.45,run);
-  out.p=s<.35?lerp(off,mid,sm(0,.35,s)):lerp(mid,hit,sm(.35,.92,s));out.y=.155*Math.sin(-off)*(1-s)*(1-s)*(1-s)+tab(LIFT,v)*Math.sin(Math.PI*Math.pow(s,.86))}
- return out}
+/** where one foot is: u 0..1 from the moment it lands, v speed, k: size of the body. out: z (ahead is negative) and y (above the ground) of the ankle, p pitch
+ *  (toes down is negative), free: 0 while it stands, 1 in the middle of its way through the air. The ankle rolls over the ball of the foot when the heel comes up:
+ *  that carries it up and ahead, and is what lets a long step end without the hips having to drop. */
+export function foot(u,v,k,out){u-=Math.floor(u);const b=tab(DUTY,v),T=Math.min(v*b/cadence(v)/k,1.12),run=sm(2.2,4.5,v),zf=-T*lerp(.39,.31,run),zb=zf+T,off=lerp(-.72,-1.05,run),hit=lerp(.28,.08,run);out.on=u<b;let up=0;
+ if(u<b){const s=u/b;out.z=lerp(zf,zb,s);const q=sm(lerp(.50,.40,run),1,s);out.p=hit*(1-sm(0,.22,s))+off*Math.pow(q,1.5);out.free=0}
+ else{const s=(u-b)/(1-b),m=T/b*(1-b)*lerp(.5,.3,run),s2=s*s,s3=s2*s;out.z=(2*s3-3*s2+1)*zb+(s3-2*s2+s)*m+(3*s2-2*s3)*zf+(s3-s2)*m;const mid=lerp(-.75,-1.45,run);
+  out.p=s<.35?lerp(off,mid,sm(0,.35,s)):lerp(mid,hit,sm(.35,.92,s));up=tab(LIFT,v)*Math.sin(Math.PI*Math.pow(s,.86));out.free=Math.min(sm(0,.25,s),1-sm(.7,1,s))}
+ const t=Math.max(0,-out.p),h=Math.max(0,out.p);out.y=.145*Math.sin(t)-.105*(1-Math.cos(t))+.05*Math.sin(h)+up;out.z-=.105*Math.sin(t)+.145*(1-Math.cos(t));return out}
 
 // ---- legs ----
 // A leg is {H:[x,y,z] hip, hz: how far its holder is tilted, k:[x,y,z] knee from hip, a:[x,y,z] ankle from knee}. Thigh turns y, x, z; the knee bends about x.
