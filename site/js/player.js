@@ -49,7 +49,7 @@ const blocks=(o,y)=>/* Afterburn runs through things */!pl.phase&&o.y1>y+pl.step
 function bank(x,y,z){if(pl.up)return false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1)return false;if(inHole(x,z)||wet(x,z))return false;const t=terrain(x,z);return t>y+Math.max(.75,pl.phase?2.95:pl.step)&&!inSub(x,z,y,t)}
 export function clear(x,y,z,L,tol=.03){for(const o of L)if(blocks(o,y)&&reach(o,x,z)>tol)return false;return !bank(x,y,z)}
 export function groundAt(x,z,y,L){let g=-1e9;if(pl.up)g=pl.up.y;else{let room=false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1){room=true;if(a.b.y<=y+1.2)g=a.b.y}
-   if(!room&&!inHole(x,z)){const t=wet(x,z)?(pl.skim?waterY(x,z):-60):terrain(x,z);if(!inSub(x,z,y,t))g=t;else if(!inStation(x,z)&&tube(x,z,y,.06))g=tn.y+TUBE.floor}
+   if(!room&&(!inHole(x,z)||/* at full speed he is over a stairwell before he can fall into it */pl.phase&&!pl.under&&Math.hypot(pl.vx,pl.vz)>17&&y>terrain(x,z)-1)){const t=wet(x,z)?(pl.skim?waterY(x,z):-60):terrain(x,z);if(!inSub(x,z,y,t))g=t;else if(!inStation(x,z)&&tube(x,z,y,.06))g=tn.y+TUBE.floor}
    for(const r of ramps)if(x>=r.x0-.1&&x<=r.x1+.1&&z>=r.z0&&z<=r.z1){const t=r.axis==='z'?(z-r.z0)/(r.z1-r.z0):(x-r.x0)/(r.x1-r.x0),h=lerp(r.a,r.b,t);if(h<=y+.75&&h>g)g=h}}
   for(const o of L)if(o.y1<=y+pl.step&&o.y1>g){if(o.poly){if(!polyPush(o.poly,x,z,.05))continue}else if(!inR(o,x,z,RAD*.6))continue;g=o.y1}return g}
 const safe={x:0,y:0,z:0,ok:false};

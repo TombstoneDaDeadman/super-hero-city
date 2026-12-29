@@ -32,11 +32,11 @@ class Flame{constructor(){const g=new T.BufferGeometry(),n=(COLS+1)*2*LAYERS,ix=
   for(let l=0;l<LAYERS;l++)for(let i=0;i<COLS;i++){const a=(l*(COLS+1)+i)*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}g.setIndex(ix);this.u={uT:{value:0},uA:{value:0},uH:{value:2}};
   this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:this.u,vertexShader:'attribute vec4 aF;varying vec4 vF;void main(){vF=aF;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    /* vF: metres along the line, 0 at the ground to 1 at the top, which layer, how strong here */
-   fragmentShader:`varying vec4 vF;uniform float uT,uA,uH;${NOISE}void main(){float v=vF.y,k=vF.w*uA;vec2 p=vec2(vF.x*.9+vF.z*7.3,v*uH*.75-uT*(2.6+vF.z*.5));p.x+=(n(p*.8+3.)-.5)*1.2*v;float f=n(p)*.55+n(p*2.3+5.)*.3+n(p*5.1)*.15,tongue=.45+.75*n(vec2(vF.x*.55+vF.z*3.1,uT*1.3+vF.z));float d=f*1.35+.30-v*1.25/max(tongue*k,.02);float a=smoothstep(0.,.34,d)*smoothstep(0.,.05,v+.03);if(a<.004)discard;
-    vec3 c=mix(vec3(1.3,.10,.01),vec3(4.2,1.05,.09),smoothstep(.0,.42,d));c=mix(c,vec3(6.,3.1,.75),smoothstep(.42,.95,d));gl_FragColor=vec4(c,1.);
+   fragmentShader:`varying vec4 vF;uniform float uT,uA,uH;${NOISE}void main(){float v=vF.y,k=vF.w*uA;vec2 p=vec2(vF.x*.9+vF.z*7.3,v*uH*.75-uT*(2.6+vF.z*.5));p.x+=(n(p*.8+3.)-.5)*1.2*v;float f=n(p)*.55+n(p*2.3+5.)*.3+n(p*5.1)*.15,tongue=.45+.75*n(vec2(vF.x*.55+vF.z*3.1,uT*1.3+vF.z));float d=f*1.35+.30-v*1.25/max(tongue*k,.02);float a=smoothstep(0.,.34,d)*smoothstep(0.,.16,v+.012);if(a<.004)discard;
+    vec3 c=mix(vec3(.75,.05,.005),vec3(1.9,.36,.03),smoothstep(.0,.5,d));c=mix(c,vec3(3.0,1.15,.16),smoothstep(.55,1.25,d));gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor=vec4(gl_FragColor.rgb*a*k,a*k*.35);}`}));this.m.frustumCulled=false;this.m.visible=false;this.m.renderOrder=7;extra.add(this.m)}
+    gl_FragColor=vec4(gl_FragColor.rgb*a*k*.62,a*k*.5);}`}));this.m.frustumCulled=false;this.m.visible=false;this.m.renderOrder=7;extra.add(this.m)}
  /** L: points [x, y of the ground, z, how strong 0 to 1] */
  line(L,H,wide=.3){const n=L.length-1;let s=0;const A=this.a,Q=this.b;for(let i=0;i<=COLS;i++){const t=i/COLS*n,j=Math.min(n-1,Math.floor(t)),f=t-j,a=L[j],b=L[j+1],x=lerp(a[0],b[0],f),y=lerp(a[1],b[1],f),z=lerp(a[2],b[2],f),k=lerp(a[3]??1,b[3]??1,f);let nx=b[2]-a[2],nz=a[0]-b[0];const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;
    for(let q=0;q<LAYERS;q++){const o=(q-1)*wide,e=(q*(COLS+1)+i)*2;A.setXYZ(e,x+nx*o,y-.05,z+nz*o);A.setXYZ(e+1,x+nx*o*.4,y+H*(1-.12*q),z+nz*o*.4);Q.setXYZW(e,s,0,q,k);Q.setXYZW(e+1,s,1,q,k)}
@@ -75,28 +75,30 @@ const put=(x,y,z,face)=>{pl.x=x;pl.y=y;pl.z=z;if(face!=null)pl.face=face};
 export const wake=(a,b,k=1)=>{for(const [y,c,w] of[[.35,ORA,.10],[.95,WHI,.07],[1.25,ORA,.16],[1.55,WHI,.05]])F.streak([a[0],a[1]+y,a[2]],[b[0],b[1]+y,b[2]],{w,c,a:.5*k,life:.3})};
 let from=null;
 /** while a power moves him about, the view stays with where he set out */
-function leave(){from={x:pl.x,y:pl.y,z:pl.z,face:pl.face};pl.anchor={...from};pl.vx=pl.vy=pl.vz=0;st.shield=false}
-function home(){S.flash=S.boom=null;if(S.ring)S.ring.run=false;st.evade=pl.thin=false;pl.gone=false;arms.m=null;if(from){pl.x=from.x;pl.y=from.y;pl.z=from.z;pl.face=from.face}from=null;pl.anchor=null;pl.vx=pl.vy=pl.vz=0;pl.speed=0}
+function leave(){from={x:pl.x,y:pl.y,z:pl.z,face:pl.face};pl.anchor={...from};S.lx=null;pl.vx=pl.vy=pl.vz=0;st.shield=false}
+function home(){S.lx=null;S.flash=S.boom=null;if(S.ring)S.ring.run=false;st.evade=pl.thin=false;pl.gone=false;arms.m=null;if(from){pl.x=from.x;pl.y=from.y;pl.z=from.z;pl.face=from.face}from=null;pl.anchor=null;pl.vx=pl.vy=pl.vz=0;pl.speed=0}
 // ---- phase: by himself whenever he runs, and at will ----
 const LONG=6;const inside=()=>{const p=pl.phase,s=pl.step;pl.phase=false;pl.step=.5;const c=K.clear(pl.x,pl.y+.02,pl.z,K.solidsAt(pl.x,pl.z),.05);pl.phase=p;pl.step=s;return!c};export const within=inside;
 function castPhase(){S.phase=LONG;Sfx.cue('air',.35,1.8);Sfx.cue('magic',.2,1.9);hooks.rumble(.2,.8,300);F.ring(pl.x,pl.y+1,pl.z,2,{rx:Math.PI/2,ry:-pl.yaw,c:[.9,.45,.12],life:.3})}
 let dir=[0,-1],wasIn=false;
 /** before he moves: is he solid at the moment? */
-function solid(dt){if(S.phase>0){S.phase=Math.max(0,S.phase-dt);if(!S.phase){S.wait.phase=POWERS[4].cool;Sfx.cue('air',.25,1.2)}}
+function solid(dt,I){if(S.phase>0){S.phase=Math.max(0,S.phase-dt);if(!S.phase){S.wait.phase=POWERS[4].cool;Sfx.cue('air',.25,1.2)}}
  const v=Math.hypot(pl.vx,pl.vz),ok=!Sp.S.mode&&!pl.under&&!pl.up&&!pl.ride&&!pl.swim&&!st.climb&&!st.hoist,at=ok&&pl.phase&&inside();if(v>4)dir=[pl.vx/v,pl.vz/v];
  /* running he passes through things by himself; off the ground he does not, so that he can jump at a wall and run up it */
- pl.thin=S.phase>0;/* a kerb or a dip in the road is not a jump */S.off=pl.ground?0:pl.vy>4.5?9:(S.off||0)+dt;const run=S.off<.45&&v>(pl.phase?12:17);pl.phase=ok&&(run||at||pl.thin);
+ pl.thin=S.phase>0;/* a kerb or a dip in the road is not a jump */S.off=pl.ground?0:pl.vy>4.5?9:(S.off||0)+dt;const run=S.off<.45&&(v>(pl.phase?12:17)||/* from a standing start too */I.travel&&!pl.indoor&&(I.f||I.s));pl.phase=ok&&(run||at||pl.thin);
  if(at!==wasIn){wasIn=at;if(v>12){Sfx.cue('air',.2,at?.8:1.4);F.ring(pl.x,pl.y+1,pl.z,2.2,{rx:Math.PI/2,ry:-Math.atan2(dir[0],-dir[1]),c:[.7,.35,.1],life:.28,a:.35})}}
  /* nobody stops inside a wall: what is left of his speed carries him out on the other side */S.out=at&&!pl.thin&&v<20?dir:null}
 /** after he has moved */
 function outOf(dt){if(!S.out)return;const [x,z]=S.out;pl.x+=x*24*dt;pl.z+=z*24*dt;pl.vx=x*20;pl.vz=z*20;if(!inside()){pl.vx*=.3;pl.vz*=.3}}
 // ---- slipstream: at top speed the wind behind him takes enemies along ----
-const trail=[];let run_=0;
+const trail=[];
+/** the place on his way that lies d metres behind him */
+function behind(d){let a=[pl.x,pl.y,pl.z];for(const b of trail){const l=Math.hypot(a[0]-b[0],a[2]-b[2]);if(l>=d){const k=d/l;return[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)]}d-=l;a=b}return a}
 function slip(dt,I){const v=pl.speed;if(v>20){const q=trail[0];if(!q||Math.hypot(q[0]-pl.x,q[2]-pl.z)>.6){if(q&&Math.hypot(q[0]-pl.x,q[2]-pl.z)>25)trail.length=0;trail.unshift([pl.x,pl.y,pl.z]);if(trail.length>40)trail.pop()}}else trail.length=0;
  const D=S.drag;if(v>85&&I.travel&&free()&&(!D||D.t<1.5)){const p=trail[Math.min(6,trail.length-1)]||[pl.x,pl.y,pl.z];for(const f of foes){if(!live(f)||firm(f)||f.held||(S.drag?.L.length||0)>=8||Math.abs(f.p.y-pl.y)>5)continue;/* the whole way since the last frame counts, he is that fast */const ax=pl.x-p[0],az=pl.z-p[2],l=ax*ax+az*az||1,t=clamp(((f.p.x-p[0])*ax+(f.p.z-p[2])*az)/l,0,1);if(Math.hypot(f.p.x-p[0]-ax*t,f.p.z-p[2]-az*t)>5.5||S.drag?.L.some(e=>e.f===f))continue;const d=S.drag||={t:0,L:[]};d.L.push({f,a:rn(0,TAU),r:rn(.3,.9),t:0});Sfx.at('hit1',f.p.x,f.p.y+1,f.p.z,.4,90,1.2);hooks.rumble(.4,.3,90)}}
  if(!S.drag)return;const d=S.drag;d.t+=dt;d.L=d.L.filter(e=>!e.f.dead);if(!d.L.length){S.drag=null;return}
  if((v<60||d.t>1.5||!free())&&!inside()){letGo();return}
- d.L.forEach((e,i)=>{e.t+=dt;e.a+=dt*9;const q=trail[Math.min(trail.length-1,2+i)]||[pl.x,pl.y,pl.z],f=e.f,k=1-Math.exp(-dt*(10+e.t*40));f.p.x=lerp(f.p.x,q[0]+Math.cos(e.a)*e.r,k);f.p.z=lerp(f.p.z,q[2]+Math.sin(e.a)*e.r,k);f.p.y=lerp(f.p.y,q[1]+(f.kind==='drone'?1.4:.5)+.35*Math.sin(e.a*1.3),k);f.v?.set(0,0,0);f.air=true;f.wind=0;f.stag=Math.max(f.stag||0,.4);f.t=Math.max(f.t||0,.8);if(f.home)f.home.copy(f.p);
+ d.L.forEach((e,i)=>{e.t+=dt;e.a+=dt*9;const q=behind(1.7+.75*i),f=e.f,k=e.t>.22?1:1-Math.exp(-dt*(14+e.t*160));f.p.x=lerp(f.p.x,q[0]+Math.cos(e.a)*e.r,k);f.p.z=lerp(f.p.z,q[2]+Math.sin(e.a)*e.r,k);f.p.y=lerp(f.p.y,q[1]+(f.kind==='drone'?1.4:.5)+.35*Math.sin(e.a*1.3),k);f.v?.set(0,0,0);f.air=true;f.wind=0;f.stag=Math.max(f.stag||0,.4);f.t=Math.max(f.t||0,.8);if(f.home)f.home.copy(f.p);
   if(Math.random()<dt*24)F.streak([f.p.x-dir[0]*2.4,f.p.y+rn(.2,1.6),f.p.z-dir[1]*2.4],[f.p.x+dir[0]*1.5,f.p.y+rn(.2,1.6),f.p.z+dir[1]*1.5],{w:.05,c:[.75,.8,.85],a:.35,life:.2})})}
 /** the pile: they land on top of each other just behind him */
 function letGo(quiet){const d=S.drag;S.drag=null;if(!d)return;let n=0;const x=pl.x-dir[0]*2.5,z=pl.z-dir[1]*2.5,ok=K.clear(x,pl.y+.1,z,K.solidsAt(x,z)),X=ok?x:pl.x,Z=ok?z:pl.z,g=ground(X,Z,pl.y);for(const e of d.L){const f=e.f;if(f.dead)continue;const a=n*2.4,r=.35+.12*n;let fx=X+Math.cos(a)*r,fz=Z+Math.sin(a)*r;if(!K.clear(fx,g+.1,fz,K.solidsAt(fx,fz))){fx=X;fz=Z}f.p.set(fx,g+(f.kind==='drone'?1.4:.3+.25*n),fz);if(f.home)f.home.copy(f.p);f.air=true;n++;if(!quiet)f.hit(4,'punch',{dir:[dir[0],0,dir[1]],f:7,up:.5,fin:1});f.stag=Math.max(f.stag||0,1.6)}
@@ -111,7 +113,7 @@ function stepFlash(dt){const o=S.flash;if(!o.b&&!nextHop(o)){S.flash=null;return
  if(k>=1&&!o.hit){o.hit=true;o.path.push([...o.b]);if(f&&!f.dead){const X=f.p.x-pl.x,Z=f.p.z-pl.z,l=Math.hypot(X,Z)||1,m=mid(f);f.hit(3.4,'punch',{dir:[X/l,0,Z/l],f:5,up:.5});F.puff(...m,{n:8,v:6,life:.22,size:.1,c:WHI,a:.8,add:1,drag:4});F.puff(...m,{n:1,v:0,life:.09,size:.6,c:ORA,a:.7,add:1});Sfx.cue('hit'+o.i%3,.4,1.35);st.shake=Math.max(st.shake,.2);hooks.rumble(.6,.6,70)}}
  if(o.t>=HOP){if(!nextHop(o)){ignite(o.path);S.flash=null;st.evade=false;arms.m=null;from=null;pl.speed=0;pl.vx=pl.vz=0;const c=K.clear(pl.x,pl.y+.02,pl.z,K.solidsAt(pl.x,pl.z));if(!c)K.settle()}}}
 /** his way catches fire */
-function ignite(P){if(P.length<2)return;const L=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/1.6));for(let q=i>1?1:0;q<=n;q++){const x=lerp(a[0],b[0],q/n),z=lerp(a[2],b[2],q/n);L.push([x,ground(x,z,lerp(a[1],b[1],q/n)),z,1])}}L[0][3]=L[L.length-1][3]=.35;if(S.paths.length>=2)S.paths.shift().fl.hide();const fl=kit.flames.find(f=>!S.paths.some(p=>p.fl===f));S.paths.push({L,t:-.28,fl,tick:0})}
+function ignite(P){if(P.length<2)return;const L=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/1.6));for(let q=i>1?1:0;q<=n;q++){const x=lerp(a[0],b[0],q/n),z=lerp(a[2],b[2],q/n);L.push([x,ground(x,z,lerp(a[1],b[1],q/n)),z,1])}}L[0][3]=L[L.length-1][3]=0;if(S.paths.length>=2)S.paths.shift().fl.hide();const fl=kit.flames.find(f=>!S.paths.some(p=>p.fl===f));S.paths.push({L,t:-.28,fl,tick:0})}
 function stepPaths(dt){for(const p of[...S.paths]){const was=p.t;p.t+=dt;if(p.t<0)continue;if(was<0){p.fl.line(p.L,2.1);const m=p.L[p.L.length>>1];Sfx.at('boom',...m,.4,130,1.5);scare(m[0],m[2],24,0,m[1]);for(let i=0;i<p.L.length;i+=2)F.puff(p.L[i][0],p.L[i][1]+.4,p.L[i][2],{n:3,v:2.4,dir:[0,4,0],life:.5,size:.8,grow:1,c:FIRE,a:.7,add:.9});st.shake=Math.max(st.shake,.25)}
   const k=clamp(p.t*5,0,1)*clamp((3.6-p.t)/.9,0,1);p.fl.u.uT.value=clock;p.fl.u.uA.value=k;if(Math.random()<dt*30*k){const q=p.L[Math.floor(Math.random()*p.L.length)];sparks(q,1.5)}
   if((p.tick-=dt)<=0){p.tick=.35;for(const f of[...foes])if(live(f)&&p.L.some(q=>Math.hypot(f.p.x-q[0],f.p.z-q[2])<1.1+Math.min(f.R||.5,1.5)&&Math.abs(f.p.y-q[1])<3.4)){f.hit(1.1,'beam');F.puff(...mid(f),{n:4,v:1.5,dir:[0,2,0],life:.5,size:.45,c:FIRE,a:.6,add:.9})}}
@@ -160,7 +162,7 @@ function stepBoom(dt){const o=S.boom,[dx,dz]=o.d,p=[pl.x,pl.y,pl.z];o.t+=dt;st.e
 function strike(f,x,z,n){f.hit(n,'heavy',{dir:[x,0,z],f:24,up:1,fin:1});F.sparks(...mid(f),.8);Sfx.at('hit2',...mid(f),.5,150,.8)}
 // ---- every frame ----
 export function step(dt,I){clock+=dt;for(const k in S.wait)S.wait[k]=Math.max(0,S.wait[k]-dt);if(pl.anchor&&!busy()){/* the view catches up with him */const a=pl.anchor,k=1-Math.exp(-dt*9);a.x=lerp(a.x,pl.x,k);a.y=lerp(a.y,pl.y,k);a.z=lerp(a.z,pl.z,k);if(Math.hypot(a.x-pl.x,a.y-pl.y,a.z-pl.z)<.15+pl.speed*.02)pl.anchor=null}
- if(kit){stepPaths(dt);stepCopies(dt)}solid(dt);if(S.phase>0)st.evade=true;else if(S.was)st.evade=false;S.was=S.phase>0}
+ if(kit){stepPaths(dt);stepCopies(dt)}solid(dt,I);if(S.phase>0)st.evade=true;else if(S.was)st.evade=false;S.was=S.phase>0}
 /** while a power moves him there is no ordinary movement; true then */
 export function ride(dt){if(S.ring&&!S.ring.run)stepRing(dt);if(!busy())return false;if(pl.ride||pl.up){home();return false}/* a mission has set him down elsewhere */if(from&&S.lx!=null&&Math.hypot(pl.x-S.lx,pl.z-S.lz)>1){from=null;S.flash=S.boom=null;if(S.ring){S.ring=null;kit.ring.hide()}pl.anchor=null;S.lx=null;st.evade=false;return false}
  st.climb=st.zip=st.hoist=null;st.glide=false;pl.ground=true;pl.swim=false;pl.phase=true;if(S.flash){stepFlash(dt);/* the view drifts after him */if(pl.anchor){const a=pl.anchor,k=1-Math.exp(-dt*2.2);a.x=lerp(a.x,pl.x,k);a.y=lerp(a.y,pl.y,k);a.z=lerp(a.z,pl.z,k)}}else if(S.boom)stepBoom(dt);else stepRing(dt);const on=!!busy();S.lx=on?pl.x:null;S.lz=pl.z;st.fov=10;st.wow=true;pose(dt,st.name,{t:clock});arms.m=null;return true}

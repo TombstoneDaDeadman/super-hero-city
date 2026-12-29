@@ -11,7 +11,21 @@ const fightAt=(h,n,u,a=.9)=>[1,`H.choose('${h}');G.drop(P.ax(3),P.S[13].z+18,nul
 const fightAt2=(...a)=>{const f=fightAt(...a);return[f[0],f[1]+';from(pl.face+.5,6.5,1.6,56,1.2)']};
 const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
 const wx=(t,i,j)=>[t,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(${i});G.M.cloudy.fog=G.We.now.f;run(1.6);${j||''}`];
+const burn=(t,j)=>[t,`H.choose('speed');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('speed','fight');run(2.6);G.Mi.M.big=null;const F=H.foes.filter(f=>f.kind==='soldier');F.forEach((f,i)=>{f.hp=90;f.p.set(pl.x-3.4+i*2.4,pl.y,pl.z+11+(i%2)*2.6)});pl.yaw=pl.face=Math.PI;pl.pitch=-.06;for(const q in G.Bn.S.wait)G.Bn.S.wait[q]=0;const see=(x,y,z,X,Y,Z,f=60)=>{cam.position.set(x,y,z);cam.fov=f;cam.lookAt(X,Y,Z);cam.updateProjectionMatrix()},c=F[1].p.clone();${j}`];
 const S={
+/* Afterburn */
+ bn_flash:burn(1,`G.Bn.cast('flash');run(.24);see(c.x+6.5,c.y+2.2,c.z-6.5,c.x,c.y+1,c.z)`),
+ bn_flash2:burn(2,`G.Bn.cast('flash');run(1.6);see(c.x+7,c.y+2.6,c.z-9,c.x,c.y+.8,c.z-2)`),
+ bn_ring:burn(1,`G.Bn.cast('ring');run(.8);see(c.x+13,c.y+7,c.z-13,c.x,c.y+.8,c.z)`),
+ bn_ring2:burn(2,`G.Bn.cast('ring');run(1.9);from(pl.yaw+2.8,5,2.2,62,1.4)`),
+ bn_ring3:burn(2,`G.Bn.cast('ring');run(2.6);from(pl.yaw+2.8,6,2.4,66,3)`),
+ bn_image:burn(1,`F.forEach(f=>f.p.z+=26);G.Bn.cast('image');run(.5);from(pl.yaw+.5,9,2,50,1)`),
+ bn_image2:burn(2,`G.Bn.cast('image');run(.4);const q=G.Bn.S.copies[1];see(q.x-1.6,q.y+1.5,q.z+3.6,q.x,q.y+1,q.z,50)`),
+ bn_boom:burn(1,`G.Bn.cast('boom');run(1.2);from(pl.yaw+2.6,9,2.6,66,1.4)`),
+ bn_boom0:burn(0,`G.Bn.cast('boom');run(.97)`),
+ bn_phase:burn(1,`F.forEach(f=>f.p.z+=40);G.Bn.cast('phase');run(.7);from(pl.yaw+.5,3.4,1.4,46,1)`),
+ bn_slip:[1,`H.choose('speed');G.Mi.start('speed','fight');run(2.6);const F=H.foes.filter(f=>!f.dead);G.drop(P.ax(2)+4,700,null,0);F.forEach((f,i)=>{f.p.set(pl.x+(i%3-1)*1.5,pl.y,pl.z-240-i*3);f.stag=9});k.KeyW=k.ShiftLeft=k.KeyR=1;for(let i=0;i<200&&!(G.Bn.S.drag?.t>.6);i++)G.sim(1/30);from(pl.yaw+1.75,7,1.6,60,1)`],
+ bn_wall:[1,`H.choose('speed');const b=P.buildings.filter(b=>!b.poly&&!b.special&&b.top-b.y>14&&b.x1-b.x0<45&&b.x1-b.x0>12)[7],z=(b.z0+b.z1)/2;G.drop(b.x0-40,z,null,Math.PI/2);pl.y=G.K.groundAt(pl.x,z,b.y+2,G.K.solidsAt(pl.x,z));pl.ground=true;pl.vx=40;k.KeyW=k.ShiftLeft=1;for(let i=0;i<90&&pl.x<b.x0-.2;i++)G.sim(1/60);from(pl.yaw+2.3,7,2,60,1)`],
 /* crossing the city */
  mv_flat:[0,`H.choose('stretch');G.drop(60,-200,140,3.14);pl.ground=false;pl.pitch=-.1;H.st.glide=true;k.Space=1;run(2)`],
  mv_flatturn:[1,`H.choose('stretch');G.drop(60,-200,120,3.14);pl.ground=false;pl.pitch=-.1;H.st.glide=true;k.Space=1;run(1.5);k.KeyD=1;run(.6);from(pl.yaw+2.5,5.5,2.4,60,.9)`],
