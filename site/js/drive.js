@@ -18,6 +18,8 @@ function change(l,c){let best=null,score=0;const [a0,g0]=lead(l,c),v0=l.v0*c.wan
 const settle=c=>{if(c.from){const a=c.from.leaving,i=a.indexOf(c);if(i>=0)a.splice(i,1);c.from=null}};
 /** a district nobody drives into: x, z, r. Who is inside drives out */
 let shut=null;export const shutOff=(x,z,r)=>{shut=x==null?null:{x,z,r}};const inside=(l,s)=>{const a=l.axis==='z'?l.c-shut.x:s-shut.x,b=l.axis==='z'?s-shut.z:l.c-shut.z;return a*a+b*b<shut.r*shut.r};
+/** the closed district is empty at once: its cars go on elsewhere in their lanes, where the gaps are widest. Only while nobody is looking */
+export function empty(lanes){if(!shut)return 0;let n=0;for(const l of lanes)for(const c of[...l.cars]){if(!inside(l,c.s))continue;let best=null,room=6;for(let s=l.lo+4;s<l.hi-4;s+=5){if(inside(l,s-12)||inside(l,s)||inside(l,s+12))continue;let d=1e9;for(const o of[...l.cars,...l.leaving])if(o!==c)d=Math.min(d,Math.abs(o.s-s));if(d>room){room=d;best=s}}if(best===null)continue;settle(c);c.lt=1;c.lat=0;c.turn=0;c.s=best;c.v=Math.min(c.v,4);c.halt=null;n++}return n}
 /** a car lifted out of the traffic leaves no ghost behind */
 export const forget=settle;
 /** move every car along its lane. go: 2 green, 1 yellow, 0 red */

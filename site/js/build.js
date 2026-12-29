@@ -5,6 +5,7 @@ import * as P from './plan.js';
 import {waterMat,sheet} from './water.js';
 import {outdoor,road,facade,parkMat,signMat} from './shaders.js';
 const {G,S,ax,ROAD,NA,NR,PARK,LAKE,DIAG}=P;
+import {oldWarehouse} from './oldware.js';
 export const world=new T.Group();
 // ---- solids ----
 const CELL=32,grid=new Map();export const key=(x,z)=>(Math.floor(x/CELL)+512)*2048+Math.floor(z/CELL)+512;
@@ -114,7 +115,7 @@ function roof(ch,x0,z0,x1,z1,y,b,main){const O=ch.o,D=ch.d,rc=C(['#5c5853','#797
 function fireEscape(D,b,f){const c=C('#26241f'),w=3.4,x=b.W*.5-1.7+(b.W>12?-3:0);const Q=(a,y,z)=>{const p=f(a,z);return[p[0],y,p[1]]};const bx=(a0,y0,z0,a1,y1,z1)=>{const p=f(a0,z0),q=f(a1,z1);D.box(p[0],y0,p[1],q[0],y1,q[1],c,5,0,'')};
   const n=Math.floor((b.top-b.y-b.gh)/b.fh);for(let k=0;k<n;k++){const y=b.y+b.gh+k*b.fh+.3;{const so=(a0,y0,z0,a1,y1,z1)=>{const p=f(a0,z0),q=f(a1,z1);box(Math.min(p[0],q[0]),y0,Math.min(p[1],q[1]),Math.max(p[0],q[0]),y1,Math.max(p[1],q[1]))};so(x,y-.05,-1.1,x+w,y+.06,0);so(x,y,-1.1,x+w,y+.95,-1.04)}bx(x,y,-1.1,x+w,y+.06,0);bx(x,y+.9,-1.1,x+w,y+.95,-1.06);bx(x,y+.48,-1.1,x+w,y+.51,-1.06);bx(x,y+.9,-1.1,x+.04,y+.95,0);bx(x+w-.04,y+.9,-1.1,x+w,y+.95,0);for(let j=0;j<=6;j++)bx(x+j*w/6-.02,y,-1.1,x+j*w/6+.02,y+.95,-1.06);
    if(k<n-1){const s=k%2;D.beam(Q(x+(s?w-.4:.4),y,-.75),Q(x+(s?.6:w-.6),y+b.fh,-.75),.09,c,5);D.beam(Q(x+(s?w-.4:.4),y,-.35),Q(x+(s?.6:w-.6),y+b.fh,-.35),.09,c,5)}}}
-export function building(b){const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,ch=chunk(cx,cz),F=ch.f,O=ch.o,D=ch.d,col=C(b.col),st=b.style,S0=P.STY[st];
+export function building(b){if(b.old){addMesh(oldWarehouse(b,box),outdoor,{cast:true});return}const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,ch=chunk(cx,cz),F=ch.f,O=ch.o,D=ch.d,col=C(b.col),st=b.style,S0=P.STY[st];
  if(b.poly){const q=polyArea(b.poly)>0?b.poly:[...b.poly].reverse(),t=b.tiers[0],g=b.y+b.gh;b.poly=q;
   for(let i=0;i<q.length;i++){const e=q[i],a=q[(i+1)%q.length],L=Math.hypot(e[0]-a[0],e[1]-a[1]);if(L<.3)continue;const bay=L/Math.max(1,Math.round(L/S0.bay));F.wall(a[0],a[1],e[0],e[1],g,t.y1,0,0,st,b.seed,bay,b.fh,col,b.id,0,0,t.y1-g,0);F.wall(a[0],a[1],e[0],e[1],b.y-2.5,b.y,0,-2.5,st,b.seed,bay,b.gh,tint(col,.7),b.id,1,0,99,b.gh);F.wall(a[0],a[1],e[0],e[1],b.y,g,0,0,st,b.seed,L/Math.max(1,Math.round(L/4)),b.gh,col,b.id,L>5?3:1,0,99,b.gh)}
   const c=tint(col,.85);for(let i=1;i<q.length-1;i++)O.quad([q[0][0],t.y1,q[0][1]],[q[i+1][0],t.y1,q[i+1][1]],[q[i][0],t.y1,q[i][1]],[q[i][0],t.y1,q[i][1]],C('#4a4743'),4);
