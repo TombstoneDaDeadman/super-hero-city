@@ -21,7 +21,7 @@ export const TOP=[36,54,78,22];
 /** on: he rides it, out: it stands or rolls somewhere in the world, call: it is on its way to him, indoor: it may ride where it is not a street (the hideout) */
 export const S={on:false,out:false,indoor:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,air:false,call:null};
 /** the list of buttons in the corner while he rides */
-export const KEYS=[['drive','Gas, brake and steer'],['boost','Faster, on and off'],['a3','Hold for turbo'],['dodge','Hold to slide round a corner'],['jump','Hop. Again in the air: leap off and glide'],['fire','Pistols, they find the target'],['aim','Aim'],['melee','Kick to the side'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
+export const KEYS=[['drive','Gas, brake and steer'],['boost','Faster'],['a3','Hold for turbo'],['dodge','Hold to slide round a corner'],['jump','Hop. Again in the air: leap off and glide'],['fire','Pistols, they find the target'],['aim','Aim'],['melee','Kick to the side'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
 export const group=new T.Group();
 let hooks={rumble:()=>{},toast:()=>{}},M=null,marks=null,sol=null;
 /* what is seen: height and pitch follow the road softly */
@@ -85,7 +85,6 @@ export function ride(dt,I){const v0=S.v,f=clamp(I.f,-1,1),s=clamp(I.s,-1,1);k=Ma
  ram(fx,fz);
  // tyres
  if(slide){if((smokeT-=dt)<=0){smokeT=.03;F.puff(pl.x-fx*.8,pl.y+.12,pl.z-fz*.8,{n:1,v:1.2,flat:1,dir:[rx*-s*2,.5,rz*-s*2],life:.8,size:.55,grow:1.8,c:[.42,.42,.44],a:.26,drag:1.5})}hooks.rumble(.12,.3,50)}else if(turbo&&av>30&&!self.__calm)hooks.rumble(.04,.12,50);
- if(turbo){const c=Math.random();for(const q of[-.12,.12]){const x=pl.x-fx*1.15+rx*q,z=pl.z-fz*1.15+rz*q,y=hy+.62;F.streak([x,y,z],[x-fx*(.8+c*.7),y,z-fz*(.8+c*.7)],{w:.09,c:[.5,1.3,4.2],life:.05,a:.9})}}
  slip=lerp(slip,slide?clamp(s,-1,1)*.52:0,ease(slide?6:5,dt));
  look(dt,I,dy);show(dt,I);st.name='moto'}
 /** the view swings in behind the bike, unless the player looks round or aims */
@@ -141,7 +140,8 @@ function show(dt,I){const [fx,fz]=fwd(),v=S.v,a=Math.abs(v),e=(r)=>dt?ease(r,dt)
  M.g.position.set(S.x,hy+Math.max(0,wheel)*.62,S.z);M.g.rotation.set(pitch+wheel,-(S.yaw+slip),-lean);M.steer.rotation.y=-steer;spin[0]=(spin[0]-v*dt/AT.rf)%TAU;spin[1]=(spin[1]-v*dt/AT.rr*(I?.dn&&a>7?.4:1))%TAU;M.front.rotation.x=spin[0];M.rear.rotation.x=spin[1];M.g.updateMatrixWorld(true);
  const set=(u,x,r)=>{u.value=lerp(u.value,x,e(r))};set(U.uPow,S.on||S.call?1:.45,4);set(U.uJet,S.on&&I?.travel?1:0,7);set(U.uBrk,S.on&&(I?.f<-.1&&v>.5||I?.dn)||S.call&&acc<0?1:0,16);U.uFast.value=clamp((a-12)/30,0,1);
  /* light on the road ahead, red behind, and its shadow */marks.visible=true;const y=hy+.05;const mark=(i,d,w,l)=>{const x=S.x+fx*d,z=S.z+fz*d,g=S.air?y:asBike(()=>floor(x,z,S.y+.8));q0.setFromAxisAngle(v0.set(0,1,0),-S.yaw);m4.compose(v1.set(x,Math.abs(g-S.y)<2.5?g+.05:y,z),q0,v0.set(w,1,l));marks.setMatrixAt(i,m4)};mark(0,9.5,5.2,16);mark(1,-2.4,2.2,3);mark(2,0,S.air?.01:1.05,S.air?.01:2.5);marks.instanceMatrix.needsUpdate=true;
- if(a>17){const s=M.g.matrixWorld;for(const q of[-.10,.10]){v0.set(q,.80,1.02).applyMatrix4(s);const p=trail[q<0?0:1],n=[v0.x,v0.y,v0.z];if(p&&Math.hypot(p[0]-n[0],p[1]-n[1],p[2]-n[2])<6)F.streak(p,n,{w:.03,c:[2.6,.09,.08],life:.16,a:clamp((a-17)/40,0,.42)});trail[q<0?0:1]=n}}else trail[0]=trail[1]=null}
+ if(S.on&&U.uJet.value>.15){/* two flames, thinner and paler towards the end */const j=U.uJet.value,r=.75+.5*Math.random();for(const q of[-.192,.192])for(let i=0;i<15;i++){const u=i/15;v0.set(q,.562,.92+u*.95*r*j).applyMatrix4(M.g.matrixWorld);F.puff(v0.x,v0.y,v0.z,{once:1,n:1,v:0,r:0,size:lerp(.17,.035,u),c:[lerp(.8,.12,u),lerp(1.7,.5,u),lerp(5,3,u)],a:lerp(.42,.30,u)*j,add:1})}}
+ if(a>17){const s=M.g.matrixWorld;for(const q of[-.10,.10]){v0.set(q,.80,1.02).applyMatrix4(s);const p=trail[q<0?0:1],n=[v0.x,v0.y,v0.z];if(p&&Math.hypot(p[0]-n[0],p[1]-n[1],p[2]-n[2])<6)F.streak(p,n,{w:.03,c:[2.6,.09,.08],life:.16,a:clamp((a-17)/60,0,.24)});trail[q<0?0:1]=n}}else trail[0]=trail[1]=null}
 const trail=[null,null];
 // ---- how he sits on it ----
 const qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),qp=new T.Quaternion(),X=new V3,Y=new V3,Z=new V3,t0=new V3,e0=new V3,p0=new V3,w0=new V3,m1=new T.Matrix4(),m2=new T.Matrix4(),eu=new T.Euler(),AX=new V3(1,0,0);
