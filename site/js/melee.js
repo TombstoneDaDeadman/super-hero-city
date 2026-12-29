@@ -60,6 +60,7 @@ export function step(dt,held){combo.t-=dt;if(combo.t<=0)combo.n=0;act.m=null;
 function bowl(q,d){let b=null,w=.75;for(const o of foes){if(o===q||o.dead||o.quiet||o.kind!=='soldier'&&!o.H&&!o.brain)continue;const x=o.p.x-q.p.x,z=o.p.z-q.p.z,l=Math.hypot(x,z);if(l<1||l>(o.H?24:15))continue;const a=Math.acos(clamp((x*d[0]+z*d[2])/l,-1,1));if(a<w){w=a;b=[x/l,0,z/l]}}return b||d}
 function strike(m,last,f){const dir=[Math.sin(pl.face),0,-Math.cos(pl.face)],rc=m.n==='clap'?.2:m.reach||1.05,x=pl.x+dir[0]*rc,y=pl.y+1.1,z=pl.z+dir[2]*rc,fin=m.fin&&last;let n=0,at=null;const R=m.wide||m.r||1.15;
  for(const q of[...foes]){if(q.dead)continue;const d=q.dist(x,y,z);if(d>R&&!(q===f&&d<2))continue;const c=mid(q),ax=c[0]-pl.x,az=c[2]-pl.z,l=Math.hypot(ax,az)||1;let d1=[ax/l,0,az/l];if(fin&&heavy())d1=bowl(q,d1);q.hit(m.dmg*(hero==='odin'?Od.might(q):1),'punch',{dir:d1,f:m.f,up:m.up,fin,heavy:m.charged});Fd.gain(Fd.TUNE.hit*(fin?2:1));n++;at=[lerp(c[0],pl.x,.35),lerp(c[1],pl.y+1.2,.3),lerp(c[2],pl.z,.35)]}
+ {const k=B.heard({kind:'punch',x,y,z,R,dir,fin});if(k){n+=k;at||=[x,y,z]}}
  if(!pl.up&&!pl.indoor&&!pl.under){const k=B.blast(x+dir[0]*.6,pl.y+1,z+dir[2]*.6,m.wide?m.wide*.85:hero==='power'||hero==='thor'||hero==='freya'||hero==='odin'?2.7:m.r||1.9,m.f,{dir:m.wide?null:dir,up:m.up,max:m.max});if(k&&!at)at=[x+dir[0]*.7,y,z+dir[2]*.7];n+=k;scare(x,z,n?22:9,m.wide&&fin?3:0,pl.y)}
  Sfx.cue(hero==='stretch'?'rubber':'air',.22,hero==='speed'?1.65:fin?.75:1);
  if(n){Sfx.cue('hit'+combo.n%3,fin?.63:.49,fin?.76:1);
