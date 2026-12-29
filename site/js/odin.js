@@ -23,7 +23,7 @@ export const extra=new T.Group();extra.add(Rv.mesh,Wh.group);
 export const S={/* seconds he has held the spear back, or -1 */t:-1,charge:0,cool:0,dash:0,call:0,rest:0,word:0,gate:null,/* which rune, seconds the shield still stands */rune:0,guard:0,/* the Wild Hunt again in so many seconds */hunt:0,/* 1 is all of his might; the Ut-Gar draw it out of him */power:1};
 export function init(h){hooks=h}
 export const things=()=>kit;
-export function load(){return loading||=Sp.build().then(k=>{kit=k;return k}).catch(e=>console.warn('spear',e.message))}
+export function load(){return loading||=Promise.all([Sp.build(),Wh.load()]).then(([k])=>{kit=k;return k}).catch(e=>console.warn('spear',e.message))}
 export function reset(){S.t=-1;S.charge=S.cool=S.dash=S.call=S.rest=S.word=0;S.gate=null;out=null;arms.spear=0;kneel.clear();if(hero==='odin'||seeing){reveal(false);seeing=false}if(flock.on){flock.on=null;pl.gone=false}flock.left=0;clearRunes();Wh.reset();S.hunt=0;S.power=1;for(const b of pair)b.a=b.on=0;Rv.begin();Rv.end();if(hero==='odin'){load();Wh.load()}else kit?.g.removeFromParent()}
 const free=()=>!pl.ride&&!pl.up&&!pl.swim&&!st.hold&&!st.hoist&&!st.climb;
 // ---- the spear ----
