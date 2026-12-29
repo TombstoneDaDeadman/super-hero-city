@@ -3,7 +3,7 @@
 A browser-based superhero game, played with keyboard and mouse or a PlayStation 4 controller. Everything is made in code with three.js r180, which is included in `site/lib`.
 
 - **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and four times of day.
-- **Seven playable characters:** Atlas, the Speedster, the Vigilante, the magic wielder, Elastic Man, Thor and Freya, each with their own powers.
+- **Eight playable characters:** Atlas, the Speedster, the Vigilante, the magic wielder, Elastic Man, Thor, Freya and Odin, each with their own powers.
 - **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas and Thor can also fly to the Moon and the Sun.
 - **The trailer:** `trailer/` holds the sets, shots and edit of "The Fall of Asgard".
 
@@ -26,7 +26,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
 - `site/js/shore.js`: sea wall, promenade, paths and rocks. `site/js/harbor.js`: Lantern Pier, halls, stalls, marina, boats, gulls. `site/js/rides.js`: the rides. `site/js/fireworks.js`: the fireworks
-- `site/js/heroes.js`: the seven characters and their powers
+- `site/js/heroes.js`: the eight characters and their powers
 - `site/js/figure.js`: hero bodies, capes and poses
 - `site/js/vigilhero.js`, `vigilhero-data.js`, `coat.js`: the Vigilante in his comic suit and the cloth of his long coat; made by `herobake/` from `design-vigilante.png` (`sculpt_vigilante.py body|coat|head`, `paint_vigilante.py`, `pack_vigilante.py`)
 - `site/js/magichero.js`, `magichero-data.js`: the magic wielder in the comic suit, with an uneven coat (a second cut of `coat.js`) and a swinging ponytail; made by `herobake/` from `design-magic.png` (`sculpt_magic.py body|coat|head|hair`, `paint_magic.py`, `pack_magic.py`)
@@ -40,6 +40,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/water.js`: waves, ripples, splashes
 - `site/js/lightning.js`: every lightning bolt in the game. Bolts are grown by halving, branch, and stay tied to a hand, a hammer or an enemy. Test: `moortest.js` at 160x90 (beams and lightning start on the body in every movement)
 - `site/js/freya.js`: Freya's powers: arrows that find their target, charged divine shots, Tears of Gold, the falcon cloak, her two cats, Foresight, and the slain that strengthen the next arrow. `freyahero.js`, `freyahero-data.js`: her comic look (`herobake/*_freya.py`). `bow.js`, `bow-data.js`: bow, quiver and arrows from `herobake/design-freya-bow.png` and `design-freya-quiver.png` (`paint_bow.py`). `cat-data.js`: a cat (`sculpt_cat.py`). Test: `freyatest.js` at 160x90
+- `site/js/odin.js`: Odin's powers: Gungnir (throw, line of enemies, return), the Word, the ravens, his flock, portals, the four runes (`RUNES`), and what the Ut-Gar take from him (`S.power`, `utgar`, `might`). A story mission locks him with `HERO.odin.locked`. `runes.js`: the rune drawings, rings, dome and ice. `wildhunt.js`, `hunt-data.js`: the Wild Hunt (`herobake/sculpt_hunt.py`). `spear.js`, `spear-data.js`: Gungnir (`herobake/paint_spear.py`). `ravens.js`: ravens. `odinhero.js`, `odinhero-data.js`: his look from Triune's sheet (`herobake/*_odin.py`). Test: `odintest.js`, three parts.
 - `site/js/portal.js`: Freya's portals. Two ends that stay open, a picture of the other side in the shader, and walking through for every hero. Where they lead is the list `GATES` in `main.js`; a new realm needs a line there, one in `REALM` and a picture. Test: `portaltest.js` at 160x90
 - `site/js/hammer.js`, `hammer-data.js`: Thor's hammer from `herobake/design-hammer.png` (`paint_hammer.py`). `Thor.hammer(true or false)` in `thor.js` gives or takes it; a mission can call it too
 - `site/js/fx.js`: dust, sparks, smoke, beams

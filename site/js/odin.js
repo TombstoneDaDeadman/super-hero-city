@@ -111,6 +111,8 @@ function runes(dt,real){for(let i=0;i<4;i++)wait[i]=Math.max(0,wait[i]-real);
   for(const [f,h]of frozen){h.t-=dt;if(f.dead||h.t<=0){frozen.delete(f);const m=mid(f);F.chips(m[0],m[1],m[2],1.1,[.5,.7,.85],f.p.y);continue}pin(f,h);if(Math.random()<dt*5){const m=mid(f);F.puff(m[0],m[1],m[2],{n:1,v:.3,r:.4,dir:[0,-.6,0],life:1,size:.5,c:[.55,.68,.8],a:.25})}}
   if(r.t>5){r.on=false;r.m.visible=crystals.visible=false;frozen.clear()}}}
  if(dome){if(S.guard>0){S.guard-=real;if(S.guard<=0||hero!=='odin'){S.guard=0;st.shield=false}}const u=dome.u;u.uT.value=clock;u.uA.value=lerp(u.uA.value,S.guard>0?1:0,1-Math.exp(-real*9));dome.m.visible=u.uA.value>.02;dome.m.position.set(pl.x,pl.y+1.1,pl.z);dome.m.scale.setScalar(1.95)}}
+/** make every effect, unseen, so that the first use does not stop the picture */
+export function prepare(){sign||=mk(Ru.glyph());sign.u.uR.value||=Ru.glyphTex(9);for(const u of RUNES)Ru.glyphTex(u.n);bindR||={...mk(Ru.ring()),on:false};frostR||={...mk(Ru.ring([.25,.75,1.3],[2,3.4,4.6])),on:false};crystals||=mk(Ru.ice(120));dome||=mk(Ru.dome())}
 function clearRunes(){cast=null;wait.fill(0);fires.length=0;frozen.clear();held_.clear();S.guard=0;for(const r of[bindR,frostR])if(r){r.on=false;r.m.visible=false}for(const m of[sign?.m,crystals,dome?.m])if(m)m.visible=false;if(dome)dome.u.uA.value=0}
 // ---- the Allfather's Word ----
 const kneel=new Map(),FAR=48;let seeing=false;/** bosses and the Ut-Gar do not bow to him */
