@@ -114,7 +114,7 @@ function runes(dt,real){for(let i=0;i<4;i++)wait[i]=Math.max(0,wait[i]-real);
 function clearRunes(){cast=null;wait.fill(0);fires.length=0;frozen.clear();held_.clear();S.guard=0;for(const r of[bindR,frostR])if(r){r.on=false;r.m.visible=false}for(const m of[sign?.m,crystals,dome?.m])if(m)m.visible=false;if(dome)dome.u.uA.value=0}
 // ---- the Allfather's Word ----
 const kneel=new Map(),FAR=48;let seeing=false;/** bosses and the Ut-Gar do not bow to him */
-export const proud=f=>f.big||['colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
+export const proud=f=>f.big||['gar','colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
 /** Triangle with nothing to lift: one word, and every ordinary enemy in sight goes down on its knees */
 export function word(){if(!free()||S.t>=0||S.gate||flock.on||busy())return;if(S.word>0){hooks.toast('The Word is ready again in '+Math.ceil(S.word)+' s.');return}S.word=11;arms.call=.5;Sfx.cue('storm',.5,.5);Sfx.cue('boom',.4,.55);Sfx.cue('magic',.3,.5);const e=[pl.x,pl.y+1.9,pl.z];let n=0;
  for(const f of[...foes]){if(f.dead||f.quiet)continue;const p=mid(f),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]);if(d>FAR||!seen(e,p,f.R))continue;if(proud(f)){f.stag=Math.max(f.stag||0,.35);continue}hurt(f,1.5,'beam');if(f.dead)continue;f.v.set(0,0,0);kneel.set(f,{t:4.2,x:f.p.x,z:f.p.z,w:d/90});n++}
@@ -154,7 +154,7 @@ export function wave(x,y,z){F.ring(x,y+.12,z,12,{c:DEEP,life:.5,a:.9});F.ring(x,
 /** Square held until it is full: the Wild Hunt rides. False when it cannot */
 export function ride_(){if(S.hunt>0){hooks.toast('The Wild Hunt rides again in '+Math.ceil(S.hunt)+' s.');return false}if(pl.up||pl.indoor||pl.under||pl.ride||pl.swim){hooks.toast('The Wild Hunt needs open sky.');return false}if(!Wh.call())return false;S.hunt=75;arms.call=1.1;hooks.toast('The Wild Hunt rides.');F.ring(pl.x,pl.y+.15,pl.z,16,{c:DEEP,life:.9});hooks.rumble(1,1,700);return true}
 export const hunting=Wh.hunt,riders=Wh.where;
-export const utgar=f=>f.kind==='wisp'||f.kind==='rift';
+export const utgar=f=>f.kind==='gar'||f.kind==='wisp'||f.kind==='rift';
 /** what his blows are worth against this one */
 export const might=f=>S.power*(utgar(f)?.7:1)*(frozen.has(f)?1.6:1);
 const hurt=(f,d,k,o)=>f.hit(d*might(f),k,o);

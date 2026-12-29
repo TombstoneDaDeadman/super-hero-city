@@ -39,7 +39,7 @@ export function step(dt,might,rumble){if(!hunt.on)return;hunt.t+=dt;uT.value+=dt
   const pitch=t>dt*2?Math.atan2(y-Y,Math.hypot(x-X,z-Z)||1):0;r.q=lerp(r.q||0,clamp(pitch,-.7,.7),1-Math.exp(-dt*9));aP.setXYZW(i,x,y,z,r.k);aR.setXYZW(i,pl_yaw(),r.q,r.p,a);
   if(Math.random()<dt*22)F.puff(x-o.s*1.6+rn(-.5,.5),y+rn(.3,2),z-o.c*1.6+rn(-.5,.5),{n:1,v:.8,life:.9,size:.85,grow:1.2,c:DIM,a:.30,add:.85});if(y-r.g<1.5&&Math.random()<dt*12)F.puff(x,y+.1,z,{n:2,v:2.4,life:.4,size:.09,c:COLD,a:1,add:1,g:6,shape:2});
   if(q>-3)for(const f of[...foes]){if(f.dead||f.kind==='bomb'||f.quiet)continue;if(f.dist(x,y+1.4,z)>2.6&&f.dist(x-o.s*1.8,y+2,z-o.c*1.8)>2.4)continue;if(t-(heat.get(f)??-9)<.22)continue;heat.set(f,t);r.n++;f.hit(11*might(f),'bolt',{dir:[o.s,0,o.c],f:26,up:1,fin:1});F.puff(f.p.x,f.p.y+1,f.p.z,{n:12,v:8,life:.4,size:.10,c:COLD,a:1,add:1,drag:1,shape:2});st.shake=Math.max(st.shake,.3)}}
- if((thump-=dt)<=0){thump=.13;const r=riders[Math.random()*N|0];if(r.y-r.g<3){blast(r.x,r.y+.6,r.z,3.4,11,{dir:[o.s,.2,o.c],up:.7,max:2200,kind:'none'});scare(r.x,r.z,24,6,r.y);if(Math.random()<.4)Sfx.at('step1',r.x,r.y,r.z,.4,140,.5)}st.shake=Math.max(st.shake,.16*a);rumble(.4*a,.25,120)}
+ if((thump-=dt)<=0){thump=.13;const r=riders[Math.random()*N|0];if(r.y-r.g<3&&(r.x-o.x)*o.s+(r.z-o.z)*o.c>-3){blast(r.x,r.y+.6,r.z,3.4,11,{dir:[o.s,.2,o.c],up:.7,max:2200,kind:'none'});scare(r.x,r.z,24,6,r.y);if(Math.random()<.4)Sfx.at('step1',r.x,r.y,r.z,.4,140,.5)}st.shake=Math.max(st.shake,.16*a);rumble(.4*a,.25,120)}
  geo.instanceCount=N;mesh.visible=true;aP.needsUpdate=aR.needsUpdate=true;if(t>=LAST){heat.clear();reset()}}
 const pl_yaw=()=>Math.atan2(o.s,-o.c);
 export const where=()=>riders;
