@@ -4,51 +4,80 @@ import * as T from 'three';
 import {C,RNG,clamp} from './util.js';
 import {patch,U} from './shaders.js';
 import {un} from './powerhero.js';
-// per person (28 numbers): iA step, stride, pose, seed; iB width, belly, woman, age; then colour and one number each:
+// per person (32 numbers): iA step, stride, pose, seed; iP the pose before, how far on the way to the new one, head turn, half a stride in metres; iB width, belly, woman, age; then colour and one number each:
 // iS skin + beard shadow or make-up, iT top + pattern, iU second colour + print, iL legs + cloth, iH hair + cropped
-const FIELDS=['iA','iB','iS','iT','iU','iL','iH'],NF=28;
+const FIELDS=['iA','iB','iS','iT','iU','iL','iH','iP'],NF=32;
 const ROT=`mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}float hs(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}`;
 // aM: material, how it moves (0 trunk 1 leg 2 arm 3 head 4 skirt 5 cape 6 a spear, which stays upright), weight of the first joint, weight of the second
-const BEND=`uniform float uTime;attribute vec4 aM,iA,iB;attribute float aO;`+ROT+`
- void legA(float s,float w,float q,float A,float po,out float th,out float sh){th=-s*w*.42*A;float run=smoothstep(1.,1.6,A);sh=-max(0.,-s*q)*(.62+.75*run)*min(A,1.4)-.05*A-.02;
-  if(po>6.5&&po<8.5){bool gr=po>7.5;th=gr?(s>0.?1.92:1.56):1.5;sh=gr?(s>0.?-1.02:-.10):-1.45;}
-  else if(A<.2){float k=sin(uTime*.35+iA.w*40.);th+=s*k*.02+.03*max(0.,s*k);sh-=.09*max(0.,s*k);}}
- void bend(inout vec3 p,inout vec3 n){float kd=aM.y,w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,po=iA.z,sd=iA.w,run=smoothstep(1.,1.6,A),still=1.-smoothstep(.1,.4,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;bool sit=po>6.5&&po<8.5;
-  if(kd>5.5){p.x+=.222*iB.x;p.z-=.385;p.y-=.03;if(po>4.5&&po<6.5){float a=clamp(po-5.,0.,1.);p=rx(-1.5*a)*p;n=rx(-1.5*a)*n;p.y+=.1*a;}return;}
+const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
+ float kind(){return mod(aM.y,16.);}   // a graphics card takes 16 attributes: the shading of the folds travels with the kind
+ // 1 while the pose lies between a and b, and on the way there or back a part of it
+ float is(float a,float b){return mix(step(a,iP.x)*step(iP.x,b),step(a,iA.z)*step(iA.z,b),iP.y);}
+ float bob(float A,float run){float c=cos(2.*iA.x);return min(A,1.)*mix(-.040+.016*c,-.055-.035*c,run);}   // the hips are highest over the standing leg, in a run in the air
+ float rest_(){return clamp(sin(uTime*.33+iA.w*40.)*2.4,-1.,1.);}                                              // which leg carries the weight while standing
+ // a leg: where the foot is, then how hip and knee get it there. th hip forward, sh knee, an the sole against the shin
+ void legA(float s,float A,float run,float still,float dh,out float th,out float sh,out float an){
+  float d=mix(.60,.40,run),k=min(A,1.),u=fract((iA.x+1.5708)/6.28318+(s>0.?0.:.5)),hs_=iP.w,F,fp,up=0.;
+  if(u<d){float g=u/d;F=hs_*(1.-2.*g);fp=.30*(1.-run)*(1.-smoothstep(0.,.16,g))-mix(.62,.80,run)*pow(smoothstep(.50,1.,g),1.4);}
+  else{float g=(u-d)/(1.-d),g2=g*g,g3=g2*g,m=-2.*hs_*(1.-d)/d;F=(2.*g3-3.*g2+1.)*-hs_+(g3-2.*g2+g)*m+(3.*g2-2.*g3)*hs_+(g3-g2)*m;
+   fp=mix(-mix(.62,.80,run),.30*(1.-run),smoothstep(.0,.85,g))-.35*sin(3.14159*min(1.,g*1.6))*(1.-g);up=(mix(.035,.24,run))*pow(sin(3.14159*g),1.3)*k;}
+  F-=.045*k*(1.-run);fp*=k;
+  float r=still*max(0.,-s*rest_());F+=r*.045;fp-=r*.30;
+  float cf=cos(fp),sf=sin(fp),ay,az;if(fp<0.){ay=cf*.075-sf*.11;az=sf*.075+cf*.11-.11;}else{ay=cf*.075+sf*.05;az=sf*.075-cf*.05+.05;}   // over the ball of the foot, or the heel
+  float y=.92+dh-(ay+up),z=F-az,D=clamp(length(vec2(y,z)),.30,.8435);
+  th=atan(z,y)+acos(clamp((.1936+D*D-.164)/(.88*D),-1.,1.));sh=-acos(clamp((D*D-.3576)/.3564,-1.,1.));an=fp-th-sh;
+  float a=is(6.5,7.5),b=is(7.5,8.5),f=is(4.5,6.5);
+  if(a+b>0.){th=mix(th,1.5,a);sh=mix(sh,-1.45,a);th=mix(th,s>0.?1.92:1.56,b);sh=mix(sh,s>0.?-1.02:-.10,b);an*=1.-a-b;}
+  if(f>0.){float q=clamp(iA.z>4.5&&iA.z<6.5?iA.z-5.:0.,0.,1.),c=sin(3.14159*q);th=mix(th,.75*c+.12+.10*s,f);sh=mix(sh,-1.25*c-.22-.16*s,f);an=mix(an,-.35*q,f);}}
+ // an arm in a pose: a = shoulder forward, elbow, out to the side; e = the forearm turned in, and swung across
+ void armP(float s,float po,float A,float run,float still,out vec3 a,out vec2 e){float w=sin(iA.x),l=sin(iA.x-.45),sd=iA.w,wv=sin(uTime*2.1+sd*30.+s);e=vec2(0.);
+  float ua=s*w*(.40+.22*run)*A*(.75+.5*hs(sd*13.))-.05*A;a=vec3(ua,.16+.16*A+run*1.05+(.26+.2*run)*max(-.4,s*l)*A,.09+.05*iB.y);a+=still*vec3(.05*sin(uTime*.41+sd*21.+s),.05*wv,.012*sin(uTime*1.6+sd*30.));
+  if(po<.5)return;
+  if(po<1.5){if(s>0.)a=vec3(1.75+.06*sin(uTime*3.+sd*9.),.12,.16);}                                       // pointing
+  else if(po<2.5)a=vec3(.95+.02*wv,1.35,-.20);                                                             // filming with a phone
+  else if(po<3.5)a=vec3(2.1+.10*w*A,1.55+.08*sin(uTime*9.+sd*9.),.35);                                     // arms over the head
+  else if(po<4.5){if(s>0.)a=vec3(.50+.02*wv,1.55+.10*smoothstep(.7,1.,sin(uTime*.6+sd*22.)),-.20);}       // phone or coffee
+  else if(po<6.5){float q=clamp(iA.z>4.5&&iA.z<6.5?iA.z-5.:0.,0.,1.);a=vec3(.9*sin(3.14159*q)+.15,.55,.25+.75*q);}   // thrown over, arms out
+  else if(po<7.5)a=vec3(.62,.75+.03*wv,-.06);else if(po<8.5)a=s>0.?vec3(.75,.5,.2):vec3(-.55,.05,.2);     // sitting on a bench, on the grass
+  else if(po<9.5)a=vec3(2.7+.22*sin(uTime*10.+sd*20.+s),.35+.25*sin(uTime*10.+sd*20.+s+1.),.28);         // cheering
+  else if(po<10.5){float tk=smoothstep(-.2,.6,sin(uTime*.55+sd*50.+s*.7));a=vec3(.10+tk*(.42+.12*wv),.35+tk*(.95+.25*sin(uTime*3.3+sd*11.+s*2.)),.10+.10*tk*wv);}   // talking with the hands
+  else if(po<11.5){a=vec3(.24+.05*s,1.22+.02*wv,-.02);e.x=1.22;}                                           // arms crossed
+  else if(po<12.5){a=vec3(-.22,.10,.72+.02*wv);e.y=1.62;}                                                  // hands on the hips
+  else if(po<13.5){if(s>0.)a=vec3(.32,1.02,.10);}                                                          // a spear in the right hand
+  else if(po<14.5){if(s<0.){a=vec3(.62,1.62,.10);e.x=.95;}}                                                // what time is it
+  else if(po<15.5){if(s>0.){a=vec3(.52+.02*wv,2.12+.03*wv,-.02);e.x=.42;}else{a=vec3(.30,1.30,-.02);e.x=1.20;}}   // hand at the chin
+  else if(po<16.5){a=vec3(-.52,.62,.16);e.y=.95;}                                                          // hands behind the back
+  else if(po<17.5){if(s>0.){a=vec3(1.05,1.75+.08*sin(uTime*7.+sd*9.+.6),.62+.12*sin(uTime*7.+sd*9.));e.x=-.35+.35*sin(uTime*7.+sd*9.);}}      // waving
+  else if(po<18.5){float t=.5+.5*sin(uTime*1.3+sd*9.);a=vec3(1.45+.08*t,2.25+.06*t,.42+.12*t);e.x=.30;}}             // both hands to the mouth
+ void bend(inout vec3 p,inout vec3 n){float kd=kind(),w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,sd=iA.w,run=smoothstep(1.05,1.6,A),still=1.-smoothstep(.05,.45,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;
+  float sB=is(6.5,7.5),sG=is(7.5,8.5),sit=sB+sG,fl=is(4.5,6.5),fa_=iA.z>4.5&&iA.z<6.5?clamp(iA.z-5.,0.,1.):0.;still*=1.-sit-fl;
+  float dh=bob(A,run)-still*.010*(1.+abs(rest_()));
+  if(kd>5.5){p.x+=.222*iB.x;p.z-=.385;p.y-=.03;if(fa_>0.){p=rx(-1.5*fa_)*p;n=rx(-1.5*fa_)*n;p.y+=.1*fa_;}return;}
   if(kd>2.5&&kd<3.5){ // no two faces alike: width, jaw, nose, chin
    float jaw=smoothstep(1.665,1.56,p.y)*step(1.45,p.y);p.x*=.965+.07*hs(sd*91.)+jaw*(hs(sd*37.)-.5)*.17;float g=smoothstep(-.084,-.100,p.z)*smoothstep(.022,.0,abs(p.y-1.609))*smoothstep(.024,.008,abs(p.x));p.z-=g*(hs(sd*53.)-.45)*.013;p.x*=1.+g*(hs(sd*71.)-.5)*.6;p.y-=smoothstep(1.578,1.54,p.y)*step(1.5,p.y)*(hs(sd*17.)-.5)*.013;p.z+=smoothstep(.02,.0,abs(p.y-1.662))*smoothstep(-.06,-.09,p.z)*(hs(sd*29.)-.5)*.006;}
-  else{float t=smoothstep(1.50,1.40,p.y);p.x*=mix(1.,iB.x,t);p.z*=mix(1.,.5+.5*iB.x,t);if(kd<.5||kd>3.5){float b=exp(-pow((p.y-1.08)/.15,2.));p.z-=iB.y*b*smoothstep(.06,-.10,p.z)*.10;p.x*=1.+iB.y*b*.12;}p.z-=(kd<1.5?1.:0.)*.004*sin(uTime*1.6+sd*30.)*smoothstep(.2,.0,abs(p.y-1.3))*smoothstep(0.,-.1,p.z);}
+  else{float t=smoothstep(1.50,1.40,p.y);p.x*=mix(1.,iB.x,t);p.z*=mix(1.,.5+.5*iB.x,t);if(kd<.5||kd>3.5){float b=exp(-pow((p.y-1.08)/.15,2.));p.z-=iB.y*b*smoothstep(.06,-.10,p.z)*.10;p.x*=1.+iB.y*b*.12;}p.z-=(kd<1.5?1.:0.)*.007*sin(uTime*1.6+sd*30.)*smoothstep(.2,.0,abs(p.y-1.3))*smoothstep(0.,-.1,p.z);}
   if(kd>1.5&&kd<2.5){ // arms: they are sculpted standing out, first let them hang
-   float bk=max(0.,-s*q),ua=s*w*.40*A*(.7+.6*hs(sd*13.)),fa=.16+.18*A+run*1.15+.22*max(0.,ua),az=.09+.05*iB.y;float wv=sin(uTime*2.1+sd*30.+s),R=s;
-   if(still>.5&&po<.5)fa+=.05*wv;
-   if(po>.5&&po<1.5){if(s>0.){ua=1.75+.06*sin(uTime*3.+sd*9.);fa=.12;az=.16;}}                                  // pointing
-   else if(po>1.5&&po<2.5){ua=.95;fa=1.35;az=-.20;}                                                            // filming with a phone
-   else if(po>2.5&&po<3.5){ua=2.1;fa=1.55;az=.35;}                                                             // arms over the head
-   else if(po>3.5&&po<4.5){if(s>0.){ua=.50;fa=1.55;az=-.20;}}                                                  // phone or coffee
-   else if(po>8.5&&po<9.5){ua=2.7+.22*sin(uTime*10.+sd*20.+s);fa=.35;az=.28;}                                  // cheering
-   else if(po>9.5&&po<10.5){float tk=smoothstep(-.2,.6,sin(uTime*.55+sd*50.+s*.7));ua=.10+tk*(.42+.12*wv);fa=.35+tk*(.95+.25*sin(uTime*3.3+sd*11.+s*2.));az=.10+.10*tk*wv;}   // talking with the hands
-   else if(po>10.5&&po<11.5){ua=.24+.05*s;fa=1.22;az=-.02;}                                                          // arms crossed
-   else if(po>11.5&&po<12.5){ua=-.22;fa=.10;az=.72;}                                                          // hands on the hips
-   else if(po>12.5&&po<13.5){if(s>0.){ua=.32;fa=1.02;az=.10;}}                                                 // a spear in the right hand
-   if(sit){bool gr=po>7.5;ua=gr?(s>0.?.75:-.55):.62;fa=gr?(s>0.?.5:.05):.75;az=gr?.2:-.06;}
+   vec3 a,a0;vec2 e,e0;armP(s,iA.z,A,run,still,a,e);if(iP.y<1.){armP(s,iP.x,A,run,still,a0,e0);a=mix(a0,a,iP.y);e=mix(e0,e,iP.y);}
    float shx=mix(.168,.143,f)*iB.x;vec3 ks=vec3(s*shx,1.404,.007);mat3 m=rz(-s*.34*w1);p=m*(p-ks)+ks;n=m*n;
-   vec3 ke=vec3(s*shx,1.404-mix(.275,.264,f),.014);m=rx(fa*w2);p=m*(p-ke)+ke;n=m*n;
-   if(po>10.5&&po<11.5){m=ry(s*1.22*w2);p=m*(p-ke)+ke;n=m*n;p.z-=(s>0.?.045:.0)*w2;}else if(po>11.5&&po<12.5){m=rz(-s*1.62*w2);p=m*(p-ke)+ke;n=m*n;}
-   m=rz(s*az*w1)*rx(ua*w1);p=m*(p-ks)+ks;n=m*n;}
-  float thA,shA,thB,shB;if((kd>.5&&kd<1.5)||kd>3.5&&kd<4.5){legA(-1.,w,q,A,po,thA,shA);legA(1.,w,q,A,po,thB,shB);bool sk=kd>3.5;float m=sk?smoothstep(-.08,.08,p.x):step(0.,p.x),th=mix(thA,thB,m),sh=mix(shA,shB,m);
-   if(sk){bool lg=aM.x>79.5&&aM.x<89.5;if(!sit&&lg)th*=.62;float k=smoothstep(.95,.1,p.y);p.z+=lg?k*.05*w*A:0.;}
-   if(!sk){float an=smoothstep(.13,.05,p.y);if(an>0.){float lev=clamp(-(th+sh)*.85-max(0.,-th)*.9,-.9,.9);if(sit)lev=0.;vec3 k=vec3(0.,.075,.03);mat3 m2=rx(lev*an);p=m2*(p-k)+k;n=m2*n;}}
+   vec3 ke=vec3(s*shx,1.404-mix(.275,.264,f),.014);m=rz(-s*e.y*w2)*ry(s*e.x*w2)*rx(a.y*w2);p=m*(p-ke)+ke;n=m*n;p.z-=(s>0.?.037*e.x:0.)*w2;
+   m=rz(s*a.z*w1)*rx(a.x*w1);p=m*(p-ks)+ks;n=m*n;p.y+=.005*w1*sin(uTime*1.6+sd*30.);}
+  if((kd>.5&&kd<1.5)||kd>3.5&&kd<4.5){float thA,shA,anA,thB,shB,anB;bool sk=kd>3.5;float m=sk?smoothstep(-.08,.08,p.x):step(0.,p.x);
+   if(m<1.)legA(-1.,A,run,still,dh,thA,shA,anA);if(m>0.)legA(1.,A,run,still,dh,thB,shB,anB);if(m<=0.){thB=thA;shB=shA;anB=anA;}if(m>=1.){thA=thB;shA=shB;anA=anB;}float th=mix(thA,thB,m),sh=mix(shA,shB,m),an=mix(anA,anB,m);
+   if(sk){bool lg=aM.x>79.5&&aM.x<89.5;if(lg)th*=mix(.62,1.,sit);float k=smoothstep(.95,.1,p.y);p.z+=lg?k*.05*w*A:0.;}
+   if(!sk){float k1=smoothstep(.13,.05,p.y);if(k1>0.){vec3 k=vec3(0.,.075,.03);mat3 m2=rx(clamp(an,-1.1,1.1)*k1);p=m2*(p-k)+k;n=m2*n;}}
    vec3 kn=vec3(0.,.48,.004);mat3 mk=rx(sh*w2);p=mk*(p-kn)+kn;n=mk*n;vec3 hp=vec3(0.,.92,.01);mk=rx(th*w1);p=mk*(p-hp)+hp;n=mk*n;}
-  if(kd>4.5){float k=w1;p.z+=k*(.045*sin(uTime*1.7+sd*30.+p.x*6.)+.28*min(A,1.6)+.02);p.x+=k*.03*sin(uTime*1.1+sd*20.+p.y*3.);if(sit){p.y=max(p.y,.90-.0*k);}}
-  if(kd>2.5&&kd<3.5){float yw=still*(.55*sin(uTime*.31+sd*60.)*smoothstep(.2,.9,sin(uTime*.23+sd*33.))),pt=0.;if(po>.5&&po<2.5){pt=.36;yw=0.;}else if(po>3.5&&po<4.5||po>6.5&&po<7.5){pt=-.34;yw*=.3;}else if(po>9.5&&po<10.5){pt=.06*sin(uTime*2.2+sd*17.);yw=.12*sin(uTime*.9+sd*12.);}
-   vec3 k=vec3(0.,1.49,.012);mat3 m=ry(yw*w1)*rx((pt+.05*A+.12*old)*w1);p=m*(p-k)+k;n=m*n;}
-  if(!(kd>.5&&kd<1.5)){float up=kd>1.5&&kd<3.5?1.:smoothstep(.92,1.38,p.y),tw=.13*w*min(A,1.3)*up;if(kd>2.5&&kd<3.5)tw*=.25;mat3 m=ry(tw);p=m*p;n=m*n;vec3 k=vec3(0.,.95,0.);m=rx((-.04*A-.17*run-.13*old-(po>2.5&&po<3.5?.35:0.))*(kd>1.5&&kd<3.5?1.:smoothstep(.93,1.10,p.y)));p=m*(p-k)+k;n=m*n;}
-  if(po>4.5&&po<6.5){float a=clamp(po-5.,0.,1.);p=rx(-1.5*a)*p;p.y+=.14*a;n=rx(-1.5*a)*n;}                 // knocked over
-  else if(!sit){p.x+=still*.022*sin(uTime*.35+sd*40.)*smoothstep(.0,.95,p.y)+q*.012*min(A,1.)*smoothstep(.0,.9,p.y);p.y-=.030*w*w*min(A,1.3);p.y+=run*abs(q)*.05;}
-  if(po>8.5&&po<9.5)p.y+=abs(sin(uTime*7.+sd*20.))*.08;if(sit)p.y-=po>7.5?.78:.40;}`;
+  if(kd>4.5){float k=w1;p.z+=k*(.045*sin(uTime*1.7+sd*30.+p.x*6.)+.28*min(A,1.6)+.02);p.x+=k*.03*sin(uTime*1.1+sd*20.+p.y*3.);p.y=mix(p.y,max(p.y,.90),sit);}
+  float lean=is(2.5,3.5),st_=is(17.5,18.5);
+  if(kd>2.5&&kd<3.5){float look=min(1.,abs(iP.z)*5.),yw=still*(1.-look)*(.55*sin(uTime*.31+sd*60.)*smoothstep(.2,.9,sin(uTime*.23+sd*33.))),wt=is(13.5,14.5),ch=is(14.5,15.5),up=is(.5,2.5),dn=is(3.5,4.5)+sB,tk=is(9.5,10.5);
+   yw*=1.-up-.7*dn-tk-wt;yw+=iP.z*(1.-up-dn-wt)+tk*.12*sin(uTime*.9+sd*12.)+wt*.30;float pt=.36*up-.34*dn+tk*.06*sin(uTime*2.2+sd*17.)-.42*wt-.10*ch+.22*st_+still*.03*sin(uTime*.5+sd*70.)-.45*fl*fa_;
+   vec3 k=vec3(0.,1.49,.012);mat3 m=ry(yw*w1)*rz(still*.05*sin(uTime*.27+sd*80.)*w1)*rx((pt+(.05+.02*cos(2.*iA.x))*A+.12*old)*w1);p=m*(p-k)+k;n=m*n;}
+  if(!(kd>.5&&kd<1.5)){bool top=kd>1.5&&kd<3.5;float up=top?1.:smoothstep(.92,1.38,p.y),tw=(.13*w*min(A,1.3)+still*.05*sin(uTime*.29+sd*44.))*up;if(kd>2.5&&kd<3.5)tw*=.25;mat3 m=ry(tw);p=m*p;n=m*n;vec3 k=vec3(0.,.95,0.);float bw=top?1.:smoothstep(.93,1.10,p.y);m=rz(-.055*still*rest_()*bw-.02*q*min(A,1.)*bw)*rx((-.04*A-.19*run-.13*old-.35*lean+.09*st_-.45*fl*sin(3.14159*fa_))*bw);p=m*(p-k)+k;n=m*n;}
+  if(fl>0.&&fa_>0.){float a=fa_;p.y-=.34*sin(3.14159*a)*fl;p=rx(-1.5*a)*p;p.y+=.14*a;n=rx(-1.5*a)*n;p.y=max(p.y,.01);}                 // knocked over
+  p.x+=(still*.042*rest_()+q*.018*min(A,1.))*smoothstep(.0,.92,p.y);p.y+=dh*(1.-sit)*(1.-fl);
+  p.y+=is(8.5,9.5)*abs(sin(uTime*7.+sd*20.))*.08;p.y-=.40*sB+.78*sG;}`;
 const VARY='varying vec3 vR;varying vec3 vC;varying vec4 vC2;flat varying vec4 vQ;varying float vAO;flat varying float vMt;';
 const VD=BEND+'attribute vec4 iS,iT,iU,iL,iH;'+VARY+`
- void dress(vec3 p){float r=aM.x;vR=p;vMt=r;vAO=aO;vC2=vec4(iU.rgb,iB.w);vec3 c=iT.rgb;float q=iT.w;
+ void dress(vec3 p){float r=aM.x;vR=p;vMt=r;vAO=floor(aM.y/16.)/4095.;vC2=vec4(iU.rgb,iB.w);vec3 c=iT.rgb;float q=iT.w;
   if(r<.5){c=iS.rgb;vC2.rgb=iH.rgb;q=iS.w;if(iB.z>.5)q+=10.;if(iH.w>.5)q+=20.;}
   else if(r>13.5&&r<14.5||r>16.5&&r<17.5||r>83.5&&r<84.5){c=iU.w>1.5?vec3(.055,.06,.075):vec3(.62,.62,.60);}
   else if(r>14.5&&r<15.5||r>23.5&&r<24.5||r>24.5&&r<25.5||r>80.5&&r<81.5||r>84.5&&r<85.5||r>69.5&&r<70.5){c=iU.rgb;vC2.rgb=iT.rgb;}
@@ -191,15 +220,15 @@ const depth=()=>{const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPackin
 let geos=null,job=null;
 /** fetch and unpack the pieces, once */
 export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};
- for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}
+ for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),a:Uint16Array.from(a.subarray(v0*4,v0*4+v*4)),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.a[j*4+1]+=16*Math.round(clamp(n[(v0+j)*4+3]/127,0,1)*4095)}geos[k]=g}
  nearM=make(true);farM=make(false);depM=depth()})()}
-function mesh(name,cap,near){const d=geos[name],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));g.setAttribute('normal',new T.BufferAttribute(d.n,3));g.setAttribute('aO',new T.BufferAttribute(d.o,1));g.setAttribute('aM',new T.BufferAttribute(d.a,4));g.setIndex(new T.BufferAttribute(d.i,1));
+function mesh(name,cap,near){const d=geos[name],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));g.setAttribute('normal',new T.BufferAttribute(d.n,3));g.setAttribute('aM',new T.BufferAttribute(d.a,4));g.setIndex(new T.BufferAttribute(d.i,1));
  const b=new T.InstancedInterleavedBuffer(new Float32Array(cap*NF),NF);b.setUsage(T.DynamicDrawUsage);FIELDS.forEach((f,i)=>g.setAttribute(f,new T.InterleavedBufferAttribute(b,4,i*4)));
  const m=new T.InstancedMesh(g,near?nearM:farM,cap);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.customDepthMaterial=depM;m.castShadow=!near;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.visible=false;m.name=name;m.userData.dyn=1;
  const q={m,b,n:0,cap};
  // the shadow of somebody close is thrown by the light figure: it stands in line behind those far away and is left out of the picture itself
  if(!near){q.all=0;m.onBeforeShadow=()=>{m.count=q.all};m.onAfterShadow=()=>{m.count=q.n}}return q}
-/** a crowd of persons {look:{far,near:[pieces],cloak,v:28 numbers}}; every frame begin(), put() for each, end() */
+/** a crowd of persons {look:{far,near:[pieces],cloak,v:32 numbers}}; every frame begin(), put() for each, end() */
 const DIR=new T.Vector3();
 export class Crowd{
  constructor(folk,near=26){this.group=new T.Group();this.near=near;this.ox=0;this.far={};this.bits={};this.tail=[];this.meshes=[];const n={},add=(o,k,c,b)=>{o[k]=mesh(k,c,b);this.group.add(o[k].m);this.meshes.push(o[k].m)};
@@ -207,13 +236,24 @@ export class Crowd{
   const b={};for(const p of folk)for(const k of p.look.near)b[k]=(b[k]||0)+1;for(const k in b)add(this.bits,k,Math.min(near,b[k]),true)}
  /** cam: whoever stands outside the picture only throws a shadow */
  begin(cam){this.cam=cam;if(cam){cam.getWorldDirection(DIR);this.wide=Math.cos(Math.min(1.45,Math.atan(Math.tan(cam.fov*Math.PI/360)*Math.max(1,cam.aspect))*1.0+.38))}this.nn=0;this.nt=0;for(const k in this.far)this.far[k].n=0;for(const k in this.bits)this.bits[k].n=0}
- later(l,M,ph,A,po){const t=this.tail[this.nt]||=[null,new T.Matrix4(),0,0,0];this.nt++;t[0]=l;t[1].copy(M);t[2]=ph;t[3]=A;t[4]=po}
- set(q,i,M,v,ph,A,po){M.toArray(q.m.instanceMatrix.array,i*16);const a=q.b.array,o=i*NF;a.set(v,o);a[o]=ph;a[o+1]=A;a[o+2]=po}
+ later(l,M,ph,A,po,x){const t=this.tail[this.nt]||=[null,new T.Matrix4(),0,0,0,null];this.nt++;t[0]=l;t[1].copy(M);t[2]=ph;t[3]=A;t[4]=po;t[5]=x}
+ set(q,i,M,v,ph,A,po,x){M.toArray(q.m.instanceMatrix.array,i*16);const a=q.b.array,o=i*NF;a.set(v,o);a[o]=ph;a[o+1]=A;a[o+2]=po;if(x){const k=x.pk;a[o+28]=x.pv;a[o+29]=k*k*(3-2*k);a[o+30]=x.lk;a[o+31]=x.hs}else{a[o+28]=po;a[o+29]=1;a[o+30]=0;a[o+31]=.40*Math.min(A,1.2)}}
  /** true when drawn in full detail */
- put(look,M,ph,A,po,close){const v=look.v;if(this.cam){const e=M.elements,c=this.cam.position,x=e[12]+this.ox-c.x,y=e[13]+1-c.y,z=e[14]-c.z,d=Math.hypot(x,y,z);if(d>5&&x*DIR.x+y*DIR.y+z*DIR.z<d*this.wide){this.later(look,M,ph,A,po);return false}}if(close&&this.nn<this.near){this.nn++;for(const k of look.near){if(k[0]==='p'&&k[1]==='h'&&!(po===2||po===4))continue;const q=this.bits[k];if(q.n<q.cap)this.set(q,q.n++,M,v,ph,A,po)}this.later(look,M,ph,A,po);return true}
-  let q=this.far[look.far];this.set(q,q.n++,M,v,ph,A,po);if(look.cloak){q=this.far.x_cloak;this.set(q,q.n++,M,v,ph,A,po)}return false}
- end(){for(const k in this.far)this.far[k].all=this.far[k].n;for(let i=0;i<this.nt;i++){const [l,M,ph,A,po]=this.tail[i];let q=this.far[l.far];this.set(q,q.all++,M,l.v,ph,A,po);if(l.cloak){q=this.far.x_cloak;this.set(q,q.all++,M,l.v,ph,A,po)}}
+ put(look,M,ph,A,po,close,x){const v=look.v;if(this.cam){const e=M.elements,c=this.cam.position,x=e[12]+this.ox-c.x,y=e[13]+1-c.y,z=e[14]-c.z,d=Math.hypot(x,y,z);if(d>5&&x*DIR.x+y*DIR.y+z*DIR.z<d*this.wide){this.later(look,M,ph,A,po,x);return false}}if(close&&this.nn<this.near){this.nn++;for(const k of look.near){if(k[0]==='p'&&k[1]==='h'&&!(po===2||po===4||x&&x.pk<.7&&(x.pv===2||x.pv===4)))continue;const q=this.bits[k];if(q.n<q.cap)this.set(q,q.n++,M,v,ph,A,po,x)}this.later(look,M,ph,A,po,x);return true}
+  let q=this.far[look.far];this.set(q,q.n++,M,v,ph,A,po,x);if(look.cloak){q=this.far.x_cloak;this.set(q,q.n++,M,v,ph,A,po,x)}return false}
+ end(){for(const k in this.far)this.far[k].all=this.far[k].n;for(let i=0;i<this.nt;i++){const [l,M,ph,A,po,x]=this.tail[i];let q=this.far[l.far];this.set(q,q.all++,M,l.v,ph,A,po,x);if(l.cloak){q=this.far.x_cloak;this.set(q,q.all++,M,l.v,ph,A,po,x)}}
   for(const o of[this.far,this.bits])for(const k in o){const q=o[k],n=q.all??q.n;q.m.count=q.n;q.m.visible=n>0;if(n){q.b.clearUpdateRanges();q.b.addUpdateRange(0,n*NF);q.b.needsUpdate=true;const im=q.m.instanceMatrix;im.clearUpdateRanges();im.addUpdateRange(0,n*16);im.needsUpdate=true}}}}
+/** a person p wants to be in pose po: changes smoothly from the one before. A change under way is finished first, only a blow does not wait.
+ *  v: speed in m/s, rate: how fast the steps follow each other (radians a second), lk: where the head should turn. Returns the pose to draw */
+export function ease(p,po,dt,v,rate,lk=0){const c=po>=5&&po<=6?5:po;if(p.pc===undefined){p.pc=c;p.pv=p.pw=po;p.pk=1;p.lk=0;p.hs=0}
+ if(p.pk<1)p.pk=Math.min(1,p.pk+dt/(c===5||p.pc===5?.18:p.sit||p.pv>=7&&p.pv<=8?.55:.38));
+ if(c!==p.pc&&(p.pk>=1||c===5)){p.pv=p.pc===5?0:p.pw;p.pc=c;p.pk=0}
+ if(c===p.pc)p.pw=po;p.lk+=(lk-p.lk)*Math.min(1,dt*4.5);const run=clamp((p.a-1.05)/.55,0,1),d=.60-.20*run*run*(3-2*run),h=v?Math.min(.62,v/(p.h||1)*Math.PI*d/rate):0;p.hs+=(h-p.hs)*Math.min(1,dt*9);return p.pw}
+/** what somebody who just stands there does next */
+const WAIT=[0,0,0,11,11,12,14,15,16,16];
+export function loiter(p,dt){if((p.lt=(p.lt??p.look*9)-dt)<=0){p.lt=4+Math.random()*7;p.lp=p.lp?(Math.random()<.45?0:WAIT[Math.random()*WAIT.length|0]):WAIT[Math.random()*WAIT.length|0];if(p.lp===14)p.lt=2.6;}return p.lp||0}
+/** the head turns to somebody worth looking at, dx dz away */
+export const glance=(p,dx,dz,d,far)=>{if(d>far||d<.3)return 0;const a=Math.atan2(dx,-dz)-p.yaw,w=Math.atan2(Math.sin(a),Math.cos(a));return Math.abs(w)<1.9?clamp(w,-1.1,1.1)*-1:0};
 // ---- who wears what ----
 /* cloth is never as loud as paint */const cs=(a,k=.74)=>a.map(C).map(c=>{const g=(c[0]*.3+c[1]*.6+c[2]*.1);return c.map(v=>(g+(v-g)*k)*(k<1?.86:1))}),SKIN=cs(['#f0c8a8','#e6b592','#dba67f','#c68c62','#a8703f','#8d5a3b','#75492f','#5a3929'],1);
 const HAIR=cs(['#120d0a','#1d140e','#2b1c12','#4a2f1b','#6b4526','#a07a44','#c2a060','#5c2a16'],1),GREY=cs(['#8c8a88','#b9b7b3','#6a6866'],1),DARKH=HAIR.slice(0,3);
