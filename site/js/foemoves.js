@@ -14,7 +14,7 @@ export function glide(f,k,x,dt,w=14,z_=.8){const v=k+'_v',A=dt*w*w,a=f[k]||0;f[v
 /** a knock: the joint starts moving at once */
 export const kick=(o,x=0,y=0,z=0)=>{const s=o.sv||=[0,0,0];s[0]+=x;s[1]+=y;s[2]+=z};
 // ---- poses: left arm (raise, out, elbow), right arm, left leg (thigh, shin), right leg, body (bend, twist, side), lean, step forward ----
-const GUARD={fists:[1.05,.15,1.75,.85,-.1,1.95,.38,-.42,-.22,-.38,.12,-.25,0,.02,0],bat:[.55,-.1,1.15,.75,.22,1.55,.36,-.36,-.26,-.36,.1,-.3,0,.03,0],knife:[.95,-.35,1.0,.45,.3,1.25,.5,-.68,-.15,-.6,.3,-.35,0,.06,0],heavy:[.35,-.28,.65,.5,.28,.8,.26,-.24,-.26,-.24,.14,-.1,0,.04,0],shield:[.95,0,.62,.55,.22,1.15,.42,-.48,-.3,-.45,.15,-.12,0,.04,0],gun:[1.15,0,.55,1.42,0,.12,.3,-.3,-.24,-.28,.05,.12,0,.02,0]},
+export const GUARD={fists:[1.05,.15,1.75,.85,-.1,1.95,.38,-.42,-.22,-.38,.12,-.25,0,.02,0],bat:[.55,-.1,1.15,.75,.22,1.55,.36,-.36,-.26,-.36,.1,-.3,0,.03,0],knife:[.95,-.35,1.0,.45,.3,1.25,.5,-.68,-.15,-.6,.3,-.35,0,.06,0],heavy:[.35,-.28,.65,.5,.28,.8,.26,-.24,-.26,-.24,.14,-.1,0,.04,0],shield:[.95,0,.62,.55,.22,1.15,.42,-.48,-.3,-.45,.15,-.12,0,.04,0],gun:[1.15,0,.55,1.42,0,.12,.3,-.3,-.24,-.28,.05,.12,0,.02,0]},
  EASY=[.12,-.10,.28,.12,.10,.30,.06,-.10,-.06,-.08,.02,0,0,0,0],
  BLOW={
  over:[[.9,0,.9,2.75,.2,1.35,.35,-.2,-.5,-.35,-.25,-.55,0,-.12,-.14],[.2,-.2,1.2,1.05,-.15,.12,.85,-.85,-.55,-.15,.40,.45,0,.22,.34],[-.1,-.2,.9,.25,-.5,.25,.8,-.9,-.5,-.2,.6,.75,0,.26,.34]],
@@ -27,9 +27,9 @@ const GUARD={fists:[1.05,.15,1.75,.85,-.1,1.95,.38,-.42,-.22,-.38,.12,-.25,0,.02
 /** the wrist: at rest a weapon stands across the forearm, in a blow it lies along it. Waiting, wound up, hitting, after */
 const WRIST={over:[-.95,-1.25,-1.0],side:[-1.1,-1.35,-1.1],stab:[-.9,-1.45,-1.3],bash:[-.3,-.3,-.3]},REST={bat:-.1,knife:-.95,heavy:-.35,shield:-.3};
 const kind=f=>f.pose||(f.role&&GUARD[f.role]?f.role:f.over?'bat':f.fists===true||!f.role?'fists':'bat');
-const P=new Array(15),mix=(A,B,u)=>{for(let i=0;i<15;i++)P[i]=lerp(A[i],B[i],u)},put=A=>{for(let i=0;i<15;i++)P[i]=A[i]};
+export const P=new Array(15);const mix=(A,B,u)=>{for(let i=0;i<15;i++)P[i]=lerp(A[i],B[i],u)},put=A=>{for(let i=0;i<15;i++)P[i]=A[i]};
 /** small things one does while waiting: [seconds, what changes at the height of it] */
-const HABIT={
+export const HABIT={
  neck:[1.5,(e,s)=>{P[12]+=.10*e*s;P[15]=.0;return[.15*e,.55*e*s]}],
  come:[1.3,(e,s,u)=>{P[0]=lerp(P[0],1.45,e);P[1]=lerp(P[1],-.1,e);P[2]=lerp(P[2],.5+.7*Math.max(0,Math.sin(u*19)),e);return[-.12*e,0]}],
  tap:[1.7,(e,s,u)=>{P[0]=lerp(P[0],.75,e);P[1]=lerp(P[1],.35,e);P[2]=lerp(P[2],1.25,e);P[3]=lerp(P[3],.85+.28*Math.sin(u*19),e);P[4]=lerp(P[4],-.25,e);P[5]=lerp(P[5],1.1,e);return[.1*e,0]}],
@@ -49,7 +49,7 @@ export function pose(f,dt,mode,near,dx,dy,dz,D){const J=f.m.userData.J,p=f.p,sc=
   if(near&&!f.pose){const b=Math.sin(t*5.2)*still;P[7]-=.07*(1+b);P[9]-=.07*(1+b);P[6]+=.035*(1+b);P[8]+=.035*(1+b);P[11]+=Math.sin(t*1.3)*.09*still}
   if(mode==='menace'){const q=Math.sin(t*3);if(f.fists||!f.pose){P[0]=.9+q*.25;P[2]=1.1-q*.4;P[11]+=q*.12;P[10]+=.12;hx=-.1+q*.08}else{P[0]=.3;P[2]=1.2;P[3]=1.5+q*.05;P[5]=.12;P[11]=.35}}
   else{/* a habit now and then */if(still>.8&&!(f.hitT>0)){if(X.h){X.hu+=dt/HABIT[X.h][0];if(X.hu>=1)X.h=null;else{const q=HABIT[X.h][1](Math.sin(X.hu*3.14)**.7,X.s,X.hu);hx=q[0];hy=q[1]}}else if((X.hab-=dt)<0){X.hab=R(1.5,5);const L=DOES[kind(f)]||DOES.fists;X.h=near?L[Math.random()*L.length|0]:Math.random()<.6?'look':'neck';X.hu=0;X.s=-X.s}}else X.h=null;
-   if(f.pose==='gun'){if(near){const u=clamp(Math.atan2(pl.y-p.y,D),-.6,1.1);if(!X.h||X.h==='look'){P[0]+=u;P[3]+=u}}if(f.hitT>0&&!X.shot){X.shot=1;/* the shot goes up into the shoulder */kick(J.ar,3.6);kick(J.al,2.6);kick(J.body,1.2,-1);J.head&&kick(J.head,1)}else if(f.hitT<=0)X.shot=0}
+   if(f.pose==='gun'){if(near){const u=clamp(Math.atan2((f.aimY??pl.y)-p.y,D),-.6,1.1);if(!X.h||X.h==='look'){P[0]+=u;P[3]+=u}}if(f.hitT>0&&!X.shot){X.shot=1;/* the shot goes up into the shoulder */kick(J.ar,3.6);kick(J.al,2.6);kick(J.body,1.2,-1);J.head&&kick(J.head,1)}else if(f.hitT<=0)X.shot=0}
    if(f.lob){if(f.hitT>0){P[3]=.5;P[5]=.2;P[11]=.6;P[10]=.35;P[6]=.7;P[7]=-.6;w=30}else if(f.t<.6&&near){P[3]=2.5;P[4]=.3;P[5]=1.1;P[11]=-.6;P[10]=-.2;P[0]=1.3;P[2]=.2}}}
   /* steps: long and quick enough for the ground they cover, forwards, backwards and sideways */const turn=still*clamp(Math.abs(X.yr)-1,0,2)*.3,V=Math.max(v,turn);if(V>.12){const A=clamp(.20+.12*V,0,.88)*Math.min(1,V/.35),run=ease((V-2.6)/2),cf=v>.12?X.vf/v:0,cl=v>.12?X.vs/v:.3,S=4*.84*Math.sin(A)*(1+.38*run);X.ph+=dt*6.283*V/S;const a=X.ph,mv=1-still*.75,L1=Math.sin(a)*A,L2=-L1,f1=Math.max(0,Math.cos(a+.45)),f2=Math.max(0,-Math.cos(a+.45)),kn=(.55+1.0*run)*(.35+A);
     P[6]=lerp(P[6],L1*cf+.10+.14*run,mv);P[8]=lerp(P[8],L2*cf+.10+.14*run,mv);P[7]=lerp(P[7],-.16-.14*run-f1*kn,mv);P[9]=lerp(P[9],-.16-.14*run-f2*kn,mv);X.l1=L1*cl*.75*mv;X.l2=L2*cl*.75*mv;
