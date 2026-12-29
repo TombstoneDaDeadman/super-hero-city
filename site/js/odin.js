@@ -92,7 +92,7 @@ export function carveRune(){if(!free()||S.t>=0||S.gate||flock.on||cast)return;co
  cast={i,x,y,z,t:0};if(!sign)sign=mk(Ru.glyph());show(i,.62);arms.zapR=.4;pl.face=pl.yaw;Sfx.cue('magic',.36,[.6,.95,1.3,.8][i]);hooks.rumble(.3,.5,200)}
 const fires=[],frozen=new Map(),held_=new Map();export const held=()=>held_.size?held_:null,cold=()=>frozen,burning=()=>fires;
 /** keep someone where he is; true for those who can be kept */
-function pin(f,h){if(f.kind==='rift')return;if(f.kind!=='colossus'){f.p.x=h.x;f.p.z=h.z;f.p.y=h.y;f.air=false}f.v.set(0,0,0);f.stag=Math.max(f.stag||0,.22);f.t=Math.max(f.t||0,.45);f.wind=0}
+export function pin(f,h){if(f.kind==='rift')return;if(f.kind!=='colossus'){f.p.x=h.x;f.p.z=h.z;f.p.y=h.y;f.air=false}f.v.set(0,0,0);f.stag=Math.max(f.stag||0,.22);f.t=Math.max(f.t||0,.45);f.wind=0}
 const within=(f,x,y,z,R)=>!f.dead&&!f.quiet&&f.kind!=='bomb'&&Math.hypot(f.p.x-x,f.p.z-z)<R+Math.min(f.R,1)&&f.p.y>y-3&&f.p.y<y+13;
 function take(c){const {x,y,z}=c;st.shake=Math.max(st.shake,.18);scare(x,z,22,3,y);hooks.rumble(.6,.7,240);
  if(c.i===0){if(!bindR){const q=mk(Ru.ring());bindR={...q,on:false}}Object.assign(bindR,{on:true,t:0,x,y,z,tick:.3});held_.clear();bindR.m.visible=true;Sfx.at('metal',x,y,z,.25,90,.5);F.ring(x,y+.15,z,R0,{c:DEEP,life:.5,a:.8});F.puff(x,y+.3,z,{n:30,v:7,flat:1,life:.6,size:.1,c:RUNE,a:1,add:1,drag:2,shape:2})}
