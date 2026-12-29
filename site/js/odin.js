@@ -156,10 +156,10 @@ export function ride_(){if(S.hunt>0){hooks.toast('The Wild Hunt rides again in '
 export const hunting=Wh.hunt,riders=Wh.where;
 export const utgar=f=>f.kind==='wisp'||f.kind==='rift';
 /** what his blows are worth against this one */
-export const might=f=>S.power*(utgar(f)?.55:1)*(frozen.has(f)?1.6:1);
+export const might=f=>S.power*(utgar(f)?.7:1)*(frozen.has(f)?1.6:1);
 const hurt=(f,d,k,o)=>f.hit(d*might(f),k,o);
-let told=0;function drain(dt){told-=dt;let n=0;for(const f of foes){if(f.dead||f.quiet||!utgar(f))continue;const d=f.dist(pl.x,pl.y+1,pl.z);if(d>16)continue;n++;if(Math.random()<dt*7){const m=mid(f),a=[pl.x+rn(-.3,.3),pl.y+rn(.8,1.7),pl.z+rn(-.3,.3)];F.arc(a,m,{n:5,j:.35,w:.035,c:[1.1,.4,2.4],life:.22,a:.7})}}
- if(n>1&&!(S.guard>0)){S.power=Math.max(.35,S.power-dt*.022*Math.min(n,6));if(told<=0){told=25;hooks.toast('The Ut-Gar are draining his power. Thin out the swarm.')}}else S.power=Math.min(1,S.power+dt*.09)}
+let told=0;const thieves=new Set();function drain(dt){told-=dt;let n=0;/* whoever falls gives back what it took */for(const f of thieves)if(f.dead||!foes.includes(f)){thieves.delete(f);if(f.dead)S.power=Math.min(1,S.power+(f.kind==='rift'?.4:.07))}for(const f of foes){if(f.dead||f.quiet||!utgar(f))continue;const d=f.dist(pl.x,pl.y+1,pl.z);if(d>16)continue;n++;thieves.add(f);if(Math.random()<dt*7){const m=mid(f),a=[pl.x+rn(-.3,.3),pl.y+rn(.8,1.7),pl.z+rn(-.3,.3)];F.arc(a,m,{n:5,j:.35,w:.035,c:[1.1,.4,2.4],life:.22,a:.7})}}
+ if(n>1&&!(S.guard>0)){S.power=Math.max(.45,S.power-dt*.018*Math.min(n,6));if(told<=0){told=25;hooks.toast('The Ut-Gar are draining his power. Thin out the swarm.')}}else S.power=Math.min(1,S.power+dt*.09)}
 /** every frame, before he moves */
 export function step(dt,I){clock+=dt;S.cool=Math.max(0,S.cool-dt);S.hunt=Math.max(0,S.hunt-dt);S.word=Math.max(0,S.word-dt);S.dash=Math.max(0,S.dash-(pl.ground?dt*1.4:dt));
  if(S.t>=0){if(!free()||busy()||flock.on||!inHand()){S.t=-1;S.charge=0;arms.load=0}else{S.t+=dt;arms.load=1;pl.face=pl.yaw;const c=S.charge;S.charge=clamp((S.t-.3)/FULL,0,1);if(c<1&&S.charge>=1){F.ring(pl.x,pl.y+.1,pl.z,3.2,{c:DEEP,life:.4});hooks.rumble(.3,.8,150)}else if(S.charge>.2)hooks.rumble(S.charge*.08,S.charge*.2,50);if(!I.fire&&S.t>=WIND)loose()}}
