@@ -33,7 +33,7 @@ export const strong=()=>hero==='power'||hero==='thor'||hero==='freya'||hero==='o
 /** the two who may leave the Earth */
 /** how he looks in the air: Odin stands there as he does on the ground, however fast he goes */
 const flight=()=>hero==='magic'?'hover':hero==='odin'?'stand':'fly';
-export const spacer=()=>hero==='power'||hero==='thor';
+/** who may fly out into space, to every world there is */export const SPACERS=['power','thor','odin'],spacer=()=>SPACERS.includes(hero);
 HERO.odin={name:'Odin',line:'The Allfather, with the spear Gungnir',/* a story mission can set this: nobody chooses him then */locked:false,fly:[28,115],walk:5,run:20,jump:13,keys:[['melee','Four blows with Gungnir. Hold until it is full: the Wild Hunt rides'],['fire','Throw Gungnir. It never misses and comes back. Hold to charge'],['aim','Rune of protection'],['a3','Become a flock of ravens'],['tri','Pick up or put down'],['s2','The Word, enemies kneel'],['s3','Draw the chosen rune: binding, fire or frost'],['s4','Cut a portal to another world. Again to close it'],['call','Huginn and Muninn, they strike and show enemies through walls'],['self','Choose the next rune'],['jump','Rise and fly, standing upright. Hold to go higher']]};
 export const ORDER=['power','speed','vigil','magic','stretch','thor','freya','odin'];/** how much of a blow gets through to him */
 export const takes=()=>st.evade?0:hero==='odin'?1-.82*Od.S.power:1;export const tall=()=>elastic.want>0;

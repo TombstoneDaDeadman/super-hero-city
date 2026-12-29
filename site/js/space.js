@@ -1,6 +1,6 @@
 // Up and out: the climb from the rooftops through the clouds into space, the Earth below, and the way to the Moon and the Sun.
 // mode 0 city, 1 high above it (city still real), 2 space (you stay put, the universe moves), 3 near the Moon or the Sun (its ground is "down").
-// Only the hero with S.free set (Atlas and Thor) gets past CEIL.
+// Only the hero with S.free set (Atlas, Thor and Odin) gets past CEIL.
 import * as T from 'three';
 import {clamp,lerp,smooth} from './util.js';
 import * as P from './plan.js';
@@ -84,7 +84,7 @@ export function top(v,run){if(S.mode===4)return Math.min(v,run?95:45);const h=S.
 const flown=()=>S.mode>1||S.mode===1||pl.y>900;
 /** takes over from the ordinary movement above the rooftops. Returns false when the city's own rules apply */
 export function move(dt,down){if(S.mode===4)return false;if(!S.mode){if(pl.y<=900||pl.up||pl.ride)return false;S.mode=1}
-  if(S.mode===1){if(!S.free){/* the air gets too thin for anyone else */const m=Math.max(0,CEIL-pl.y)*.7;if(pl.vy>m){pl.vy=m;if(pl.y>CEIL-120&&!S.thin){S.thin=1;S.note='The air is too thin to go higher. Only Atlas and Thor can fly into space.'}}else if(pl.y<CEIL-900)S.thin=0;if(pl.y>CEIL+50)pl.y=CEIL}pl.x+=pl.vx*dt;pl.y+=pl.vy*dt;pl.z+=pl.vz*dt;const r=Math.hypot(pl.x,pl.z),m=1500+pl.y*1.1;if(r>m){const k=lerp(1,m/r,Math.min(1,dt*4));pl.x*=k;pl.z*=k}pl.ground=pl.under=pl.swim=false;if(pl.y<880){S.mode=0;return true}if(pl.y>SPACE&&pl.fly&&S.free){S.mode=2;S.p.set(pl.x,pl.y,pl.z);S.o=pl.y}}
+  if(S.mode===1){if(!S.free){/* the air gets too thin for anyone else */const m=Math.max(0,CEIL-pl.y)*.7;if(pl.vy>m){pl.vy=m;if(pl.y>CEIL-120&&!S.thin){S.thin=1;S.note='The air is too thin to go higher. Only Atlas, Thor and Odin can fly into space.'}}else if(pl.y<CEIL-900)S.thin=0;if(pl.y>CEIL+50)pl.y=CEIL}pl.x+=pl.vx*dt;pl.y+=pl.vy*dt;pl.z+=pl.vz*dt;const r=Math.hypot(pl.x,pl.z),m=1500+pl.y*1.1;if(r>m){const k=lerp(1,m/r,Math.min(1,dt*4));pl.x*=k;pl.z*=k}pl.ground=pl.under=pl.swim=false;if(pl.y<880){S.mode=0;return true}if(pl.y>SPACE&&pl.fly&&S.free){S.mode=2;S.p.set(pl.x,pl.y,pl.z);S.o=pl.y}}
   else if(S.mode===2){pl.fly=true;pl.ground=pl.under=false;S.p.x+=pl.vx*dt;S.p.y+=pl.vy*dt;S.p.z+=pl.vz*dt;const h0=up(),v1=Math.hypot(pl.vx,pl.vy,pl.vz),dive=(pl.vx*S.p.x+pl.vy*(S.p.y+RE)+pl.vz*S.p.z)/((RE+h0)*(v1||1))<-.5;
     const r=Math.hypot(S.p.x,S.p.z);if(dive&&r<24000&&S.p.y>0){const m=S.p.y*(1.1+S.p.y/9000)+1500;if(r>m){const k=lerp(1,m/r,Math.min(1,dt*4));S.p.x*=k;S.p.z*=k}}else{/* anywhere else the air holds you up, higher the further round you are: skim over it towards home */const h=up(),l=RE+h,arc=Math.acos(clamp((S.p.y+RE)/l,-1,1))*RE,m=4500*(Math.sqrt(1.21+4*Math.max(0,arc-1500)/9000)-1.1);if(h<m){const k=(RE+lerp(h,m,Math.min(1,dt*6)))/l;S.p.x*=k;S.p.z*=k;S.p.y=(S.p.y+RE)*k-RE}}
     /* no further than a little way past the Sun */const far=S.p.length();if(far>SD*1.1)S.p.multiplyScalar(SD*1.1/far);

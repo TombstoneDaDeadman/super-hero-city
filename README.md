@@ -4,7 +4,7 @@ A browser-based superhero game, played with keyboard and mouse or a PlayStation 
 
 - **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and four times of day.
 - **Eight playable characters:** Atlas, the Speedster, Blackline (`vigil` in the code), Sigil (the magic wielder, `magic` in the code), Elastic Man, Thor, Freya and Odin, each with their own powers.
-- **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas and Thor can also fly to the Moon and the Sun.
+- **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas, Thor and Odin can also fly to the Moon and the Sun.
 - **The trailer:** `trailer/` holds the sets, shots and edit of "The Fall of Asgard".
 
 ## Run it
