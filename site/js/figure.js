@@ -117,10 +117,10 @@ const TV=[];for(let i=0;i<8;i++)TV.push(new T.Vector3());const o_=o=>o.wing?1:0;
 export const act={m:null,arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0,zapL:0,zapR:0,call:0,bow:0,spear:0,/* pushed by a blow: {x,z,k} */hit:null};
 const N=CH.length,P=new Float64Array(N),F=new Float64Array(11),B=new Blend(N),BF=new Blend(11);/* F: left x y z pitch toe, right the same, how much the feet follow the body when it banks */
 let O=B.o,ph=0,key='',lastDt=.016,clock_=0,yawV=0,yo=0,py=0,alert=0,idleFor=0,gest=null,gestT=0,wait=5,lastG=-1,airT=0,airY=0,jumpSide=1,wasG=true,ovx=0,ovz=0,moved=0,seenU=0,moves=0,spunk=0;
-const hipS=new Spring(13,.5),leanS=new Spring(7,1),bankS=new Spring(7,1),lookY=new Spring(5.5,1),lookX=new Spring(5.5,1),jx=new Spring(15,.45),jz=new Spring(15,.45),armS=new Spring(9,.4),spS=new Spring(14,1);
+const hipS=new Spring(13,.5),leanS=new Spring(7,1),bankS=new Spring(7,1),lookY=new Spring(5.5,1),lookX=new Spring(5.5,1),jx=new Spring(15,.45),jz=new Spring(15,.45),lateY=new Spring(12,.45),lateX=new Spring(12,.45),armS=new Spring(9,.4),spS=new Spring(14,1);
 const step_=[0,1].map(()=>({x:0,z:0,y:0,yaw:0,t:1,fx:0,fz:0,fy:0,fyaw:0,on:false}));let legsOf=null;
 /** another body: start from its own resting place, without carrying anything over */
-function fresh(){B.fresh=BF.fresh=true;legsOf=null;key='';gest=null;idleFor=0;gz.on=gz.was=false;gz.w=0;for(const s of step_)s.on=false;for(const s of[hipS,leanS,bankS,lookY,lookX,jx,jz,armS]){s.x=0;s.v=0}L.head.rotation.order='YXZ';for(const l of[L.ll,L.lr])l.rotation.order='YXZ'}
+function fresh(){B.fresh=BF.fresh=true;legsOf=null;key='';gest=null;idleFor=0;gz.on=gz.was=false;gz.w=0;for(const s of step_)s.on=false;for(const s of[hipS,leanS,bankS,lookY,lookX,jx,jz,armS,lateY,lateX]){s.x=0;s.v=0}L.head.rotation.order='YXZ';for(const l of[L.ll,L.lr])l.rotation.order='YXZ'}
 /* the bones of both legs, measured once per body */function measure(){const v=new T.Vector3();legsOf=[L.ll,L.lr].map(l=>{const h=l.parent===fig.children[0]?null:l.parent,H=h?h.position:l.position,f=l.shin.foot;const a=f?f.position:v.set(0,-.40,0);return{H:[H.x,H.y,H.z],hz:h?h.rotation.z:0,k:l.shin.position.toArray(),a:[a.x,a.y,a.z]}});const o=ankle(legsOf[1],0,0,0,-.02,[0,0,0]);legsOf.rest=h_(legsOf)?.105:.10}
 const h_=q=>q[0].hz!==0;
 const fr={},E3=[0,0,0],E4=[0,0,0,0],qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),eu=new T.Euler(),V0=new T.Vector3();
@@ -223,6 +223,7 @@ export function pose(dt,st,k={}){dt=Math.min(dt,.1);lastDt=dt;clock_+=dt;const t
  const hs=pl.ground?hipS.x:0,ar_=clamp(armS.x,-.35,.5),br=breath(t*(S.rate||.22)*(mv?1.8:1));
  body.rotation.set(O[I.bx]+hs*.75-jz.x*.8,O[I.by],O[I.bz]-jx.x*.8);head.rotation.set(O[I.hx]-hs*.45+jz.x*.5,O[I.hy],O[I.hz]+jx.x*.4);
  al.rotation.set(O[I.lax]-ar_*.25,O[I.lay],O[I.laz]-Math.abs(ar_)*.55);ar.rotation.set(O[I.rax]-ar_*.25,O[I.ray],O[I.raz]+Math.abs(ar_)*.55);al.fore.rotation.x=O[I.le];ar.fore.rotation.x=O[I.re];if(gun){al.rotation.set(O[I.lax],O[I.lay],O[I.laz]);ar.rotation.set(O[I.rax],O[I.ray],O[I.raz])}
+ {/* what hangs on a turning trunk comes after it, goes a little too far and settles */const Y=O[I.by]+O[I.hr],X=O[I.bx],y=clamp(Y-lateY.to(Y,dt),-.7,.7),x=clamp(X-lateX.to(X,dt),-.6,.6);if(!gun&&!k.beam&&!k.carry&&!(act.bow>0)&&st!=='aim'&&!big){const f=act.m?.35:1,l=f*(act.spear?.4:1);head.rotation.y-=y*.28*f;head.rotation.x-=x*.30*f;al.rotation.x+=(y*.55-x*.45)*f;ar.rotation.x-=(y*.55+x*.45)*l;al.fore.rotation.x+=Math.abs(y)*.35*f;ar.fore.rotation.x+=Math.abs(y)*.35*l}}
  if(L.chest){const b=br*S.breath;L.chest.scale.set(1+b*.012,1+b*.006,1+b*.05);al.position.y=ar.position.y=b*.007}
  if(L.grip)L.grip.value=clamp(O[I.grip],0,1);
  if(L.glow)L.glow.value=lerp(L.glow.value,act.m?.n==='charge'||act.cast>0||k.carry==='mind'?1:Math.max(L.storm||0,act.m?.45:0,gest?.glow&&idle?.55*sm(.3,1.2,gestT)*(1-sm(gest.d-1,gest.d,gestT)):0),1-Math.exp(-dt*9));
