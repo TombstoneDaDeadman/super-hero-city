@@ -15,13 +15,14 @@ const inR=(o,x,z,m=0)=>x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m;
 const inHole=(x,z)=>holes.some(h=>x>h[0]&&x<h[2]&&z>h[1]&&z<h[3]);
 /** height of the far shores and the harbour island, or null over water */
 export function farLand(x,z){const w=Math.sin(z*.006)*60+Math.sin(z*.017)*24;if(x>960+w)return lerp(4,40,(x-960-w)/(2640-w));if(x<-1150+w)return lerp(4,70,(-1150+w-x)/(2450+w));return Math.hypot(x+420,z-1650)<80?4.2:null}
-export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
+/** the city has no ground of its own in another realm */const PG=(x,z)=>Sp.S.mode===4?-1e4:P.G(x,z);
+export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(Sp.S.mode===4)return Sp.S.realm.ground(x,z);if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
   if(road){let r=0;while(r<P.NR&&z>S[r+1].z)r++;let i=Math.round((x-ax(0))/P.PITCH);if(!P.aveAt(i,clamp(r,0,P.NR-1)))road=false}
   if(!road)for(let j=0;j<=P.NR;j++)if(Math.abs(z-S[j].z)<S[j].road){const c=Math.floor((x-ax(0))/P.PITCH);road=c>=0&&c<7&&P.strAt(j,c);break}
   if(!road&&z>S[11].z&&z<S[19].z&&Math.abs(P.diagDist(x,z))<P.DIAG.hw)road=true;return g+(road?0:.15)}
 export function polyPush(poly,x,z,r){let bd=-1e9,bn=null;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L,d=(x-a[0])*nx+(z-a[1])*nz;if(d>bd){bd=d;bn=[nx,nz]}}return bd<r?[bn[0]*(r-bd),bn[1]*(r-bd),bd]:null}
 const list=[];export const solidsAt=(x,z)=>solids(x,z).slice();
-function solids(x,z){list.length=0;if(Sp.S.mode)return list;if(pl.up){for(const c of pl.up.col)list.push(c);return list}
+function solids(x,z){list.length=0;if(Sp.S.mode&&Sp.S.mode!==4)return list;if(pl.up){for(const c of pl.up.col)list.push(c);return list}
   for(const o of near(x,z)){if(o.b&&active.has(o.b.id)){continue}if(inR(o,x,z,3))list.push(o)}
   for(const a of active.values())if(x>a.b.x0-3&&x<a.b.x1+3&&z>a.b.z0-3&&z<a.b.z1+3){for(const c of a.col)if(inR(c,x,z,2))list.push(c);
     for(const w of a.shell)if(inR(w,x,z,2))list.push(w)}
@@ -68,7 +69,7 @@ export function move(dt,wish,jump,down){
   for(let s=0;s<n;s++){const ox=pl.x,oy=pl.y,oz=pl.z;let x=ox+pl.vx*h,z=oz+pl.vz*h;const L=solids(x,z);
     for(let it=0;it<5;it++){let hit=false;for(const o of L)if(blocks(o,oy)&&reach(o,x,z)>1e-4){x+=pushAt[0];z+=pushAt[1];hit=true}if(!hit)break}
     // tunnel walls: slide along them
-    const low=!pl.up&&oy<P.G(ox,oz)-1.6,hug=()=>{if(low&&!inStation(x,z)&&tube(x,z,oy,1.6)&&Math.abs(tn.d)>SLACK-.01){const q=(SLACK-.01)*Math.sign(tn.d)-tn.d;x+=tn.nx*q;z+=tn.nz*q}};hug();
+    const low=!pl.up&&oy<PG(ox,oz)-1.6,hug=()=>{if(low&&!inStation(x,z)&&tube(x,z,oy,1.6)&&Math.abs(tn.d)>SLACK-.01){const q=(SLACK-.01)*Math.sign(tn.d)-tn.d;x+=tn.nx*q;z+=tn.nz*q}};hug();
     // carriages with closed doors are solid; open doors let you in
     if(!pl.up)for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>130||oy<c.pos[1]-1.6||oy>c.pos[1]+3)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),lx=ex*cs-ez*sn,lz=ex*sn+ez*cs,hw=t.g.w,hl=t.g.L/2;if(Math.abs(lx)>hw+RAD||Math.abs(lz)>hl+.2)continue;
       if(oy>c.pos[1]+2)continue;
@@ -76,7 +77,7 @@ export function move(dt,wish,jump,down){
     hug();
     // railings along the shore: you can jump over them, not walk through them
     const kept=!pl.up&&!pl.skim&&(P.onLand(ox,oz)?oy<terrain(ox,oz)+1:Math.abs(oy-P.PIER.y)<1&&P.onPier(ox,oz))&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
-    x=clamp(x,-2350,2350);z=clamp(z,-2350,2350);
+    if(Sp.S.mode!==4){x=clamp(x,-2350,2350);z=clamp(z,-2350,2350)}
     if(!fits(x,z)){const X=ox+pl.vx*h,Z=oz+pl.vz*h;if(fits(X,oz)){x=X;z=oz}else if(fits(ox,Z)){x=ox;z=Z}else{x=ox;z=oz}}
     // up and down
     let y=oy+pl.vy*h,g=groundAt(x,z,oy,L);
@@ -89,7 +90,7 @@ export function move(dt,wish,jump,down){
 
   // running into something takes the speed out of you
   const ax=(pl.x-sx)/dt,az=(pl.z-sz)/dt;if(Math.abs(ax)<Math.abs(pl.vx)-.01)pl.vx=ax*pl.vx>0?ax:0;if(Math.abs(az)<Math.abs(pl.vz)-.01)pl.vz=az*pl.vz>0?az:0;
-  pl.under=!pl.up&&pl.y<P.G(pl.x,pl.z)-1.4&&!(pl.y>-4&&wet(pl.x,pl.z));
+  pl.under=!pl.up&&pl.y<PG(pl.x,pl.z)-1.4&&!(pl.y>-4&&wet(pl.x,pl.z));
   if(pl.ground&&!pl.up){safe.x=pl.x;safe.y=pl.y;safe.z=pl.z;safe.ok=true}}
 /** sit down in one of the pier's rides, and get off again */
 export function board(R){R.start();pl.ride={seat:R,o:{},t:{line:'ride',g:{w:1,L:1,h:3}},c:{pos:[0,0,0],yaw:0,pitch:0}};pl.vx=pl.vy=pl.vz=0;pl.fly=pl.swim=false;R.pose(pl.ride.o);if(pl.ride.o.yaw==null){pl.yaw=pl.face=R.look??R.yaw;pl.pitch=-.05}else{pl.yaw=pl.face=pl.ride.y0=pl.ride.o.yaw;pl.pitch=-.1}rideMove(0,[0,0])}
@@ -100,7 +101,7 @@ function rideMove(dt,w){if(pl.ride.seat){const r=pl.ride,o=r.o;r.seat.pose(o);if
   pl.x=c.pos[0]+r.x*cs+r.z*sn;pl.z=c.pos[2]-r.x*sn+r.z*cs;pl.y=c.pos[1]-Math.sin(c.pitch)*r.z;pl.ground=true;pl.vx=pl.vz=lx*0;pl.speed=Math.hypot(lx,lz)*3;pl.under=t.line==='sub'}
 // ---- camera ----
 function inTrain(x,y,z){if(Sp.S.mode)return false;for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>90||y<c.pos[1]-1||y>c.pos[1]+3.1)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);if(Math.abs(ex*cs-ez*sn)<t.g.w+.2&&Math.abs(ex*sn+ez*cs)<t.g.L/2+.2)return true}return false}
-function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<P.G(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
+function blocked(x,y,z,L){if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<PG(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
 export const fig=new T.Group();
 let camD=5;const buf=[];
 let sh1=.42;
@@ -113,7 +114,7 @@ export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.
   cam.up.set(0,1,0);cam.lookAt(cam.position.x+d[0],cam.position.y+d[1],cam.position.z+d[2]);fig.visible=!first&&!pl.gone&&camD>.7}
 
 /** first solid thing along a ray: {x,y,z,t,o,nx,ny,nz} or null */
-export function ray(x,y,z,d,max=120,skip){let s=.25;for(let t=.3;t<max;t+=s){s=t<40?.25:.45;const X=x+d[0]*t,Y=y+d[1]*t,Z=z+d[2]*t;let hit=null;const u=!pl.up&&Y<P.G(X,Z)-1.4;if(pl.up){for(const o of pl.up.col)if(inR(o,X,Z)&&Y>o.y0&&Y<o.y1){hit=o;break}if(!hit&&Y<pl.up.y)hit={floor:1}}
+export function ray(x,y,z,d,max=120,skip){let s=.25;for(let t=.3;t<max;t+=s){s=t<40?.25:.45;const X=x+d[0]*t,Y=y+d[1]*t,Z=z+d[2]*t;let hit=null;const u=!pl.up&&Y<PG(X,Z)-1.4;if(pl.up){for(const o of pl.up.col)if(inR(o,X,Z)&&Y>o.y0&&Y<o.y1){hit=o;break}if(!hit&&Y<pl.up.y)hit={floor:1}}
    else{for(const o of near(X,Z)){if(o===skip||Y<o.y0||Y>o.y1||!inR(o,X,Z)||o.b&&active.has(o.b.id))continue;if(o.poly&&!polyPush(o.poly,X,Z,0))continue;hit=o;break}
     if(!hit)for(const a of active.values())if(X>a.b.x0-2&&X<a.b.x1+2&&Z>a.b.z0-2&&Z<a.b.z1+2)for(const o of[...a.col,...a.shell])if(inR(o,X,Z)&&Y>o.y0&&Y<o.y1){hit=o;break}
     if(!hit){if(u){const t2=tunnel(X,Z,tn);if(!inStation(X,Z)&&(!t2||Math.abs(t2.d)>TUBE.w))hit={floor:1}}else if(wet(X,Z)?Y<waterY(X,Z):Y<terrain(X,Z)&&!inHole(X,Z))hit={floor:1,wet:wet(X,Z)}}}

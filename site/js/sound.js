@@ -119,8 +119,8 @@ function bed(name,volume,rate=1){
   a.s.playbackRate.setTargetAtTime(rate,t,.14);
 }
 let prev={},stride=0,scan=0,rail=0,traffic=0,foot=0;
-export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,park){
-  listener=p;
+export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,park,realm=null){
+  listener=p;const far=realm!=null;if(far)space=0;
   if(!level||ctx?.state!=='running'||document.hidden)return;
   const st=H.st,speed=Math.hypot(p.vx,p.vz),moving=Math.hypot(speed,p.vy);
   const inside=p.up||p.indoor||p.under, sky=space?0:limit(1-p.y/530);
@@ -140,12 +140,12 @@ export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,pa
       }
     }
   }
-  const green=p.x>park.x0&&p.x<park.x1&&p.z>park.z0&&p.z<park.z1;
+  const green=!far&&p.x>park.x0&&p.x<park.x1&&p.z>park.z0&&p.z<park.z1;
   bed('park',green?outside*.21*(1-weather.r)*(1-weather.s):0);
-  bed('city',outside*(green ? 0.45:1)*(.18+.12*traffic)*(1-.52*weather.s)*(water ? 0.32:1),slow ? 0.76:1);
+  bed('city',far?0:outside*(green ? 0.45:1)*(.18+.12*traffic)*(1-.52*weather.s)*(water ? 0.32:1),slow ? 0.76:1);
   bed('rain',outside*weather.r*.47);
-  bed('wind',outside*(weather.w*.32+.09*weather.s+limit(p.y/210)*.12));
-  bed('water',outside*(water||p.swim ? 0.28:0));
+  bed('wind',outside*(weather.w*.32+.09*weather.s+limit(p.y/210)*.12+(far?.07:0)));
+  bed('water',outside*(far?.34*realm:water||p.swim ? 0.28:0));
   bed('rail',sky*(p.ride?.seat ? 0.55:rail)*(menu ? 0.09:.29));
   bed('hum',beam ? 0.33:st.shield ? 0.08:charge*.14,beam?1:st.shield ? 0.55:.65+charge*.65);
   const rush=p.fly||st.glide||st.zip||speed>16;

@@ -20,7 +20,7 @@ export const dash={on:null,cool:0};
 export function init(h){hooks=h}
 export function reset(){dash.on=null;pl.gone=false;held=cool=skyT=0;flying=[];trail=null;home(true);if(hero!=='thor')ham?.g.removeFromParent()}
 export const power=()=>1+.5*We.charge();
-const open=()=>!pl.up&&!pl.indoor&&!pl.under&&!Sp.S.mode;
+const open=()=>!pl.up&&!pl.indoor&&!pl.under&&(!Sp.S.mode||Sp.S.mode===4);
 const mid=f=>[f.p.x,f.p.y+(f.eye||0),f.p.z];
 /** the top of his hammer */
 export const tip=o=>ham&&st.hammer&&ham.g.parent?(ham.g.updateWorldMatrix(true,false),o.set(0,Hm.TOP,0).applyMatrix4(ham.g.matrixWorld)):hand(1,o);
@@ -75,7 +75,7 @@ export function skyBolt(){if(skyT>0||st.hold)return;if(!open()){hooks.toast(Sp.S
  blast(x,y+.4,z,6.5*Math.sqrt(k),17,{up:.95,kind:'bolt'});F.dust(x,y,z,1.4);F.chips(x,y+.2,z,1.4,[.2,.2,.2],y);scare(x,z,34,7,y);const d=Math.hypot(x-pl.x,z-pl.z);st.shake=Math.max(st.shake,clamp(1-d/90,.15,.8));hooks.rumble(clamp(1.1-d/90,.3,1),1,260)}
 /** R1: he turns into lightning, and is somewhere else */
 export function bolt(){if(dash.cool>0||dash.on||pl.ride||pl.swim&&0)return;const d=camDir();if(pl.ground&&d[1]<.2)d[1]=0;const l=Math.hypot(...d)||1;for(let i=0;i<3;i++)d[i]/=l;const far=(pl.up||pl.indoor?14:We.charge()>.9?70:50),r=K.ray(pl.x,pl.y+1.1,pl.z,d,far+1),max=r?Math.max(0,r.t-.9):far;
- for(let t=max;t>=1.5;t-=.5){const x=pl.x+d[0]*t,z=pl.z+d[2]*t;let y=pl.y+d[1]*t;const L=K.solidsAt(x,z);if(!pl.up&&!K.wet(x,z)&&!Sp.S.mode){const g=K.groundAt(x,z,y+1.4,L);if(g>y-.9||y<g)y=Math.max(y,g)}if(pl.up&&(x<pl.up.x0+.5||x>pl.up.x1-.5||z<pl.up.z0+.5||z>pl.up.z1-.5))continue;if(!K.clear(x,y,z,L,.01))continue;
+ for(let t=max;t>=1.5;t-=.5){const x=pl.x+d[0]*t,z=pl.z+d[2]*t;let y=pl.y+d[1]*t;const L=K.solidsAt(x,z);if(!pl.up&&!K.wet(x,z)&&(!Sp.S.mode||Sp.S.mode===4)){const g=K.groundAt(x,z,y+1.4,L);if(g>y-.9||y<g)y=Math.max(y,g)}if(pl.up&&(x<pl.up.x0+.5||x>pl.up.x1-.5||z<pl.up.z0+.5||z>pl.up.z1-.5))continue;if(!K.clear(x,y,z,L,.01))continue;
   if(st.hold)return;Sfx.cue('arc',.5,.65);Sfx.cue('air',.35);dash.cool=.55;dash.on={t:0,T:.09+t*.0016,a:[pl.x,pl.y,pl.z],b:[x,y,z],d,L:t,done:new Set()};pl.gone=true;pl.face=pl.yaw;F.puff(pl.x,pl.y+1.1,pl.z,{n:2,v:0,life:.16,size:3,c:[1.6,2.9,6.5],a:.9,add:1});if(pl.ground)F.ring(pl.x,pl.y+.1,pl.z,4,{c:[1,1.8,4],life:.35});hooks.rumble(.8,.8,160);return}}
 /** one frame of being lightning. True while it lasts */
 export function ride(dt){const o=dash.on;if(!o)return false;const t0=clamp(o.t/o.T,0,1);o.t+=dt;const t=clamp(o.t/o.T,0,1),at=q=>[lerp(o.a[0],o.b[0],q),lerp(o.a[1],o.b[1],q)+1.1,lerp(o.a[2],o.b[2],q)],A=at(t0),C=at(t);We.jag(A,C,{w:.05,br:4,life:.34,rough:.09});We.jag(A,C,{w:.02,br:3,life:.26,rough:.2,halo:.4});[pl.x,pl.y,pl.z]=[C[0],C[1]-1.1,C[2]];We.flash(C[0],C[1]+2,C[2],.8);
