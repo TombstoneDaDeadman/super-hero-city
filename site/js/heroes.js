@@ -160,7 +160,7 @@ export function press(b){if(st.still)return;if(b==='melee'){if(st.hold)hurl();el
   if(b==='s2'&&hero==='power'){if(free())release();return}
   if(pl.ride||pl.up&&b!=='a3')return;
   if(b==='fire'){if(st.hold)hurl();else if(hero==='speed')whirl();else if(hero==='magic'&&!st.climb)launch('bolt');else if(hero==='stretch')stretchPunch();else if(hero==='thor')Th.zap();else if(hero==='freya')Fr.nock();else if(hero==='odin')Od.draw()}
-  else if(b==='a3'){if(hero==='power')burst();else if(hero==='vigil')grapple();else if(hero==='magic')blink();else if(hero==='stretch')sling();else if(hero==='thor')Th.bolt();else if(hero==='freya'){/* from a wall the cloak carries her off it, never into it */if(st.climb){const c=st.climb,d=camDir();if(d[0]*c.nx+d[2]*c.nz<.1)turnTo(Math.atan2(c.nx,-c.nz),true);st.climb=null;recl=.35;pl.x+=c.nx*.1;pl.z+=c.nz*.1}Fr.falcon()};else if(hero==='odin')Od.scatter()}
+  else if(b==='a3'){if(hero==='power')burst();else if(hero==='vigil')grapple();else if(hero==='magic')blink();else if(hero==='stretch')sling();else if(hero==='thor')Th.bolt();else if(hero==='freya'){/* from a wall the cloak carries her off it, never into it */if(st.climb){const c=st.climb,d=camDir();if(d[0]*c.nx+d[2]*c.nz<.1)turnTo(Math.atan2(c.nx,-c.nz),true);st.climb=null;recl=.35;pl.x+=c.nx*.1;pl.z+=c.nz*.1}Fr.falcon()}else if(hero==='odin')Od.scatter()}
   else if(b==='s1'){if(hero==='power'){if(pl.ground)hooks.toast('Jump or fly first, then dive.');else if(free()&&!pl.swim)dive()}}
   else if(b==='s2'){if(hero==='vigil')launch('charge');else if(hero==='freya')Fr.tears();else if(hero==='odin')Od.word()}
   else if(b==='s3'){if(hero==='vigil')launch('smoke');else if(hero==='thor')Th.hurl();else if(hero==='odin')Od.carveRune()}
