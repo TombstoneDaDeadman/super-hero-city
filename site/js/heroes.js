@@ -205,7 +205,9 @@ export function drive(dt,I,ctx){dnHeld=I.dn;if(hero==='power'){Fd.step(dt,I.aim&
   shieldM.uniforms.uT.value=clock;const sa=shieldM.uniforms.uA;sa.value=lerp(sa.value,st.shield&&hero==='magic'?1:0,1-Math.exp(-dt*8));bubble.visible=sa.value>.02;bubble.position.set(pl.x,pl.y+.95,pl.z);if(st.shield)for(const b of B.bodies)if(!b.held&&!b.sleep){v1.set(b.p.x-pl.x,b.p.y-pl.y-1,b.p.z-pl.z);const d=v1.length();if(d<2.6+b.h.x){v1.divideScalar(d||1);const r=b.v.dot(v1);if(r<2)b.v.addScaledVector(v1,3-r*1.6)}}
   const guns=hero==='vigil'&&(aimT>0||I.aim)&&!Me.busy()&&!st.climb&&!st.zip&&!pl.swim&&!pl.ride&&!st.hoist;if(guns){pl.face=lock.f?lock.yaw:pl.yaw;if(I.aim){pl.cam=2.7;pl.side=.95;st.fov=-14}}
   if(hero==='power'&&Fd.S.up){pl.face=pl.yaw;arms.m={n:'brace',u:1}}
-  pose(dt,pl.ride?.seat&&!pl.ride.seat.still?'sit':pl.ride?'run':st.name,{t:clock,beam:beam.on,moving:st.climb?.moving||!!st.hoist,bank:st.glide?steer:0,carry:st.hold?(strong()?'over':hero==='magic'?'mind':null):null,guns,gp:lock.f?lock.pitch:null});burn(dt);if(hero==='thor')Th.late(dt,run);else if(hero==='freya')Fr.late(dt);else if(hero==='odin')Od.late(dt)}
+  pose(dt,pl.ride?.seat&&!pl.ride.seat.still?'sit':pl.ride?'run':st.name,{t:clock,beam:beam.on,moving:st.climb?.moving||!!st.hoist,bank:st.glide?steer:0,carry:st.hold?(strong()?'over':hero==='magic'?'mind':null):null,guns,gp:lock.f?lock.pitch:null,foe:danger(dt)});burn(dt);if(hero==='thor')Th.late(dt,run);else if(hero==='freya')Fr.late(dt);else if(hero==='odin')Od.late(dt)}
+/** somebody who means harm is close by: heroes stand ready then */
+let dang=false,dangT=0;function danger(dt){if((dangT-=dt)<=0){dangT=.25;dang=foes.some(f=>!f.dead&&!f.quiet&&f.dist(pl.x,pl.y+1,pl.z)<16)}return dang}
 /** for enemies: would he stop this, and what does it cost him? null when he does not cover that side */
 export const block=(dx,dz,force=12)=>!guard(dx,dz)?null:hero==='power'?Fd.take(force):'held';
 const k0=(k,dt)=>1-Math.exp(-dt*k);
