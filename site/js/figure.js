@@ -7,16 +7,18 @@ import {elastic} from './elastic.js';
 import {pl,fig} from './player.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},
+ vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},
  stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
  freya:{suit:'#8f9498',trim:'#5a3826',boot:'#4f3222',glove:'#9a9ea2',skin:'#d3a17e',hair:'#2f2019',leg:'#8e2222',wide:.96,longhair:1},
+ odin:{suit:'#b98a68',trim:'#d8a62c',boot:'#c4932c',glove:'#c4932c',skin:'#b98a68',hair:'#e4e6ea',leg:'#c08a22',wide:1.34,tall:1.15,beard:1,cape:{c:'#c98f1e',w:.5,flare:.6,len:1.5}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  // street criminals: masks, jackets and jeans
  crook1:{suit:'#2c3036',trim:'#8d8f92',boot:'#1b1a1a',glove:'#1d1c1c',skin:'#c99570',hair:'#15161a',leg:'#26324a',cowl:1,mask:'#141518',visor:'#c99570',wide:1.1},
  crook2:{suit:'#6e2323',trim:'#d8d4ca',boot:'#d8d4ca',glove:'#8d5a3b',skin:'#8d5a3b',hair:'#141210',leg:'#1c1d21',cowl:1,mask:'#6e2323',visor:'#8d5a3b',wide:1.04},
  terror:{suit:'#22251f',trim:'#55523c',boot:'#12110f',glove:'#141414',skin:'#b98a66',hair:'#111111',leg:'#2d3026',cowl:1,mask:'#0e0f10',visor:'#b98a66',wide:1.14},
+ worker:{suit:'#d4581a',trim:'#e9e04a',boot:'#5a3a22',glove:'#b88a4a',skin:'#8d5a3b',hair:'#17130f',leg:'#2b3550',wide:1.1},
  crook3:{suit:'#3c4a3a',trim:'#a08a5a',boot:'#3a2a1e',glove:'#e0b08c',skin:'#e0b08c',hair:'#4a2f1b',leg:'#4a4a4e',wide:1.18},
  speed:{suit:'#0f7f86',trim:'#f0d23c',boot:'#f0d23c',glove:'#f0d23c',skin:'#e0b08c',hair:'#0f7f86',wide:.95,cowl:1,visor:'#ffb52a'},
  vigil:{suit:'#4a505c',trim:'#a02a2a',boot:'#1d1f24',glove:'#24272d',skin:'#8d5a3b',hair:'#17181c',wide:1.03,cowl:1,visor:'#e8edf0',armour:1,cape:{c:'#30333c',w:.34,flare:.62,len:1.24,wing:1}},
@@ -68,19 +70,22 @@ const MOVES={
  hamB:[mv({ra:1.35,ro:-.95,re:1.35,tw:.95,dy:-.12,la:.2,le:1.4}),mv({ra:1.4,ro:1.05,re:.12,tw:-.85,ln:.18,dy:-.12,la:.9,lo:-.4,le:1.2,ll:.7,lk:-.8,rl:-.55})],
  hamU:[mv({ra:-1.0,ro:.25,re:.35,tw:-.6,dy:-.26,bw:-.35,ll:.8,lk:-1.3,rl:.1,rk:-1.1,la:.9}),mv({ra:2.75,ro:.02,re:.15,tw:.55,ln:-.14,dy:.12,bw:.14,la:-.5,lo:-.5,le:.7,ll:-.05,lk:-.1,rl:-.35,rk:-.3})],
  hamS:[mv({la:2.6,lo:.15,le:1.0,ra:2.95,ro:-.05,re:1.0,bw:.28,ln:-.18,dy:.2,ll:.3,lk:-.9,rl:-.1,rk:-1.0,tw:-.15}),mv({la:-.4,lo:-.7,le:.7,ra:.95,ro:-.12,re:.05,bw:-.55,ln:.48,dy:-.4,ll:1.25,lk:-1.75,rl:-.2,rk:-1.3,tw:.35})],
+ brace:[mv({la:1.35,lo:.35,le:1.0,ra:1.35,ro:-.35,re:1.0,dy:-.16,ll:.7,lk:-.95,rl:-.45,rk:-.45,ln:.16,tw:0,bw:-.12}),mv({la:1.42,lo:.30,le:.85,ra:1.42,ro:-.30,re:.85,dy:-.18,ll:.78,lk:-1.05,rl:-.55,rk:-.45,ln:.24,tw:0,bw:-.15})],
  charge:[mv({la:.1,lo:-.5,le:1.7,ra:.1,ro:.5,re:1.7,dy:-.12,ll:.55,lk:-.8,rl:.05,rk:-.7,tw:0}),mv({la:-.45,lo:-.75,le:1.55,ra:-.45,ro:.75,re:1.55,dy:-.16,ll:.75,lk:-1.15,rl:.15,rk:-1.1,tw:0,bw:-.25,ln:.1})]};
 /** the same move with the other hand */
 const flip=P=>P.map((_,i)=>[P[3],-P[4],P[5],P[0],-P[1],P[2],P[8],P[9],P[6],P[7],-P[10],P[11],P[12],P[13],P[14]][i]);
+// with the spear: a thrust, a sweep, up from below, down on the ground
+MOVES.odA=[mv({ra:-.75,ro:.3,re:1.9,tw:-.85,ln:-.05,dy:-.12,la:1.2,le:.5}),mv({ra:1.5,ro:-.12,re:.06,tw:.85,ln:.34,dy:-.18,la:-.5,lo:-.5,le:1.1,ll:.95,lk:-1.05,rl:-.8,rk:-.1})];for(const [a,b]of[['odB','hamB'],['odU','hamU'],['odS','hamS']])MOVES[a]=MOVES[b];
 // with the bow, which she holds in her left hand: across, back across, up from below, and round her with everything
 for(const q of['A','B','U','S'])MOVES['bow'+q]=MOVES['ham'+q].map(flip);
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
-function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='bowS')spin=Math.PI*2*clamp((u-.06)/.46,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge')w=1-clamp((u-.82)/.18,0,1)*.6}
- const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='bowS'||m.n==='clap';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
+function fight(m,dt){let P,u=m.u,spin=0,w=1;if(m.n==='flurry')P=(m.i??0)%2?punchL:punchR;else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];P=u<at-.1?kickW:m.i%2?kickL:kickH}else{const [a,b]=MOVES[m.n];if(m.n==='charge'||m.n==='brace'){P=a.map((v,i)=>lerp(v,b[i],u)+(i<6?Math.sin(performance.now()*.05+i)*.03*u:0))}else{const h=m.at[0],k=u<h*.55?0:clamp((u-h*.55)/(h*.45),0,1);P=a.map((v,i)=>lerp(v,b[i],k*k));if(m.n==='round')spin=-Math.PI*2*clamp((u-.12)/.62,0,1);if(m.n==='bowS')spin=Math.PI*2*clamp((u-.06)/.46,0,1);if(m.n==='spin')spin=-Math.PI*4*clamp((u-.05)/.9,0,1)}if(m.n!=='charge'&&m.n!=='brace')w=1-clamp((u-.82)/.18,0,1)*.6}
+ const K=(1-Math.exp(-dt*(m.n==='flurry'||m.n==='kicks'?90:48)))*w,q=(o,a,v)=>o.rotation[a]=lerp(o.rotation[a],v,K),{ll,lr,al,ar,body}=L,legs=pl.speed<7||P[8]>.8||P[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap';q(al,'x',P[0]);q(al,'z',P[1]);q(al.fore,'x',P[2]);q(ar,'x',P[3]);q(ar,'z',P[4]);q(ar.fore,'x',P[5]);if(legs){q(ll,'x',P[6]);q(ll.shin,'x',P[7]);q(lr,'x',P[8]);q(lr.shin,'x',P[9]);q(lr,'z',P[14])}q(body,'y',P[10]);q(body,'x',P[11]);return{ln:P[12],dy:legs&&pl.ground?P[13]:0,spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>a&&b&&c&&d&&e&&f))))))}
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>a&&b&&c&&d&&e&&f&&g)))))))}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
 export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;f.root.scale.setScalar(LOOK[k].tall||1);cape=null;cloth.clear();const o=LOOK[k].cape;if(k.startsWith('stretch'))f.coat=elastic;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
@@ -96,7 +101,7 @@ let comicM=null;class Cape{constructor(o){this.o=o;this.n=o.comic?17:13;this.m=o
   const A=this.mesh.geometry.attributes.position,O=fig.position;this.mesh.position.copy(O);for(let i=0;i<n;i++){const k=i/(n-1),wd=lerp(o.w*.5+o.flare*.5*Math.pow(k,.8),(o.wing?1.28:.6)*Math.sin(clamp(k*1.1+.12,0,1)*2.6)+.05,this.wing);for(let j=0;j<m;j++){const u=j/(m-1)*2-1,f=((o.comic?Math.sin(u*15+Math.sin(this.t*.9)*.35)*.03+Math.sin(u*27+1)*.009*Math.min(1,k*3):Math.sin(u*11+this.t*1.1+i*.1)*.034)+Math.sin(u*5.3-this.t*.7)*.03)*Math.sqrt(k)*(1-this.wing)+u*u*-.05*(1-k)*(1-this.wing);const sc=this.wing*o_(o)*.16*Math.abs(Math.sin(u*Math.PI*2))*Math.pow(k,3);TV[6].copy(p[i]).addScaledVector(X,u*wd).addScaledVector(Zb,f+(o.wing?this.wing*-.07*u*u:0)).addScaledVector(down,-sc);A.setXYZ(i*m+j,TV[6].x-O.x,TV[6].y-O.y,TV[6].z-O.z)}}A.needsUpdate=true;this.mesh.geometry.computeVertexNormals();this.mesh.visible=fig.visible}}
 const TV=[];for(let i=0;i<8;i++)TV.push(new T.Vector3());const o_=o=>o.wing?1:0;
 // ---- poses ----
-let ph=0,lean=0,roll=0,ty=0,hip=0;export const act={m:null,arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0,zapL:0,zapR:0,call:0,bow:0};
+let ph=0,lean=0,roll=0,ty=0,hip=0;export const act={m:null,arm:0,armL:0,armR:0,punch:0,cast:0,throw_:0,zapL:0,zapR:0,call:0,bow:0,spear:0};
 /** st: name of the current state; k: extra numbers {aim: camera pitch} */
 export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);/* lying flat in a glide, the lean into a curve is a roll about the way ahead */fig.rotation.order=st==='glide'?'YZX':'YXZ';const sp=pl.speed,mv=sp>.3;let d=((-pl.face-fig.rotation.y+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const turn=d;fig.rotation.y+=d*(1-Math.exp(-dt*(k.beam?40:st==='aim'?22:12)));if(turned&&!k.beam){const h=L.head.rotation,q=Math.exp(-dt*10);h.y*=q;h.z*=q;if(Math.abs(h.y)<.01){h.y=0;turned=0}}
  const E=1-Math.exp(-dt*(st==='run'?26:12)),s=(o,a,v)=>o.rotation[a]+=(v-o.rotation[a])*E,A=(o,x,z=0,y=0)=>{s(o,'x',x);s(o,'z',z);s(o,'y',y)};let ln=0,rl=0,drop=0;const {ll,lr,al,ar,body,head}=L;let hz=0,bz=0,by=0;
@@ -111,6 +116,7 @@ export function pose(dt,st,k={}){fig.position.set(pl.x,pl.y,pl.z);/* lying flat 
  else if(st==='zip'){ln=.9;legs(-.1,.35,-.2,-.9);arms(.1,2.8,-.25,.05,.3,.1);A(head,.7);A(body,0)}
  else if(st==='land'){legs(1.35,-.35,-1.95,-1.45);arms(-.5,.75,-.5,.1,.3,.05);ln=.3;A(body,-.55);A(head,.35);drop=-.42}
  else{const run=clamp((sp-3)/7,0,1),dash=clamp((sp-26)/50,0,1);ph+=dt*(mv?lerp(lerp(5.2,10.5,run)*Math.min(1.35,.5+sp/8),25,dash):0);const w=Math.sin(ph),c=Math.cos(ph),a=mv?lerp(lerp(.42,.95,run),1.18,dash):0;ln=dash*.42;legs(w*a+dash*.25,-w*a+dash*.25,mv?-Math.max(0,c)*(.6+run*1.05)-.08:-.02,mv?-Math.max(0,-c)*(.6+run*1.05)-.08:-.02);const q=Math.sin((k.t||0)*1.6)*.02*(mv?0:1);arms(-w*a*.85+q,w*a*.85-q,-.11,.11,.2+run*1.25,.2+run*1.25);A(body,-run*.16,0,w*.1*run);A(head,run*.12+dash*.3)}
+ /* a spear in the right hand: upright beside him, level at his side when he runs */if(act.spear&&!k.carry&&(st==='run'||st==='air')){const r=clamp((sp-5)/4,0,1),w=mv?Math.sin(ph):0;if(st==='air')A(ar,.35,.34);else A(ar,lerp(.02+w*.10,-.28+w*.16,r),lerp(.30,.20,r));s(ar.fore,'x',lerp(1.12,1.18,r))}
  // what the arms are busy with goes on top
  if(k.carry==='over'){A(al,2.82,-.16);A(ar,2.82,.16);A(al.fore,.22);A(ar.fore,.22);if(st!=='fly')A(head,.12)}
  else if(k.carry==='mind'){A(ar,1.5+pl.pitch*.6,.05);A(ar.fore,.15);A(al,.7,-.5);A(al.fore,1.1)}

@@ -1,5 +1,5 @@
 (()=>{let s=__SEED__;const R=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff},r=(a,b)=>a+(b-a)*R(),pick=a=>a[Math.floor(R()*a.length)];
-const pl=G.pl,k=G.key,P=G.P,Tr=G.Tr,DT=[1/60,1/30,.05],bad=[];G.begin();G.pickHero(['power','speed','vigil','magic','stretch','thor','freya'][__HERO__]);const clr=()=>{for(const q in k)k[q]=0};let ep=0,steps=0;const end=Date.now()+__SECS__*1000;
+const pl=G.pl,k=G.key,P=G.P,Tr=G.Tr,DT=[1/60,1/30,.05],bad=[];G.begin();G.pickHero(['power','speed','vigil','magic','stretch','thor','freya','odin'][__HERO__]);const clr=()=>{for(const q in k)k[q]=0};let ep=0,steps=0;const end=Date.now()+__SECS__*1000;
 const inSub=()=>Math.abs(pl.x-183)<14&&Tr.sub.some(q=>Math.abs(pl.z-q.z)<43);
 const f1=v=>+v.toFixed(1);let sc='',seen=new Set();const rep=(k,x='')=>{if(seen.has(k))return;seen.add(k);bad.push([k,sc,f1(pl.x),f1(pl.y),f1(pl.z),x])};
 let shore=0;const deep=()=>{if(pl.ride)return null;const L=G.K.solidsAt(pl.x,pl.z);for(const o of L)if(!o.car&&!o.poly&&o.y1>pl.y+.55&&o.y0<pl.y+1.6&&pl.x>o.x0+.02&&pl.x<o.x1-.02&&pl.z>o.z0+.02&&pl.z<o.z1-.02)return o;return null};
