@@ -87,7 +87,7 @@ function aim(site,side,far){let best=null,bd=95;for(const [a,b] of Rd.stretches(
 /** from the crossing e (see Rd.reach) to the end */
 const wayTo=(e,at)=>{const path=[];while(e){path.push(e.q);e=e.from}for(let k=path.length;--k>0;)path[k]={...path[k],o:Rd.keep(path[k-1],path[k])};path.push(at);return path};
 /** the place has moved while they were on their way: a thief on the run */
-function reroute(U){const A=aim(U.live,U.side,U.far),last=U.i===U.path.length-1,n=last?{...U.on,o:U.path[U.i].o}:U.path[U.i];if(!A||n.i==null)return;const e=Rd.reach(A.a,A.b,900).find(e=>Rd.same(e.q,n));if(!e)return;const w=wayTo(e,A.at);if(w.length>1&&U.path[U.i-1].i!=null&&w[1].i!=null&&Rd.same(U.path[U.i-1],w[1]))return;/* no turning back on the spot */w[0].o=n.o;w[0]={...w[0],o:n.o};U.path=[U.path[U.i-1],...w];U.i=1;U.on=A.b;U.site.set(U.live.x,U.live.y||0,U.live.z)}
+function reroute(U){const A=aim(U.live,U.side??1,U.far??13),last=U.i===U.path.length-1,n=last?{...U.on,o:U.path[U.i].o}:U.path[U.i];if(!A||n.i==null)return;const e=Rd.reach(A.a,A.b,900).find(e=>Rd.same(e.q,n));if(!e)return;const w=wayTo(e,A.at);if(w.length>1&&U.path[U.i-1].i!=null&&w[1].i!=null&&Rd.same(U.path[U.i-1],w[1]))return;/* no turning back on the spot */w[0].o=n.o;w[0]={...w[0],o:n.o};U.path=[U.path[U.i-1],...w];U.i=1;U.on=A.b;U.site.set(U.live.x,U.live.y||0,U.live.z)}
 /** a police car on its way to a place. side: from which end of the street, far: how many metres off it stops */
 export function send(site,{side=1,far=13,beast=false}={}){const A=aim(site,side,far);if(!A)return null;const {a,b,at}=A;
  const L=Rd.reach(a,b).filter(e=>{const d=D2(e.q,pl);return d>110&&e.d>90&&D2(e.q,at)>110}).sort((p,q)=>p.d-q.d).slice(0,4);if(!L.length)return null;const path=wayTo(pick(L),at);

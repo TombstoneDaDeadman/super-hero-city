@@ -8,7 +8,7 @@ import {pl,fig,groundAt,solidsAt} from './player.js';
 import {Blend,Spring,foot,cadence,ankle,solve,reach,wrap,sm,drift,breath,perform,CH,I,STAND,READY,DO,HABITS} from './motion.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},
+ vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},speedComic:{},
  stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
@@ -90,21 +90,30 @@ const flip=P=>P.map((_,i)=>[P[3],-P[4],P[5],P[0],-P[1],P[2],P[8],P[9],P[6],P[7],
 MOVES.odA=[mv({ra:-.75,ro:.3,re:1.9,tw:-.85,ln:-.05,dy:-.12,la:1.2,le:.5}),mv({ra:1.5,ro:-.12,re:.06,tw:.85,ln:.34,dy:-.18,la:-.5,lo:-.5,le:1.1,ll:.95,lk:-1.05,rl:-.8,rk:-.1})];for(const [a,b]of[['odB','hamB'],['odU','hamU'],['odS','hamS']])MOVES[a]=MOVES[b];
 // with the bow, which she holds in her left hand: across, back across, up from below, and round her with everything
 for(const q of['A','B','U','S'])MOVES['bow'+q]=MOVES['ham'+q].map(flip);
+// Afterburn fights like a capoeirista: armada (a standing turn, the heel comes round), meia-lua de compasso (hand on the ground, the leg sweeps over),
+// martelo (three roundhouse kicks from the ginga), helicóptero (a cartwheel with the legs turning like blades)
+Object.assign(MOVES,{armada:[mv({rl:-.3,rk:-1.1,tw:-.7,dy:-.12,ll:.3,lk:-.5,la:.9,lo:-.6,le:1.2,ra:.2,ro:.8,re:.9}),mv({rl:1.52,rk:-.04,ll:-.04,lk:-.22,ln:-.40,tw:.45,la:.9,lo:-1.1,le:.5,ra:-.5,ro:1.1,re:.4,out:.42,dy:.03})],
+ compasso:[mv({la:1.2,lo:-.4,le:.7,ra:.6,ro:.4,re:.9,bw:-.5,ln:.5,dy:-.24,ll:.9,lk:-1.3,rl:-.2,rk:-.9,tw:.5}),mv({la:2.05,lo:-.12,le:.06,ra:1.5,ro:.5,re:.5,bw:-.62,ln:1.22,dy:-.27,ll:.95,lk:-.80,rl:-1.30,rk:-.03,tw:.25,out:.2})],
+ martelo:[mv({rl:.9,rk:-1.9,ll:-.1,lk:-.3,ln:-.25,tw:-.35,la:.7,lo:-.9,le:.9,ra:.1,ro:.7,re:1}),mv({rl:1.85,rk:-.03,ll:-.1,lk:-.25,ln:-.52,tw:.55,la:.6,lo:-1,le:.8,ra:-.6,ro:.9,re:.5,out:.3})],
+ heli:[mv({la:2.2,lo:-.3,le:.3,ra:2.2,ro:.3,re:.3,dy:-.22,ll:.5,lk:-.9,rl:-.2,rk:-.8,tw:-.4}),mv({la:3.0,lo:-.25,le:.12,ra:3.0,ro:.25,re:.12,ll:1.15,lk:-.05,rl:-1.05,rk:-.10,ln:0,bw:0,tw:0,dy:.12,out:.25})]});
+/* a turn on the spot goes round the upright, however low he bends */let turned=0;const CAPO={armada:1,compasso:1,martelo:1,heli:1};
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
 /** the numbers of a move at this moment: it draws back, the hips go first and the fist last, it goes a little too far, and comes back to the guard */
-const LEAD=[2.6,2,2.2,2.6,2,2.2,1.3,1.3,1.3,1.3,.62,1,.9,1,1.5];const FP=new Float64Array(15);
-function fight(m){let u=m.u,spin=0;const put=(a,b,k)=>{for(let i=0;i<15;i++)FP[i]=lerp(a[i],b[i],k)};
- if(m.n==='flurry')put((m.i??0)%2?punchL:punchR,G0,0);else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];put(u<at-.1?kickW:m.i%2?kickL:kickH,G0,0)}
+const TAU_=Math.PI*2,LEAD=[2.6,2,2.2,2.6,2,2.2,1.3,1.3,1.3,1.3,.62,1,.9,1,1.5];const FP=new Float64Array(15);
+function fight(m){let u=m.u,spin=0,roll=0;const put=(a,b,k)=>{for(let i=0;i<15;i++)FP[i]=lerp(a[i],b[i],k)};
+ if(m.n==='flurry')put((m.i??0)%2?punchL:punchR,G0,0);else if(CAPO[m.n]&&!m.hold){/* wind up, stay in the kick as long as it lands, come out of it into the ginga */const [a,b]=MOVES[m.n],k=clamp(u/(m.at[0]*.8),0,1),end=m.n==='martelo'?1:sm(m.at[m.at.length-1]+.04,1.02,u);for(let i=0;i<15;i++)FP[i]=lerp(lerp(a[i],b[i],Math.pow(k,LEAD[i]*.8)),G0[i],end*.8);
+  if(m.n==='martelo'){/* the shin whips out and folds again before the next one */const j=Math.min(m.i,m.at.length-1),h=m.at[j],w=clamp((h-u)/.12,0,1);FP[9]=lerp(-.03,-1.9,w);FP[8]=lerp([1.35,1.75,2.15][j],1.1,w)}else if(m.n==='heli'){const e=sm(.04,.92,u);roll=TAU_*e;spin=-TAU_*sm(.1,.95,u);FP[13]=lerp(-.05,.34,Math.sin(Math.PI*e));const v=u*15;FP[6]=1.15*Math.cos(v);FP[8]=-1.15*Math.cos(v)}else spin=(m.n==='armada'?-2:2)*TAU_*sm(.05,.94,u)}
+ else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];put(u<at-.1?kickW:m.i%2?kickL:kickH,G0,0)}
  else{const [a,b]=MOVES[m.n];if(m.n==='charge'||m.n==='brace'||m.hold){put(a,b,u);const t=performance.now()*.05;for(let i=0;i<6;i++)FP[i]+=Math.sin(t+i)*.03*u}
   else{const h=m.at[0],h0=h*.42,k=clamp((u-h0)/(h-h0),0,1),over=u>h?Math.sin(Math.PI*clamp((u-h)/.26,0,1))*.11:0,r=sm(h+(m.wide?.30:.22),1.08,u)*.62;
    for(let i=0;i<15;i++){const v=lerp(a[i],b[i],Math.pow(k,LEAD[i])+over);FP[i]=lerp(v,G0[i],r)}
    if(m.n==='round')spin=-Math.PI*2*sm(.08,.80,u);if(m.n==='bowS')spin=Math.PI*2*sm(.02,.60,u);if(m.n==='spin')spin=-Math.PI*4*sm(0,1,u)}}
- return{legs:m.hold||pl.speed<7||FP[8]>.8||FP[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap',spin}}
+ return{legs:m.hold||pl.speed<7||FP[8]>.8||FP[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap'||!!CAPO[m.n],spin,roll,air:m.n==='heli'}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',speed:'speedComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>a&&b&&c&&d&&e&&f&&g)))))))}
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>put('speed',import('./burnhero.js')).then(i=>a&&b&&c&&d&&e&&f&&g&&i))))))))}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
 export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;fresh();f.root.scale.setScalar(LOOK[k].tall||1);cape=null;cloth.clear();const o=LOOK[k].cape;if(k.startsWith('stretch'))f.coat=elastic;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}
@@ -138,7 +147,7 @@ const near0=(v,w,dt)=>v*Math.exp(-w*dt);
 export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1);lastDt=dt;clock_+=dt;const t=k.t||clock_,root=fig.children[0],Z=root.scale.y||1;if(!legsOf)measure();const now=look.now,S=STAND[now]||STAND.power,{ll,lr,al,ar,body,head}=L,big=now==='stretch'&&elastic.tall>.02;
  // ---- where he is and which way he faces ----
  /* steps, kerbs and stairs lift him softly */if(pl.ground&&wasG&&!pl.ride){const d=pl.y-py;if(Math.abs(d)>.05&&Math.abs(d)<.62)yo=clamp(yo-d,-.62,.62)}py=pl.y;yo=near0(yo,15,dt);
- fig.position.set(pl.x,pl.y+yo,pl.z);fig.rotation.order='YZX';const sp=spS.to(pl.speed,dt),mv=sp>.35&&pl.speed>.2,/* while the eyes burn, the body turns far enough for the neck to do the rest */fa=k.beam?pl.yaw+clamp(wrap(pl.face-pl.yaw),-1.15,1.15):pl.face,d=wrap(-fa-fig.rotation.y);{const w=k.beam?85:st==='aim'||act.m||k.guns?30:st==='fly'||st==='glide'?13:lerp(15,20,clamp(sp/12,0,1)),e=Math.exp(-w*dt);let x=-d,j=yawV+w*x;const n=(x+j*dt)*e;yawV=(yawV-w*j*dt)*e;fig.rotation.y=wrap(-fa+n)}
+ fig.position.set(pl.x,pl.y+yo,pl.z);fig.rotation.order='YZX';fig.rotation.y-=turned;turned=0;const sp=spS.to(pl.speed,dt),mv=sp>.35&&pl.speed>.2,/* while the eyes burn, the body turns far enough for the neck to do the rest */fa=k.beam?pl.yaw+clamp(wrap(pl.face-pl.yaw),-1.15,1.15):pl.face,d=wrap(-fa-fig.rotation.y);{const w=k.beam?85:st==='aim'||act.m||k.guns?30:st==='fly'||st==='glide'?13:lerp(15,20,clamp(sp/12,0,1)),e=Math.exp(-w*dt);let x=-d,j=yawV+w*x;const n=(x+j*dt)*e;yawV=(yawV-w*j*dt)*e;fig.rotation.y=wrap(-fa+n)}
  // ---- what the body feels: speeding up, braking, curves, landing, blows ----
  {const c=Math.cos(pl.face),s=Math.sin(pl.face),ax=dt>1e-4?(pl.vx-ovx)/dt:0,az=dt>1e-4?(pl.vz-ovz)/dt:0,fwd=clamp(ax*s-az*c,-60,60);ovx=pl.vx;ovz=pl.vz;leanS.to(pl.ground||st==='fly'?clamp(fwd*.0075,-.20,.24):0,dt);bankS.to(clamp(yawV*Math.min(sp,40)*.011,-.42,.42)*(pl.ground?.8:1),dt)}
  if(pl.ground&&!wasG&&!pl.ride){hipS.v-=clamp(airY*.16,.35,3.4);armS.v+=clamp(airY*.25,.5,5)}if(!pl.ground)airY=Math.max(0,-pl.vy);wasG=pl.ground;hipS.to(0,dt);hipS.x=clamp(hipS.x,-.40,.06);armS.to(0,dt);
@@ -149,7 +158,7 @@ export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1)
  const FK=[0,0,0,0,0,0,0,0];/* left thigh, out, toe, knee, right the same */let fl=-.25,fr_=-.25;
  const legs=(a,b,c,e,z=0,y=.12)=>{FK[0]=a;FK[4]=b;FK[1]=-z;FK[5]=z;FK[2]=y;FK[6]=-y;FK[3]=c;FK[7]=e},arms=(a,b,za,zb,fa,fb)=>{A(I.lax,a,za);A(I.rax,b,zb);P[I.le]=fa;P[I.re]=fb},HD=(x,y=0,z=0)=>A(I.hx,x,z,y),BD=(x,y=0,z=0)=>A(I.bx,x,z,y);
  const setFoot=(i,x,y,z,p,toe)=>{const o=i*5;F[o]=x;F[o+1]=y;F[o+2]=z;F[o+3]=p;F[o+4]=toe};
- let ln=0,rl=0,drop=0,spin=0,idle=false,step=false;P[I.grip]=.14;F[10]=1;
+ let ln=0,rl=0,drop=0,spin=0,roll=0,idle=false,step=false;P[I.grip]=.14;F[10]=1;
  if(st==='fly'){const f=clamp(sp/28,k.chase?.85:0,1),h=1-f,q=Math.sin(t*1.5),q2=drift(t*.9,2),rush=clamp((sp-40)/60,0,1);/* point the way you fly: upright going up, head first going down */ln=f*clamp(1.32-Math.asin(clamp(pl.vy/(sp||1),-1,1))*.94,-.05,2.75);drop=f*clamp(ln-1.4,0,1.35)*1.15+h*q*.045;rl=clamp(yawV*.5,-.75,.75)*f;
   legs(-.05+h*(.10+q2*.06)+f*q2*.03,.22*(1-f*.6)+h*(.05-q2*.05)-f*q2*.03,-.10-h*(.10+q*.05),-.5*h-.08-h*q*.07,.03+h*.05);fl=-.55-f*.35;fr_=-.75-f*.2;
   arms(lerp(-.08+q*.05,-.22,f),lerp(-.05-q*.05,2.95,f),lerp(-.30-q2*.04,-.14,f),lerp(.30+q2*.04,.02,f),lerp(.35,.12,f)+h*q*.05,lerp(.35,.08,f)-h*q*.05);P[I.lax]+=Math.sin(t*23)*.012*rush;P[I.rax]+=Math.sin(t*21+1)*.012*rush;HD(f*.95+h*-.02,h*lookY.x);BD(h*.03+Math.sin(t*1.5+.7)*.02,clamp(yawV*.12,-.3,.3)+h*lookY.x*.2,clamp(yawV*.12,-.25,.25)*h);P[I.grip]=.2+.8*f;w=9}
@@ -208,9 +217,9 @@ export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1)
  for(const [q,x,s_]of[['zapR',I.rax,1],['zapL',I.lax,-1]])if(act[q]>0){up+=q;w=30;P[x]=1.55+pl.pitch+(st==='fly'?ln:0);P[x+1]=0;P[x+2]=-.05*s_;P[s_>0?I.re:I.le]=.06;P[I.by]=.28*s_;P[I.hy]=-.2*s_}
  if(act.call>0){up+=act.call<.45?'K':'k';w=18;for(const [x,s_]of[[I.lax,-1],[I.rax,1]]){if(s_<0&&act.call<.45)continue;P[x]=2.75;P[x+1]=0;P[x+2]=.42*s_;P[s_>0?I.re:I.le]=.12}P[I.hx]=.30;P[I.bx]+=.08}
  /* side on to the target like an archer: hips and feet turned, the chest a little further, bow arm first */if(act.bow>0&&!act.m){const b=act.bow,on=st==='run'&&!mv;up+=b>.5?'B':'';const hp=(on?.78:.3)*b;P[I.hr]=lerp(P[I.hr],-hp,b);P[I.by]=lerp(P[I.by],(on?.78:.3)-1.3,b);P[I.bx]*=1-b;P[I.bz]=lerp(P[I.bz],-pl.pitch*.38,b);if(on){const c=Math.cos(hp),s=Math.sin(hp),a=legsOf.rest;for(const i of[0,1]){const x=(i?.20:-.19),z=i?.02:-.03;setFoot(i,lerp(F[i*5],x*c-z*s,b),lerp(F[i*5+1],a,b),lerp(F[i*5+2],x*s+z*c,b),0,lerp(F[i*5+4],-hp+(i?-.3:.35),b))}drop=lerp(drop,-.03,b);for(const s of step_)s.on=false}}
- if(act.m){const m=act.m,r=fight(m);if(m.u<seenU-.02||m.n!==moved){moves++;moved=m.n}seenU=m.u;up='M'+moves+(m.n==='flurry'||m.n==='kicks'?m.i+(m.n==='kicks'&&m.u<m.at[Math.min(m.i,m.at.length-1)]-.1?'w':''):'');w=m.hold?10:m.n==='flurry'||m.n==='kicks'?58:m.n==='charge'||m.n==='brace'?14:34;spin=r.spin;
+ if(act.m){const m=act.m,r=fight(m);if(m.u<seenU-.02||m.n!==moved){moves++;moved=m.n}seenU=m.u;up='M'+moves+(m.n==='flurry'||m.n==='kicks'?m.i+(m.n==='kicks'&&m.u<m.at[Math.min(m.i,m.at.length-1)]-.1?'w':''):'');w=m.hold?10:m.n==='flurry'||m.n==='kicks'||CAPO[m.n]?58:m.n==='charge'||m.n==='brace'?14:34;spin=r.spin;roll=r.roll||0;
   P[I.lax]=FP[0];P[I.lay]=0;P[I.laz]=FP[1];P[I.le]=FP[2];P[I.rax]=FP[3];P[I.ray]=0;P[I.raz]=FP[4];P[I.re]=FP[5];P[I.by]=FP[10]*.80;P[I.hr]=r.legs?FP[10]*.22:0;P[I.bx]=FP[11]-FP[12]*.35;P[I.bz]=0;P[I.hy]=-FP[10]*.72;P[I.hx]=FP[12]*.55-FP[11]*.5;P[I.hz]=0;P[I.sx]=0;P[I.grip]=1;if(st!=='fly'||sp<14)ln=FP[12]*.7;
-  if(r.legs){feet=pl.ground&&st!=='fly'&&st!=='hover'&&st!=='stand'?2:0;legs(FP[6],FP[8],FP[7],FP[9],0,.16);FK[5]=FP[14];fl=fr_=feet?-.1:-.55;if(pl.ground)drop=FP[13]}
+  if(r.legs){feet=!r.air&&pl.ground&&st!=='fly'&&st!=='hover'&&st!=='stand'?2:0;legs(FP[6],FP[8],FP[7],FP[9],0,.16);FK[5]=FP[14];fl=fr_=feet?-.1:-.55;if(pl.ground)drop=FP[13]}
   if(m.hold){/* in a story: exactly as written, and on the ground he lies on it, not stands */ln=FP[12];P[I.bx]=FP[11];P[I.grip]=.55;if(m.n==='down'||m.n==='oneknee'){feet=0;fl=fr_=-.9}}}
  if(k.beam){up+='b';P[I.hx]=clamp(pl.pitch+(st==='fly'?ln*.72:0),-.7,1.1);if(st!=='fly'&&!act.m){A(I.lax,-.25,-.42);A(I.rax,-.25,.42);P[I.le]=P[I.re]=.5;P[I.grip]=1}}
  const gun=k.guns&&!act.m;if(al.gun)al.gun.visible=ar.gun.visible=!!gun;if(gun){up+='g';w=Math.max(w,60);const gp=k.gp??pl.pitch,u=1.57+gp+(B.fresh?ln:O[I.ln]),rc=o=>o>0?o*2.2:0;P[I.lax]=u+rc(act.armL);P[I.rax]=u+rc(act.armR);P[I.lay]=P[I.laz]=P[I.ray]=P[I.raz]=0;P[I.lay]=0;P[I.laz]=.1;P[I.raz]=-.1;P[I.le]=P[I.re]=.02;P[I.bx]=P[I.by]=P[I.bz]=0;HD(gp*.6);P[I.grip]=1}
@@ -228,7 +237,7 @@ export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1)
  let e_=Math.exp(-70*h2),lo=9;/* on the move the hips glide over the legs, just as high as both of them reach, without a corner */
  if(pl.ground&&(!big||step)&&st!=='climb'&&st!=='sit')for(let i=0;i<2;i++){const o=i*5,q=legsOf[i],a=legsOf.rest;/* never through the floor; and the hips come down if a planted foot is out of reach */if(Q[10]<.5&&Q[o+1]<a)Q[o+1]=a;if(step||feet===1&&Q[o+1]<a+.05){E3[0]=Q[o];E3[1]=Q[o+1];E3[2]=Q[o+2];inn(E3,h2);const dx=Math.abs(E3[0]-q.H[0])-.05,dz=E3[2]-q.H[2],m=reach(q)*.999,v=Math.sqrt(Math.max(.2,m*m-dx*dx*.6-dz*dz)),n=q.H[1]-E3[1]-v;if(step){const H=h2-n+.45*free_[i];e_+=Math.exp(-70*H);lo=Math.min(lo,H)}else if(n>0)h2-=Math.min(n,.3)}}
  if(step){const n=h2-Math.max(h2-.3,Math.min(lo,-Math.log(e_)/70));sink=sink<0?n:sink+(n-sink)*(1-Math.exp(-dt*26));h2-=sink}else sink=-1;
- fig.rotation.x=-l_;fig.rotation.z=r_;fig.position.y+=h2*Z;root.rotation.y=O[I.hr]+spin;root.position.x=O[I.sx]*Z;
+ if(act.m&&(act.m.n==='armada'||act.m.n==='compasso')){turned=spin;spin=0;fig.rotation.y+=turned}fig.rotation.x=-l_;fig.rotation.z=r_;fig.position.y+=h2*Z;root.rotation.y=O[I.hr]+spin;root.position.x=O[I.sx]*Z;/* head over heels, round the hips */root.rotation.order='YZX';root.rotation.z=roll;root.position.y=1-Math.cos(roll);if(roll){const k=Math.sin(roll);root.position.x+=k*Math.cos(root.rotation.y);root.position.z=-k*Math.sin(root.rotation.y)}else root.position.z=0;
  qa.setFromEuler(eu.set(-l_,0,r_,'YZX'));qb.setFromAxisAngle(V0.set(0,1,0),O[I.hr]);qa.multiply(qb).invert();/* level to body */
  for(let i=0;i<2;i++){const o=i*5,q=legsOf[i],l=i?lr:ll,f=l.shin.foot;E3[0]=Q[o];E3[1]=Q[o+1];E3[2]=Q[o+2];inn(E3,h2);const toe=Q[o+4]-O[I.hr];solve(q,E3,toe,E4,step);l.rotation.set(E4[0],E4[1],E4[2]);l.shin.rotation.x=E4[3];
   if(f){/* the sole lies as asked: flat, on the toes, or in line with the leg */qb.setFromEuler(eu.set(Q[o+3],Q[o+4],0,'YXZ'));if(Q[10]>.01){qc.setFromEuler(eu.set(0,0,r_*Q[10],'YXZ'));qb.premultiply(qc)}qb.premultiply(qa);qc.setFromAxisAngle(V0.set(0,0,1),q.hz).multiply(l.quaternion).multiply(f.quaternion.setFromAxisAngle(V0.set(1,0,0),E4[3])).invert();f.quaternion.copy(qc.multiply(qb));/* ankles only go so far */const w_=2*Math.acos(Math.min(1,Math.abs(f.quaternion.w)));if(w_>1.15)f.quaternion.slerp(f.userData.rest||=new T.Quaternion(),1-1.15/w_)}}
