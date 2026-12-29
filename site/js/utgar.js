@@ -50,4 +50,4 @@ export function utgar(look='mid',size=1.15){const old=free[look].pop();if(old){o
 export function away(g){const k=g.userData.ut;if(!k)return false;g.removeFromParent();for(const o of[...g.userData.J.ar.fore.children])if(o.userData.held)o.removeFromParent();free[k].push(g);return true}
 export function step(t){clock.value=t}
 /** throw the spare bodies away when the mission is over, but keep the picture and the shapes */
-export function rest(){for(const k in free){for(const g of free[k].splice(1))g.traverse(o=>{o.material?.dispose();o.skeleton?.dispose()})}}
+export function rest(){for(const k in free){for(const g of free[k].splice(k==='big'?1:6))g.traverse(o=>{o.material?.dispose();o.skeleton?.dispose()})}}
