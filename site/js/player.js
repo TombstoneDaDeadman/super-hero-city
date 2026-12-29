@@ -44,9 +44,9 @@ function reach(o,x,z){if(o.poly){const p=polyPush(o.poly,x,z,RAD);if(!p)return 0
   if(!inR(o,x,z,RAD))return 0;const cx=clamp(x,o.x0,o.x1),cz=clamp(z,o.z0,o.z1),dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);
   if(d>1e-5){if(d>=RAD)return 0;pushAt[0]=dx/d*(RAD-d);pushAt[1]=dz/d*(RAD-d);return RAD-d}
   const a=x-o.x0,b=o.x1-x,c=z-o.z0,e=o.z1-z,m=Math.min(a,b,c,e);pushAt[0]=m===a?-a-RAD:m===b?b+RAD:0;pushAt[1]=pushAt[0]?0:m===c?-c-RAD:e+RAD;return m+RAD}
-const blocks=(o,y)=>o.y1>y+pl.step&&o.y0<y+H-.05;
+const blocks=(o,y)=>/* Afterburn runs through things */!pl.phase&&o.y1>y+pl.step&&o.y0<y+H-.05;
 /** land that rises out of reach in front of you, such as a sea wall */
-function bank(x,y,z){if(pl.up)return false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1)return false;if(inHole(x,z)||wet(x,z))return false;const t=terrain(x,z);return t>y+Math.max(.75,pl.step)&&!inSub(x,z,y,t)}
+function bank(x,y,z){if(pl.up)return false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1)return false;if(inHole(x,z)||wet(x,z))return false;const t=terrain(x,z);return t>y+Math.max(.75,pl.phase?2.95:pl.step)&&!inSub(x,z,y,t)}
 export function clear(x,y,z,L,tol=.03){for(const o of L)if(blocks(o,y)&&reach(o,x,z)>tol)return false;return !bank(x,y,z)}
 export function groundAt(x,z,y,L){let g=-1e9;if(pl.up)g=pl.up.y;else{let room=false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1){room=true;if(a.b.y<=y+1.2)g=a.b.y}
    if(!room&&!inHole(x,z)){const t=wet(x,z)?(pl.skim?waterY(x,z):-60):terrain(x,z);if(!inSub(x,z,y,t))g=t;else if(!inStation(x,z)&&tube(x,z,y,.06))g=tn.y+TUBE.floor}
@@ -91,7 +91,7 @@ export function move(dt,wish,jump,down){
   // running into something takes the speed out of you
   const ax=(pl.x-sx)/dt,az=(pl.z-sz)/dt;if(Math.abs(ax)<Math.abs(pl.vx)-.01)pl.vx=ax*pl.vx>0?ax:0;if(Math.abs(az)<Math.abs(pl.vz)-.01)pl.vz=az*pl.vz>0?az:0;
   pl.under=!pl.up&&pl.y<PG(pl.x,pl.z)-1.4&&!(pl.y>-4&&wet(pl.x,pl.z));
-  if(pl.ground&&!pl.up){safe.x=pl.x;safe.y=pl.y;safe.z=pl.z;safe.ok=true}}
+  if(pl.ground&&!pl.up&&!pl.phase){safe.x=pl.x;safe.y=pl.y;safe.z=pl.z;safe.ok=true}}
 /** sit down in one of the pier's rides, and get off again */
 export function board(R){R.start();pl.ride={seat:R,o:{},t:{line:'ride',g:{w:1,L:1,h:3}},c:{pos:[0,0,0],yaw:0,pitch:0}};pl.vx=pl.vy=pl.vz=0;pl.fly=pl.swim=false;R.pose(pl.ride.o);if(pl.ride.o.yaw==null){pl.yaw=pl.face=R.look??R.yaw;pl.pitch=-.05}else{pl.yaw=pl.face=pl.ride.y0=pl.ride.o.yaw;pl.pitch=-.1}rideMove(0,[0,0])}
 export function leave(){const R=pl.ride?.seat;if(!R)return;pl.ride=null;[pl.x,pl.y,pl.z]=R.exit;pl.yaw=pl.face=R.yaw;pl.pitch=0;pl.vx=pl.vy=pl.vz=0;pl.ground=true}
@@ -101,11 +101,11 @@ function rideMove(dt,w){if(pl.ride.seat){const r=pl.ride,o=r.o;r.seat.pose(o);if
   pl.x=c.pos[0]+r.x*cs+r.z*sn;pl.z=c.pos[2]-r.x*sn+r.z*cs;pl.y=c.pos[1]-Math.sin(c.pitch)*r.z;pl.ground=true;pl.vx=pl.vz=lx*0;pl.speed=Math.hypot(lx,lz)*3;pl.under=t.line==='sub'}
 // ---- camera ----
 function inTrain(x,y,z){if(Sp.S.mode)return false;for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>90||y<c.pos[1]-1||y>c.pos[1]+3.1)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);if(Math.abs(ex*cs-ez*sn)<t.g.w+.2&&Math.abs(ex*sn+ez*cs)<t.g.L/2+.2)return true}return false}
-function blocked(x,y,z,L){/* a spirit goes through walls, and so does her view */if(pl.ghost)return y<terrain(x,z)+.2;if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<PG(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
+function blocked(x,y,z,L){/* a spirit goes through walls, and so does her view */if(pl.ghost||pl.phase)return y<terrain(x,z)+.2;if(!pl.up&&inTrain(x,y,z))return true;for(const o of L)if(y>o.y0-.12&&y<o.y1+.12&&(o.poly?polyPush(o.poly,x,z,.15):inR(o,x,z,.15)))return true;if(!pl.up&&!pl.under&&y<terrain(x,z)+.2&&!inHole(x,z))return true;if(pl.under&&!inStation(x,z)&&!inHole(x,z)&&y<PG(x,z)-1.4){const t=tunnel(x,z,tn);if(!t||Math.abs(t.d)>TUBE.w-.18||y<t.y+.05||y>t.y+TUBE.roof-.15)return true}return false}
 export const fig=new T.Group();
 let camD=5;const buf=[];
 let sh1=.42;
-export function camera(cam,dt,first){const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;if(!first&&pl.far)want+=pl.far;
+export function camera(cam,dt,first){/* a power throws him about: the view stays with a calmer place */if(pl.anchor){const a=pl.anchor,p={x:pl.x,y:pl.y,z:pl.z};pl.anchor=null;pl.x=a.x;pl.y=a.y;pl.z=a.z;try{camera(cam,dt,first)}finally{Object.assign(pl,p);pl.anchor=a}return}const ch=Math.cos(pl.pitch),d=[Math.sin(pl.yaw)*ch,Math.sin(pl.pitch),-Math.cos(pl.yaw)*ch];const hy=pl.y+1.62+(pl.lift||0);let want=first?0:pl.cam?pl.cam:pl.ride?1.9:pl.indoor||pl.up?2.7:pl.under?3.4:pl.fly?Sp.S.mode?6.6:6.5+Math.min(4,pl.speed*.03):4.6;if(!first&&pl.far)want+=pl.far;
   sh1+=((pl.side||.42)-sh1)*(1-Math.exp(-dt*9));const sh=first||pl.ride?0:sh1,rx=Math.cos(pl.yaw)*sh,rz=Math.sin(pl.yaw)*sh;let ox=pl.x,oz=pl.z,oy=hy+(first?0:.12);
   if(pl.ride?.seat){const s=pl.ride,o=s.o,p=pl.pitch+(o.pitch||0)*.85,c=Math.cos(p),e=[Math.sin(pl.yaw)*c,Math.sin(p),-Math.cos(pl.yaw)*c],D=first||s.seat.still?0:3.3;camD=D;cam.position.set(ox+(s.seat.out||0)-e[0]*D+(o.up?o.up.x*.9:0),pl.y+(s.seat.still?1.5:1.55)-e[1]*D,oz-e[2]*D+(o.up?o.up.z*.9:0));cam.up.set(0,1,0);if(o.up){s.u||=o.up.clone();s.u.lerp(o.up,1-Math.exp(-dt*6));cam.up.copy(s.u)}cam.lookAt(cam.position.x+e[0],cam.position.y+e[1],cam.position.z+e[2]);fig.visible=D>.7;return}
   if(pl.ride){let D=want;const c=pl.ride.c,t=pl.ride.t,cs=Math.cos(c.yaw),sn=Math.sin(c.yaw);for(let q=want;q>0;q-=.1){const x=ox-d[0]*q-c.pos[0],z=oz-d[2]*q-c.pos[2],y=oy-d[1]*q-c.pos[1];D=q;if(Math.abs(x*cs-z*sn)<t.g.w-.16&&Math.abs(x*sn+z*cs)<t.g.L/2-.2&&y<t.g.h-.25&&y>.25)break}camD=D;cam.position.set(ox-d[0]*D,oy-d[1]*D,oz-d[2]*D)}
