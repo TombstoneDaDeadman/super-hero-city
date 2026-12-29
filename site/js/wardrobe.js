@@ -11,7 +11,7 @@ const ROT=`mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,
 // aM: material, how it moves (0 trunk 1 leg 2 arm 3 head 4 skirt 5 cape 6 a spear, which stays upright), weight of the first joint, weight of the second
 const BEND=`uniform float uTime;attribute vec4 aM,iA,iB;attribute float aO;`+ROT+`
  void legA(float s,float w,float q,float A,float po,out float th,out float sh){th=-s*w*.42*A;float run=smoothstep(1.,1.6,A);sh=-max(0.,-s*q)*(.62+.75*run)*min(A,1.4)-.05*A-.02;
-  if(po>6.5&&po<8.5){bool gr=po>7.5;th=gr?1.42+s*.1:1.5;sh=gr?-.75-s*.35:-1.45;}
+  if(po>6.5&&po<8.5){bool gr=po>7.5;th=gr?(s>0.?1.92:1.56):1.5;sh=gr?(s>0.?-1.02:-.10):-1.45;}
   else if(A<.2){float k=sin(uTime*.35+iA.w*40.);th+=s*k*.02+.03*max(0.,s*k);sh-=.09*max(0.,s*k);}}
  void bend(inout vec3 p,inout vec3 n){float kd=aM.y,w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,po=iA.z,sd=iA.w,run=smoothstep(1.,1.6,A),still=1.-smoothstep(.1,.4,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;bool sit=po>6.5&&po<8.5;
   if(kd>5.5){p.x+=.222*iB.x;p.z-=.385;p.y-=.03;if(po>4.5&&po<6.5){float a=clamp(po-5.,0.,1.);p=rx(-1.5*a)*p;n=rx(-1.5*a)*n;p.y+=.1*a;}return;}
@@ -189,6 +189,8 @@ const make=(near)=>{const m=new T.MeshStandardMaterial(),key=near?'pedN':'pedF';
 let nearM,farM,depM;
 const depth=()=>{const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});m.customProgramCacheKey=()=>'pedD';m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEP).replace('#include <begin_vertex>','vec3 transformed=position;{vec3 nn=vec3(0.,1.,0.);bend(transformed,nn);}')};return m};
 let geos=null,job=null;
+/** for the criminals in thugs.js: the same pieces and the same paint on a body of their own */
+export const pieces=()=>geos,PAINTS={VARY,VD,PAINT,NEAR,ROT};
 /** fetch and unpack the pieces, once */
 export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};
  for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}
@@ -216,10 +218,10 @@ export class Crowd{
   for(const o of[this.far,this.bits])for(const k in o){const q=o[k],n=q.all??q.n;q.m.count=q.n;q.m.visible=n>0;if(n){q.b.clearUpdateRanges();q.b.addUpdateRange(0,n*NF);q.b.needsUpdate=true;const im=q.m.instanceMatrix;im.clearUpdateRanges();im.addUpdateRange(0,n*16);im.needsUpdate=true}}}}
 // ---- who wears what ----
 /* cloth is never as loud as paint */const cs=(a,k=.74)=>a.map(C).map(c=>{const g=(c[0]*.3+c[1]*.6+c[2]*.1);return c.map(v=>(g+(v-g)*k)*(k<1?.86:1))}),SKIN=cs(['#f0c8a8','#e6b592','#dba67f','#c68c62','#a8703f','#8d5a3b','#75492f','#5a3929'],1);
-const HAIR=cs(['#120d0a','#1d140e','#2b1c12','#4a2f1b','#6b4526','#a07a44','#c2a060','#5c2a16'],1),GREY=cs(['#8c8a88','#b9b7b3','#6a6866'],1),DARKH=HAIR.slice(0,3);
+export const HAIR=cs(['#120d0a','#1d140e','#2b1c12','#4a2f1b','#6b4526','#a07a44','#c2a060','#5c2a16'],1),GREY=cs(['#8c8a88','#b9b7b3','#6a6866'],1),DARKH=HAIR.slice(0,3);
 const TOP=cs(['#23262b','#e8e4da','#7a2f2a','#2f4b6e','#4a5a3c','#8d8f92','#b98a3c','#5b3a5e','#1c4a48','#a9c0cf','#c46a4a','#d8b4b0','#2a3550','#d9d2bf']),SUIT=cs(['#23262d','#2b3344','#3a3a3c','#14161b','#4a4640','#5a5f66']),COAT=cs(['#8a6a45','#24262b','#3d4454','#5a4a3c','#6a6c6e','#3b2f2a','#48513c']),PUFF=cs(['#16181c','#2b3f5e','#7c2a26','#3f4d38','#c08a34','#5f6468','#8a8f94']),PALE=cs(['#eeeae0','#c9d8e6','#f0d9d0','#d8e2d0','#e8dfb8']),DRESS=cs(['#8a2734','#2c4a6b','#3f5f4a','#e2d7c2','#c98a96','#26282e','#d0a23e','#6a4a78']),ACC=cs(['#c8443c','#e8e0cc','#2f5f8f','#d9a441','#3d7a5a','#222428','#b05a80','#7f93a8']);
-const DENIM=cs(['#26364f','#3a5272','#1a2230','#5a7190','#17181b']),CHINO=cs(['#8a7a5c','#3a3c40','#5a5140','#2a3040','#6d6a62','#1b1c1f']);
-const v28=(sd,o)=>{const v=new Float32Array(NF);v[3]=sd;v[4]=o.bw;v[5]=o.belly;v[6]=o.f?1:0;v[7]=o.age;const c=(i,a,w)=>{v[i]=a[0];v[i+1]=a[1];v[i+2]=a[2];v[i+3]=w||0};c(8,o.skin,o.face);c(12,o.top,o.pat);c(16,o.acc,o.print);c(20,o.leg||[.1,.1,.1],o.cloth);c(24,o.hair,o.crop?1:0);return v};
+export const DENIM=cs(['#26364f','#3a5272','#1a2230','#5a7190','#17181b']),CHINO=cs(['#8a7a5c','#3a3c40','#5a5140','#2a3040','#6d6a62','#1b1c1f']);
+export const v28=(sd,o)=>{const v=new Float32Array(NF);v[3]=sd;v[4]=o.bw;v[5]=o.belly;v[6]=o.f?1:0;v[7]=o.age;const c=(i,a,w)=>{v[i]=a[0];v[i+1]=a[1];v[i+2]=a[2];v[i+3]=w||0};c(8,o.skin,o.face);c(12,o.top,o.pat);c(16,o.acc,o.print);c(20,o.leg||[.1,.1,.1],o.cloth);c(24,o.hair,o.crop?1:0);return v};
 /** one person of the city */
 export function citizen(R){const f=R.c(.5),b=f?'f':'m',o={f,age:R()**1.4,bw:f?R.r(.92,1.12):R.r(.94,1.13),belly:0},k=R.i(0,7),near=['head_'+b];o.skin=SKIN[k];o.belly=R.c(.3)?R.r(.2,f?.6:1)*(o.bw>1?1:.5):0;
  o.hair=o.age>.8&&R.c(.8)?R.p(GREY):k>3?R.p(DARKH):R.p(HAIR);o.face=f?(R.c(.55)?R.r(.4,1):0):R.c(.5)?R.r(.35,.9):0;let far,arms='hand_'+b,shoe;
@@ -256,3 +258,4 @@ export function asgardian(R,guard){const f=!guard&&R.c(.48),b=f?'f':'m',o={f,age
  else{const t=R(),h=R();near.push(h<.45?'h_mane':h<.75?'h_part':'h_short');if(R.c(.72))near.push(o.age>.5&&R.c(.7)?'longbeard':'beard');if(t<.36){near.push('a_tunic','m_jeans','s_boot');far='fa_tunic'}else if(t<.74){near.push('a_jerkin','m_jeans','s_boot');far='fa_jerkin';o.acc=R.p(LINEN);o.pat=R.c(.7)?1:0}else{near.push('a_robe','s_boot');far='fa_robe'}if(R.c(.10))near.push('circlet')}
  if(R.c(.3)&&far!=='fa_jerkin'&&far!=='fa_apron'){cloak=true;near.push('cloak_'+b)}
  return{far,near,cloak,f,old:o.age>.8,v:v28(R(),o)}}
+export{SKIN};

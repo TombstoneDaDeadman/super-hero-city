@@ -6,6 +6,7 @@ import {Builder,C,clamp,lerp} from './util.js';
 import * as P from './plan.js';
 import * as K from './player.js';
 import * as H from './heroes.js';
+import * as Mv from './foemoves.js';
 import * as F from './fx.js';
 import * as B from './bodies.js';
 import * as W from './water.js';
@@ -51,8 +52,10 @@ function colossus(){const g=new T.Group(),J={};const at=(f,x,y,z,p=g)=>{const q=
  for(const s of[-1,1]){const k=s<0?'l':'r';J['a'+k]=at(b=>{b.cyl(0,-3,0,0,.55,.75,16,DK,5);b.ball(0,-3,0,.75,.7,.75,ST,5,0,14,10)},s*3.2,3.9,0,J.body);J['f'+k]=at(b=>{b.box(-.75,-2.9,-.75,.75,-.3,.75,ST,5,0,'');b.box(-.85,-1.4,-.85,.85,-.7,.85,TR,5,0,'');for(let i=-1;i<2;i++)b.box(i*.5-.2,-3.9,-.6,i*.5+.2,-2.8,.1,DK,5,0,'')},0,-3,0,J['a'+k]);
   J['l'+k]=at(b=>{b.box(-.7,-3.2,-.8,.7,.2,.8,ST,5,0,'');b.box(-.8,-2.2,-1,.8,-.6,-.7,TR,5,0,'')},s*1.45,-.5,0,J.hip);J['s'+k]=at(b=>{b.ball(0,0,0,.8,.8,.85,DK,5,0,14,10);b.box(-.65,-3.1,-.65,.65,-.4,.75,ST,5,0,'');b.box(-1,-3.7,-1.7,1,-3,1.2,DK,5,0,'')},0,-3.2,0,J['l'+k])}
  g.userData.J=J;g.scale.setScalar(BIG);return g}
+/** sculpted bodies by name; the files that make them put them in here */
+export const BODY={};
 /* bodies are used again, so that events all day long do not fill up the memory */const pool={};
-function soldier(o){const k=o.look||'bot',old=pool[k]?.pop();if(old){old.scale.setScalar(1);return old}const {root,J}=body(k);root.userData.J=J;root.userData.pool=k;return root}
+function soldier(o){const k=o.look||'bot';if(BODY[k]){const m=BODY[k](o);if(m){m.scale.setScalar(1);return m}/* not fetched yet: the plain one */return soldier({...o,look:o.human?'terror_':'bot'})}const old=pool[k]?.pop();if(old){old.scale.setScalar(1);return old}const {root,J}=body(k);root.userData.J=J;root.userData.pool=k;return root}
 const away=m=>{group.remove(m);if(Ut.away(m))return;if(m.userData.keep){m.dispose?.();return}const k=m.userData.pool;if(k)(pool[k]||=[]).push(m);else m.traverse(q=>{if(q.geometry&&q.geometry!==ballG&&q.geometry!==boltG)q.geometry.dispose()})};
 /** make some bodies ahead of time, one per call; true once there are enough */
 export function stock(k,n){const have=(pool[k]||=[]).length+foes.filter(f=>f.m.userData.pool===k).length;if(have>=n)return true;const L=pool[k];pool[k]=[];const m=k==='drone'?drone():soldier({look:k});pool[k]=L;L.push(m);return false}
@@ -72,42 +75,36 @@ function stepBolts(dt){for(let i=bolts.length-1;i>=0;i--){const b=bolts[i],p=b.m
    if(h&&!end){F.sparks(h.x,h.y,h.z,.4,[h.nx*3,2,h.nz*3]);end=true}else F.streak(o,[p.x,p.y,p.z],{w:.09,c:b.mine?H.hero==='stretch'?[3.6,1.5,.3]:[1.6,.8,3.6]:[5,.7,.4],life:.1});
    if(end){group.remove(b.m);bolts.splice(i,1)}}}
 // ---- troopers: they walk up to you and swing ----
-function trooper(x,z,o={}){const f=foe('soldier',x,o.y??ground(x,z),z,{hp:5,R:.45,rate:3.4,dmg:6,speed:R(4.6,5.8),...o});f.eye=1.15;f.wind=0;f.stag=0;f.rest=R(.3,1.4);f.ph=R(0,6);f.t=R(2,5);f.dist=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-clamp(Y,f.p.y+.3,f.p.y+1.75),Z-f.p.z)-.42;f.h={x:.45,y:.95,z:.45};
+function trooper(x,z,o={}){const auto=!o.look&&!o.human&&BODY.auto;if(auto)o={...o,look:'mech'};const f=foe('soldier',x,o.y??ground(x,z),z,{hp:5,R:.45,rate:3.4,dmg:6,speed:R(4.6,5.8),...o});f.eye=1.15;f.wind=0;f.stag=0;f.rest=R(.3,1.4);f.ph=R(0,6);f.t=R(2,5);f.dist=(X,Y,Z)=>Math.hypot(X-f.p.x,Y-clamp(Y,f.p.y+.3,f.p.y+1.75),Z-f.p.z)-.42;f.h={x:.45,y:.95,z:.45};
  f.onhit=(d,k,h)=>{const w0=f.wind;f.wind=0;f.rest=Math.max(f.rest,.45);f.stag=k==='beam'?.25:.42;f.side=-(f.side||1);if(h?.dir){const s=h.f*(h.fin||f.hp<=0?.85:.34);f.v.x=h.dir[0]*s;f.v.z=h.dir[2]*s;f.v.y=h.fin||f.hp<=0?3.5+h.f*.22:h.up>1?5.5:1.2;if(h.fin||h.up>1)f.air=true}else if(!f.big&&(k==='blast'||k==='heavy'||k==='body'||k==='bolt')){const a=Math.atan2(f.p.x-pl.x,f.p.z-pl.z);f.v.set(Math.sin(a)*7,6,Math.cos(a)*7);f.air=true}if(f.big){f.v.multiplyScalar(.12);f.air=false;f.stag=d>3?.3:0;if(f.stag===0)f.wind=w0}if(f.human)F.puff(f.p.x,f.p.y+1.2,f.p.z,{n:5,v:2,life:.35,size:.22,c:[.5,.47,.42],a:.35});else F.sparks(f.p.x,f.p.y+1.2,f.p.z,.4);f.wake?.()};
- if(!f.human)F.puff(f.p.x,f.p.y+1,f.p.z,{n:10,v:2,life:.5,size:.5,c:[3,.6,.3],a:.5,add:1});return f}
+ if(!f.human&&!f.m.userData.skin)F.puff(f.p.x,f.p.y+1,f.p.z,{n:10,v:2,life:.5,size:.5,c:[3,.6,.3],a:.5,add:1});if(auto)auto(f);return f}
 function march(f,dt,dx,dz,D){const p=f.p,J=f.m.userData.J,d=Math.hypot(dx,dz)||1;let sp=0,mode='walk';f.stag=Math.max(0,f.stag-dt);f.rest-=dt;
  if(f.dead){f.down+=dt;mode='down';if(f.human){if(f.down>1.3&&!f.air){const i=foes.indexOf(f);if(i>=0)foes.splice(i,1);lying.push({m:f.m,t:0});return}}else if(f.down>1.9){F.boom(p.x,p.y+.4,p.z,.35);F.chips(p.x,p.y+.4,p.z,1.2,[.2,.21,.24],p.y);drop(f);return}}
  else if(f.stag>0||f.air)mode='hurt';
  else if(f.kneel>0){/* Odin has spoken */f.kneel-=dt;mode='kneel'}
- else if(f.wind>0){mode='wind';f.wind-=dt;if(f.wind<=0){f.hitT=.3;f.rest=R(1.1,2.2);const q=f.dist(pl.x,pl.y+1,pl.z);if(q<1.75){const bl=H.block(dx,dz,f.blow||9);if(bl&&bl!=='broken'){f.hit(1,'shield',{dir:[-dx/d,0,-dz/d],f:12,fin:1});F.ring(pl.x,pl.y+1,pl.z,3,{c:[1.4,.7,3],life:.3})}else hurt(f.blow||9,p.x,p.z)}}}
+ else if(f.wind>0){mode='wind';f.wind-=dt;if(f.dash&&f.wind<.16&&!f.dashed){f.dashed=1;f.v.x+=dx/d*f.dash;f.v.z+=dz/d*f.dash}if(f.wind<=0){f.dashed=0;f.hitT=.3;f.rest=R(1.1,2.2)*(f.quick?.7:1);const q=f.dist(pl.x,pl.y+1,pl.z);if(q<(f.arm||1.75)){const bl=H.block(dx,dz,f.blow||9);if(bl&&bl!=='broken'){f.hit(1,'shield',{dir:[-dx/d,0,-dz/d],f:12,fin:1});F.ring(pl.x,pl.y+1,pl.z,3,{c:[1.4,.7,3],life:.3})}else hurt(f.blow||9,p.x,p.z)}}}
  else if(f.calm){/* has not seen the hero yet: leans on whoever is being robbed */mode='menace';const y=Math.atan2(f.calm.x-p.x,-(f.calm.z-p.z));f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*6);if(D<f.sees)f.wake()}
  else if(f.run){/* runs for it along the street, away from the hero */if((f.think=(f.think||0)-dt)<=0){f.think=.7;let b=-1e9;for(let k=0;k<8;k++){const a=k*Math.PI/4,X=Math.sin(a),Z=-Math.cos(a),r=K.ray(p.x,p.y+1,p.z,[X,0,Z],14);let s=-(X*dx+Z*dz)/d+.7*Math.cos(a-f.head);s-=r?(14-r.t)/5:0;if(!K.inland(p.x+X*14,p.z+Z*14))s-=4;if(s>b){b=s;f.next=a}}f.head=f.next}
   f.yaw+=Math.atan2(Math.sin(f.head-f.yaw),Math.cos(f.head-f.yaw))*Math.min(1,dt*7);sp=f.run}
  else if(far(f)){/* the hero is somewhere else: roam about the place under attack */if((f.wt=(f.wt||0)-dt)<=0||!f.wp){f.wt=R(3,7);const a=R(0,6.28),r=R(3,16);f.wp=[f.site.x+Math.cos(a)*r,f.site.z+Math.sin(a)*r]}const X=f.wp[0]-p.x,Z=f.wp[1]-p.z,y=Math.atan2(X,-Z);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*4);sp=Math.hypot(X,Z)>1.5?3:0}
- else{const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*8);const up=pl.y-p.y;if(d>1.75){sp=d>2.6?f.speed:2.4;if(d>60)sp=9;if(f.rest>.2&&d<4.2)sp=.9}else if(d<1.1)sp=-1.6;
-  /* no more than two swing at once */if(d<2.1&&Math.abs(up)<1.6&&f.rest<=0&&foes.filter(q=>q.wind>0).length<2)f.wind=.52;
-  /* out of reach: shoot */if((up>3.4||d>17)&&f.t<=0&&D<60&&!f.fists){f.t=f.rate*R(.8,1.4);const r=K.ray(p.x,p.y+1.4,p.z,[dx/D,(pl.y-p.y-.4)/D,dz/D],D-1);if(!r){shootAt({p:v1.set(p.x+Math.sin(f.yaw)*.7,p.y+1.35,p.z-Math.cos(f.yaw)*.7).clone()},{speed:26,dmg:f.dmg,mat:f.human?AMB:RED});f.hitT=.25}}
+ else{const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*(f.turnK||8));const up=pl.y-p.y,A=f.arm||1.75;if(f.keep){/* a shooter wants room, and steps aside *//* and now and then comes closer */f.bold=(f.bold||0)+dt;if(f.bold>10)f.bold=0;const near=f.bold>6.5;sp=near?(d>2?f.speed:0):d<f.keep[0]?-3.2:d>f.keep[1]?(d>60?9:f.speed):0;if(!sp&&f.rest>.2){const s=Math.sin(f.ph*.2+f.hp)>0?1:-1;p.x+=0;f.v.x+=dz/d*s*dt*9;f.v.z-=dx/d*s*dt*9}}else if(d>A){sp=d>2.6?f.speed:2.4;if(d>60)sp=9;if(f.rest>.2&&d<4.2)sp=.9}else if(d<1.1)sp=-1.6;
+  /* no more than two swing at once */if((!f.keep||d<1.6)&&d<A+.35&&Math.abs(up)<1.6&&f.rest<=0&&foes.filter(q=>q.wind>0).length<2)f.wind=f.wind0=f.quick||.6/(f.slow||1);
+  /* out of reach: shoot */if((up>3.4||d>(f.keep?3:17))&&(f.t<=0||f.left>0&&f.t<f.next_)&&D<(f.lob?24:60)&&!f.fists){if(f.left>0)f.left--;else{f.t=f.rate*R(.8,1.4);f.left=(f.burst||1)-1}f.next_=f.t-.13;const r=K.ray(p.x,p.y+1.4,p.z,[dx/D,(pl.y-p.y-.4)/D,dz/D],D-1);if(!r){if(f.lob)f.lob(f);else{const at=v1.set(p.x+Math.sin(f.yaw)*.8,p.y+1.35*f.m.scale.y,p.z-Math.cos(f.yaw)*.8).clone();for(let i=0;i<(f.pellets||1);i++){const q=shootAt({p:at},{speed:f.pellets?R(24,30):26,dmg:f.dmg,mat:f.human?AMB:RED});if(q&&f.pellets){q.v.x+=R(-3,3);q.v.y+=R(-1.2,1.6);q.v.z+=R(-3,3)}}}f.hitT=.25}}
   if(d<1.4&&Math.abs(up)<1.5&&f.dist(pl.x,pl.y+1,pl.z)<.1){p.x-=dx/d*dt*4;p.z-=dz/d*dt*4}}
+ /* thrown up on a roof over a door: it jumps down again */if(!f.dead&&!f.air&&p.y>f.home.y+2.4&&p.y>pl.y+2.4&&d<30&&!pl.fly){if((f.perch=(f.perch||0)+dt)>1.6){f.perch=0;if((f.stuck=(f.stuck||0)+1)>2){f.stuck=0;F.dust(f.home.x,f.home.y,f.home.z,.6);p.copy(f.home)}else{f.v.set(dx/d*7,5.5,dz/d*7);f.air=true}}}else if(!f.air)f.perch=0;
  f.hitT=Math.max(0,(f.hitT||0)-dt);
  // where the feet go: round cars and walls, apart from each other
- let vx=f.v.x,vz=f.v.z;if(sp){const a=f.yaw+(f.turn||0);vx+=Math.sin(a)*sp;vz-=Math.cos(a)*sp}for(const q of foes)if(q!==f&&q.kind==='soldier'&&!q.dead){const X=p.x-q.p.x,Z=p.z-q.p.z,l=Math.hypot(X,Z);if(l<1.5&&l>.01){vx+=X/l*2.4;vz+=Z/l*2.4}}
+ /* nobody starts or stops at once */sp=f.go=(f.go||0)+(sp-(f.go||0))*(1-Math.exp(-dt*(sp?7:11)));if(Math.abs(sp)<.05)sp=0;let vx=f.v.x,vz=f.v.z;if(sp){const a=f.yaw+(f.turn||0);vx+=Math.sin(a)*sp;vz-=Math.cos(a)*sp}for(const q of foes)if(q!==f&&q.kind==='soldier'&&!q.dead){const X=p.x-q.p.x,Z=p.z-q.p.z,l=Math.hypot(X,Z);if(l<1.5&&l>.01){vx+=X/l*2.4;vz+=Z/l*2.4}}
  /* a body in the air takes others with it */if(f.bowl&&f.air){const s=Math.hypot(f.v.x,f.v.z);if(s>6)for(const q of[...foes])if(q!==f&&!q.dead&&q.kind==='soldier'&&q.hitBy!==f&&q.dist(p.x,p.y+.8,p.z)<.75){q.hitBy=f;q.hit(2,'punch',{dir:[f.v.x/s,0,f.v.z/s],f:s*.7,up:1.1,fin:s>9});M.bowled=(M.bowled||0)+1;F.sparks(p.x,p.y+1,p.z,.5);Sfx.cue('hit1',.4,.9);f.v.x*=.8;f.v.z*=.8}}else if(f.hitBy&&!f.air)f.hitBy=null;
  const L=K.solidsAt(p.x,p.z),g0=K.groundAt(p.x,p.z,p.y+.4,L),X=p.x+vx*dt,Z=p.z+vz*dt,g=K.groundAt(X,Z,p.y+.4,L);if(K.clear(X,Math.max(p.y,g)+.06,Z,L)&&(g>-20)&&(f.air||f.y==null||g>f.y-1.2)){p.x=X;p.z=Z;if(sp)f.turn=(f.turn||0)*Math.exp(-dt*1.5)}else{if(sp)f.turn=(f.turn||0)+dt*5*(f.side||1);if(Math.abs(f.turn||0)>2.6){f.side=-(f.side||1);f.turn=0}f.v.x*=.2;f.v.z*=.2}
  f.v.y-=20*dt;p.y+=f.v.y*dt;const gg=g>-20?g:g0;if(p.y<=gg){if(f.air&&f.v.y<-24){F.dust(p.x,gg,p.z,1.6);F.ring(p.x,gg+.2,p.z,5,{c:[2,.9,.5],life:.4});F.chips(p.x,gg+.2,p.z,1,[.2,.2,.2],gg);H.st.shake=Math.max(H.st.shake,clamp(.7-D/70,0,.6))}else if(f.air&&f.v.y<-4)F.dust(p.x,gg,p.z,.6);p.y=gg;f.v.y=0;f.air=false}const fr=Math.exp(-dt*(p.y>gg+.05?.4:7));f.v.x*=fr;f.v.z*=fr;if(p.y<-3)f.hit(99,'fall');
- // pose
- const k=1-Math.exp(-dt*16),s=(o,a,v)=>o.rotation[a]+=(v-o.rotation[a])*k;let P=[.7,1.7,.5,1.7,0,0,0,0,0,0];/* al alf ar arf ll lls lr lrs twist lean */
- f.ph+=dt*Math.abs(sp)*2.1;const w=Math.sin(f.ph),c=Math.cos(f.ph),a=clamp(Math.abs(sp)/5,0,1)*.8;
- if(mode==='walk')P=[.55-w*a*.7,1.4,.55+w*a*.7,1.4,w*a,-Math.max(0,c)*a*1.4-.1,-w*a,-Math.max(0,-c)*a*1.4-.1,0,.06+a*.12];
- if(mode==='menace'){const q=Math.sin(f.ph+=dt*3);P=f.fists?[.9+q*.25,1.1-q*.4,.5,1.5,.1,-.1,-.1,-.1,q*.12,.12]:[.3,1.2,1.5+q*.05,.12,.25,-.2,-.25,-.1,.35,.08]}if(mode==='wind')P=[1.1,1.2,-1.1,1.6,.4,-.4,-.3,-.2,-.7,-.12];if(f.hitT>0&&mode==='walk')P=[.4,1.9,1.6,.05,.7,-.7,-.5,-.1,.8,.3];
- if(mode==='kneel')P=[.35,.5,.35,.5,1.5,-1.55,-.05,-1.6,0,.42];if(mode==='hurt')P=[-.4,.5,-.5,.6,.4,-.5,-.2,-.6,.5*(f.side||1),f.air?-.9:-.42];if(mode==='down')P=[-.3,.2,-.6,.3,.15,-.3,-.1,-.5,.2,-1.5*clamp(f.down*3.2,0,1)];
- s(J.al,'x',P[0]);s(J.al.fore,'x',P[1]);s(J.ar,'x',P[2]);s(J.ar.fore,'x',P[3]);s(J.ll,'x',P[4]);s(J.ll.shin,'x',P[5]);s(J.lr,'x',P[6]);s(J.lr.shin,'x',P[7]);s(J.body,'y',P[8]);f.ln=(f.ln||0)+(P[9]-(f.ln||0))*k;f.m.rotation.set(-f.ln,-f.yaw,0,'YXZ');f.m.position.copy(p);if(mode==='down')f.m.position.y+=.14*clamp(f.down*3,0,1);
- f.low=(f.low||0)+((mode==='kneel'?.44:0)-(f.low||0))*k;f.m.position.y-=f.low;if(mode==='wind'&&!f.human&&Math.random()<.8)F.puff(p.x+Math.sin(f.yaw)*.14,p.y+1.75*f.m.scale.y,p.z-Math.cos(f.yaw)*.14,{n:1,v:0,life:.05,size:.5,c:[8,1.4,.7],a:1,add:1});if(f.dead&&!f.human&&Math.random()<dt*14)F.sparks(p.x,p.y+.4,p.z,.25)}
+ Mv.pose(f,dt,mode,f.pose==='gun'?D<45&&!far(f):D<30&&!far(f)&&!f.calm&&!f.run,dx,pl.y+1.5-p.y-1.6*f.m.scale.y,dz,D);if(mode==='wind'&&!f.human&&!f.m.userData.skin&&Math.random()<.8)F.puff(p.x+Math.sin(f.yaw)*.14,p.y+1.75*f.m.scale.y,p.z-Math.cos(f.yaw)*.14,{n:1,v:0,life:.05,size:.5,c:[8,1.4,.7],a:1,add:1});if(f.dead&&!f.human&&Math.random()<dt*14)F.sparks(p.x,p.y+.4,p.z,.25)}
 // ---- how foes behave ----
 /** event foes stay with the place they attack while the hero is not there */
 const far=f=>f.site&&Math.hypot(pl.x-f.site.x,pl.z-f.site.z)>f.site.r;
 /** people who were knocked out stay down until nobody is looking */
 const lying=[];export function stepLying(dt){for(let i=lying.length-1;i>=0;i--){const q=lying[i],p=q.m.position,x=p.x-pl.x,z=p.z-pl.z,d=Math.hypot(x,z);q.t+=dt;if(d>90||q.t>9&&d>6&&x*Math.sin(pl.yaw)-z*Math.cos(pl.yaw)<-2||q.t>60){away(q.m);lying.splice(i,1)}}}
-function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);if(f.brain){f.brain(dt,dx,dy,dz,D);if(f.dead)return}else if(f.kind==='soldier'){march(f,dt,dx,dz,D);if(f.dead)return}else
+function stepFoe(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);f.m.userData.skin?.tick(f,dt,D);if(f.brain){f.brain(dt,dx,dy,dz,D);if(f.dead)return}else if(f.kind==='soldier'){march(f,dt,dx,dz,D);if(f.dead)return}else
  if(f.kind==='drone'){const a=f.ph*.5,rr=f.orbit??5;v1.set(f.home.x+Math.cos(a)*rr,f.home.y+Math.sin(f.ph*1.3)*.8,f.home.z+Math.sin(a)*rr);if(f.hunt&&D>38&&!far(f)){f.home.x+=dx/D*dt*7;f.home.z+=dz/D*dt*7}
    v2.copy(p);p.lerp(v1,1-Math.exp(-dt*1.6));f.v.copy(p).sub(v2).divideScalar(Math.max(dt,.001));const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*4);f.m.rotation.set(0,-f.yaw,f.v.x*.02);
    if(f.t<=0&&D<(f.range??62)){f.t=(f.rate??2.6)*R(.8,1.3);const r=K.ray(p.x,p.y,p.z,[dx/D,dy/D,dz/D],D-1);if(!r)shootAt(f,f)}}

@@ -111,10 +111,12 @@ function runes(dt,real){for(let i=0;i<4;i++)wait[i]=Math.max(0,wait[i]-real);
   for(const [f,h]of frozen){h.t-=dt;if(f.dead||h.t<=0){frozen.delete(f);const m=mid(f);F.chips(m[0],m[1],m[2],1.1,[.5,.7,.85],f.p.y);continue}pin(f,h);if(Math.random()<dt*5){const m=mid(f);F.puff(m[0],m[1],m[2],{n:1,v:.3,r:.4,dir:[0,-.6,0],life:1,size:.5,c:[.55,.68,.8],a:.25})}}
   if(r.t>5){r.on=false;r.m.visible=crystals.visible=false;frozen.clear()}}}
  if(dome){if(S.guard>0){S.guard-=real;if(S.guard<=0||hero!=='odin'){S.guard=0;st.shield=false}}const u=dome.u;u.uT.value=clock;u.uA.value=lerp(u.uA.value,S.guard>0?1:0,1-Math.exp(-real*9));dome.m.visible=u.uA.value>.02;dome.m.position.set(pl.x,pl.y+1.1,pl.z);dome.m.scale.setScalar(1.95)}}
+/** make every effect, unseen, so that the first use does not stop the picture */
+export function prepare(){sign||=mk(Ru.glyph());sign.u.uR.value||=Ru.glyphTex(9);for(const u of RUNES)Ru.glyphTex(u.n);bindR||={...mk(Ru.ring()),on:false};frostR||={...mk(Ru.ring([.25,.75,1.3],[2,3.4,4.6])),on:false};crystals||=mk(Ru.ice(120));dome||=mk(Ru.dome())}
 function clearRunes(){cast=null;wait.fill(0);fires.length=0;frozen.clear();held_.clear();S.guard=0;for(const r of[bindR,frostR])if(r){r.on=false;r.m.visible=false}for(const m of[sign?.m,crystals,dome?.m])if(m)m.visible=false;if(dome)dome.u.uA.value=0}
 // ---- the Allfather's Word ----
 const kneel=new Map(),FAR=48;let seeing=false;/** bosses and the Ut-Gar do not bow to him */
-export const proud=f=>f.big||['colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
+export const proud=f=>f.big||['gar','colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
 /** Triangle with nothing to lift: one word, and every ordinary enemy in sight goes down on its knees */
 export function word(){if(!free()||S.t>=0||S.gate||flock.on||busy())return;if(S.word>0){hooks.toast('The Word is ready again in '+Math.ceil(S.word)+' s.');return}S.word=11;arms.call=.5;Sfx.cue('storm',.5,.5);Sfx.cue('boom',.4,.55);Sfx.cue('magic',.3,.5);const e=[pl.x,pl.y+1.9,pl.z];let n=0;
  for(const f of[...foes]){if(f.dead||f.quiet)continue;const p=mid(f),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]);if(d>FAR||!seen(e,p,f.R))continue;if(proud(f)){f.stag=Math.max(f.stag||0,.35);continue}hurt(f,1.5,'beam');if(f.dead)continue;f.v.set(0,0,0);kneel.set(f,{t:4.2,x:f.p.x,z:f.p.z,w:d/90});n++}
@@ -154,12 +156,12 @@ export function wave(x,y,z){F.ring(x,y+.12,z,12,{c:DEEP,life:.5,a:.9});F.ring(x,
 /** Square held until it is full: the Wild Hunt rides. False when it cannot */
 export function ride_(){if(S.hunt>0){hooks.toast('The Wild Hunt rides again in '+Math.ceil(S.hunt)+' s.');return false}if(pl.up||pl.indoor||pl.under||pl.ride||pl.swim){hooks.toast('The Wild Hunt needs open sky.');return false}if(!Wh.call())return false;S.hunt=75;arms.call=1.1;hooks.toast('The Wild Hunt rides.');F.ring(pl.x,pl.y+.15,pl.z,16,{c:DEEP,life:.9});hooks.rumble(1,1,700);return true}
 export const hunting=Wh.hunt,riders=Wh.where;
-export const utgar=f=>f.kind==='wisp'||f.kind==='rift';
+export const utgar=f=>f.kind==='gar'||f.kind==='wisp'||f.kind==='rift';
 /** what his blows are worth against this one */
-export const might=f=>S.power*(utgar(f)?.55:1)*(frozen.has(f)?1.6:1);
+export const might=f=>S.power*(utgar(f)?.7:1)*(frozen.has(f)?1.6:1);
 const hurt=(f,d,k,o)=>f.hit(d*might(f),k,o);
-let told=0;function drain(dt){told-=dt;let n=0;for(const f of foes){if(f.dead||f.quiet||!utgar(f))continue;const d=f.dist(pl.x,pl.y+1,pl.z);if(d>16)continue;n++;if(Math.random()<dt*7){const m=mid(f),a=[pl.x+rn(-.3,.3),pl.y+rn(.8,1.7),pl.z+rn(-.3,.3)];F.arc(a,m,{n:5,j:.35,w:.035,c:[1.1,.4,2.4],life:.22,a:.7})}}
- if(n>1&&!(S.guard>0)){S.power=Math.max(.35,S.power-dt*.022*Math.min(n,6));if(told<=0){told=25;hooks.toast('The Ut-Gar are draining his power. Thin out the swarm.')}}else S.power=Math.min(1,S.power+dt*.09)}
+let told=0;const thieves=new Set();function drain(dt){told-=dt;let n=0;/* whoever falls gives back what it took */for(const f of thieves)if(f.dead||!foes.includes(f)){thieves.delete(f);if(f.dead)S.power=Math.min(1,S.power+(f.kind==='rift'?.4:.07))}for(const f of foes){if(f.dead||f.quiet||!utgar(f))continue;const d=f.dist(pl.x,pl.y+1,pl.z);if(d>16)continue;n++;thieves.add(f);if(Math.random()<dt*7){const m=mid(f),a=[pl.x+rn(-.3,.3),pl.y+rn(.8,1.7),pl.z+rn(-.3,.3)];F.arc(a,m,{n:5,j:.35,w:.035,c:[1.1,.4,2.4],life:.22,a:.7})}}
+ if(n>1&&!(S.guard>0)){S.power=Math.max(.45,S.power-dt*.018*Math.min(n,6));if(told<=0){told=25;hooks.toast('The Ut-Gar are draining his power. Thin out the swarm.')}}else S.power=Math.min(1,S.power+dt*.09)}
 /** every frame, before he moves */
 export function step(dt,I){clock+=dt;S.cool=Math.max(0,S.cool-dt);S.hunt=Math.max(0,S.hunt-dt);S.word=Math.max(0,S.word-dt);S.dash=Math.max(0,S.dash-(pl.ground?dt*1.4:dt));
  if(S.t>=0){if(!free()||busy()||flock.on||!inHand()){S.t=-1;S.charge=0;arms.load=0}else{S.t+=dt;arms.load=1;pl.face=pl.yaw;const c=S.charge;S.charge=clamp((S.t-.3)/FULL,0,1);if(c<1&&S.charge>=1){F.ring(pl.x,pl.y+.1,pl.z,3.2,{c:DEEP,life:.4});hooks.rumble(.3,.8,150)}else if(S.charge>.2)hooks.rumble(S.charge*.08,S.charge*.2,50);if(!I.fire&&S.t>=WIND)loose()}}
