@@ -44,7 +44,7 @@ function place(dt){if(!ham)return;const g=ham.g;if(!st.hammer||hero!=='thor'){g.
  ham.strap(dt,...v0);const c=wind>0?1-wind/WIND:m_==='charge'?arms.m.u:0;ham.glow.value=lerp(ham.glow.value,Math.max(J.storm||0,c),1-Math.exp(-dt*8));if(c>0)crackle(dt,c)}
 /** the middle of the hammer's head */
 export const reach=(o=h1)=>(ham.g.updateWorldMatrix(true,false),o.set(0,Hm.HEAD,0).applyMatrix4(ham.g.matrixWorld));
-/** Triangle with nothing to lift: throw it. Again while it is away: call it back */
+/** L1 + Circle: throw it. Again while it is away: call it back */
 export function hurl(){if(out){out.back=1;return}if(!inHand())return;if(pl.up||wind>0)return;pl.face=pl.yaw;arms.load=wind=WIND;if(open()&&We.charge()>.4)We.jag([pl.x+rn(-6,6),pl.y+110,pl.z+rn(-6,6)],()=>inHand()?tip(h0):hand(1,h0),{w:.04,br:8,sky:1,rough:.1});hooks.rumble(.4,.9,WIND*1000)}
 const WIND=.42;
 /** a random spot on the skin of the hammer's head, at its foot when long is false */
@@ -69,7 +69,7 @@ export function zap(){if(cool>0||st.hold)return;Sfx.cue('arc',.35);Sfx.cue('shot
  let hit=0;if(a.f){a.f.hit(2.3*k,'bolt',{dir:[d[0],0,d[2]],f:7,up:.5});spark(mid(a.f),1);hit=1;/* and on to the others */const done=new Set([a.f]);let p=mid(a.f),last=a.f;for(let i=0;i<n;i++){let b=null,m=17;for(const f of foes){if(f.dead||f.quiet||done.has(f)||f.kind==='bomb')continue;const q=mid(f),l=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])-f.R;if(l<m){m=l;b=f}}if(!b)break;done.add(b);const q=mid(b);const u=last;We.jag(()=>mid(u),()=>mid(b),{w:.02,br:3,life:.26,re:.1,rough:.14});last=b;spark(q,.8);b.hit(1.6*k*Math.pow(.86,i),'bolt',{dir:[0,0,0],f:4,up:.5});p=q;hit++}}
  else if(it){burn(it,d,k);spark(e,1.2)}else if(D<94){spark(e,1);if(K.wet(e[0],e[2])&&e[1]<1){W.disturb(e[0],e[2],1.2,.12);F.spray(e[0],e[1],e[2],.5)}else F.puff(...e,{n:3,v:.7,dir:[0,1.4,0],life:1.1,size:.35,grow:.9,c:[.13,.13,.15],a:.4})}
  scare(e[0],e[2],20,1.5,e[1]);st.shake=Math.max(st.shake,.1+.05*hit);hooks.rumble(.35,.7,110)}
-/** L2: a bolt out of the sky onto the spot he looks at */
+/** L1 + X: a bolt out of the sky onto the spot he looks at */
 export function skyBolt(){if(skyT>0||st.hold)return;if(!open()){hooks.toast(Sp.S.mode?'No clouds up here. Call the lightning down in the city.':'He needs open sky above him for this.');skyT=1;return}
  skyT=.5;const a=aimAt(190),f=a.f,k=power(),x=f?a.x:a.x+(a.nx||0)*.7,z=f?a.z:a.z+(a.nz||0)*.7,y=f?a.y:Math.max(a.y,We.under(x,z));pl.face=pl.yaw;arms.call=.42;We.bolt(x,y,z,{k:k>1.4?1.25:1});
  if(K.wet(x,z)&&y<2)W.splash(x,z,16,2);if(f&&!f.dead)f.hit(4.5*k,'bolt');let car=null,m=3.2;for(const c of B.env.traffic){const d=Math.hypot(c.pos[0]-x,c.pos[2]-z);if(d<m&&Math.abs(c.pos[1]-y)<3){m=d;car=c}}for(const L of[B.bodies,a.o?.item?[a.o.item]:[]])for(const b of L){const p=b.p||b,mass=b.mass;if(mass>600&&b.kind?.startsWith('car')&&Math.hypot(p.x-x,p.z-z)<m){m=Math.hypot(p.x-x,p.z-z);car=b}}if(car)for(let i=0;i<4;i++)burn(car,[0,0,0],1);
@@ -90,10 +90,10 @@ export function thunder(x,y,z,k=1){Sfx.at('storm',x,y,z,.48,180,1.35,.55);const 
 /** called up when he changes the weather */
 export function call(){Sfx.weatherClap();arms.call=1;if(open()){const s=[pl.x+(Math.random()-.5)*12,pl.y+150,pl.z+(Math.random()-.5)*12];We.jag(s,()=>inHand()?tip(h1):hand(1,h1),{w:.055,br:10,sky:1,rough:.10});We.flash(pl.x,pl.y+30,pl.z,1.2);We.now.fla=Math.max(We.now.fla,.6);F.ring(pl.x,pl.y+.15,pl.z,8,{c:[1.1,2,4.4],life:.6})}hooks.rumble(.6,.9,350)}
 export function step(dt,I){clock+=dt;Wi.step(dt,I);cool=Math.max(0,cool-dt);skyT=Math.max(0,skyT-dt);dash.cool=Math.max(0,dash.cool-dt);const free=!st.hold&&!pl.ride&&!pl.swim;
- if(I.fire&&free&&!pl.up){held+=dt;zap()}else held=0;if(I.aim&&free&&!pl.up&&skyT<=0&&open())skyBolt();
+ if(I.fire&&free&&!pl.up){held+=dt;zap()}else held=0;if(st.shield&&!pl.up){/* a wall of lightning in front of him */for(let n=dt*34+Math.random();n>=1;n--){const y=pl.y+rn(.3,2.1),a=pl.face+rn(-1.1,1.1),b=a+rn(-.7,.7),r=1.25;We.jag([pl.x+Math.sin(a)*r,y,pl.z-Math.cos(a)*r],[pl.x+Math.sin(b)*r,y+rn(-.8,.8),pl.z-Math.cos(b)*r],{w:.012,br:1.6,life:rn(.1,.2),rough:.2,halo:.6})}}
  for(let i=flying.length-1;i>=0;i--){const o=flying[i],b=o.b;o.t+=dt;const s=b.v.length();if(Math.random()<dt*30){const r=()=>(Math.random()-.5)*2;We.jag([b.p.x+r()*b.h.x,b.p.y+r()*b.h.y,b.p.z+r()*b.h.z],[b.p.x+r()*b.h.x*1.4,b.p.y+r()*b.h.y*1.6,b.p.z+r()*b.h.z*1.4],{w:.014,br:1,life:.13,halo:.5})}
   if(b.gone||o.t>4){flying.splice(i,1)}else if(o.t>.08&&s<o.s*.72){flying.splice(i,1);thunder(b.p.x,b.p.y+.6,b.p.z,.9);blast(b.p.x,b.p.y,b.p.z,6,12,{up:.8,kind:'bolt'});st.shake=Math.max(st.shake,.4)}else o.s=lerp(o.s,s,.3)}
- joints().storm=Math.max(held>0||skyT>0?.8:0,arms.call>0||dash.on?1:0,We.charge()*.22,pl.fly?clamp((pl.speed-20)/120,0,.6):0);}
+ joints().storm=Math.max(held>0||skyT>0||st.shield?.8:0,arms.call>0||dash.on?1:0,We.charge()*.22,pl.fly?clamp((pl.speed-20)/120,0,.6):0);}
 // ---- lightning on his body ----
 // places on his skin and armour: joint, spot in the joint's own space, how far it bulges out
 const SPOT={handL:[L=>L.al.fore,[0,-.31,0]],handR:[L=>L.ar.fore,[0,-.31,0]],elbowL:[L=>L.al.fore,[-.07,0,.05]],elbowR:[L=>L.ar.fore,[.07,0,.05]],shoulderL:[L=>L.al,[-.10,.10,0]],shoulderR:[L=>L.ar,[.10,.10,0]],chest:[L=>L.body,[0,.42,-.21]],back:[L=>L.body,[0,.36,.24]],belt:[L=>L.body,[0,.13,-.21]],beard:[L=>L.head,[0,-.12,-.17]],kneeL:[L=>L.ll.shin,[0,.02,-.11]],kneeR:[L=>L.lr.shin,[0,.02,-.11]],footL:[L=>L.ll.shin,[0,-.42,-.06]],footR:[L=>L.lr.shin,[0,-.42,-.06]]};

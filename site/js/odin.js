@@ -81,10 +81,13 @@ const FIRE=[6,2.2,.4],EMBER=[2.6,.75,.10],ICE=[1.6,3.4,5],R0=7.5,LAST=4.6;
 export const RUNES=[{id:'bind',name:'Rune of binding',n:9,cool:9,c:[.6,2.6,5.2]},{id:'fire',name:'Rune of fire',n:5,cool:5,c:[5,1.9,.3]},{id:'frost',name:'Rune of frost',n:10,cool:8,c:[1.7,3.3,4.6]},{id:'shield',name:'Rune of protection',n:14,cool:14,c:[3.6,2.3,.6]}];
 const wait=[0,0,0,0];export const rune=()=>RUNES[S.rune],cools=wait;
 /** D-pad down: the next rune */
-export function turn(d=1){S.rune=(S.rune+d+4)%4;const u=RUNES[S.rune];hooks.toast(u.name+(wait[S.rune]>0?', ready in '+Math.ceil(wait[S.rune])+' s.':'.'));Sfx.cue('ui',.2,1.2);if(!sign)sign=mk(Ru.glyph());if(!cast)show(S.rune,.55);return u}
+export function turn(d=1){S.rune=(S.rune+d+3)%3;const u=RUNES[S.rune];hooks.toast(u.name+(wait[S.rune]>0?', ready in '+Math.ceil(wait[S.rune])+' s.':'.'));Sfx.cue('ui',.2,1.2);if(!sign)sign=mk(Ru.glyph());if(!cast)show(S.rune,.55);return u}
 let sign=null,cast=null,signT=0,signL=1,bindR=null,frostR=null,crystals=null,dome=null;const mk=q=>{extra.add(q.m||q);return q};
 function show(i,l){signT=0;signL=l;sign.u.uR.value=Ru.glyphTex(RUNES[i].n);sign.u.uC.value.set(...RUNES[i].c)}
 /** L2: he draws the chosen rune in the air, and it takes hold where he looks */
+/** L2: the rune of protection, whichever rune is chosen for the other button */
+export function ward(){const i=S.rune;S.rune=3;carveRune();S.rune=i}
+/** L1 + Circle: the chosen rune */
 export function carveRune(){if(!free()||S.t>=0||S.gate||flock.on||cast)return;const i=S.rune,u=RUNES[i];if(wait[i]>0){hooks.toast(u.name+' is ready again in '+Math.ceil(wait[i])+' s.');return}wait[i]=u.cool;const a=target();let y=a.y;const x=a.x,z=a.z;if(a.f)y=K.groundAt(x,z,a.y+.5,K.solidsAt(x,z));if(K.wet(x,z))y=Math.max(y,W.waterY(x,z));if(!isFinite(y)||y<a.y-14)y=a.y-1.4;
  cast={i,x,y,z,t:0};if(!sign)sign=mk(Ru.glyph());show(i,.62);arms.zapR=.4;pl.face=pl.yaw;Sfx.cue('magic',.36,[.6,.95,1.3,.8][i]);hooks.rumble(.3,.5,200)}
 const fires=[],frozen=new Map(),held_=new Map();export const held=()=>held_.size?held_:null,cold=()=>frozen,burning=()=>fires;
@@ -117,7 +120,7 @@ function clearRunes(){cast=null;wait.fill(0);fires.length=0;frozen.clear();held_
 // ---- the Allfather's Word ----
 const kneel=new Map(),FAR=48;let seeing=false;/** bosses and the Ut-Gar do not bow to him */
 export const proud=f=>f.big||['gar','colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
-/** Triangle with nothing to lift: one word, and every ordinary enemy in sight goes down on its knees */
+/** L1 + Triangle: one word, and every ordinary enemy in sight goes down on its knees */
 export function word(){if(!free()||S.t>=0||S.gate||flock.on||busy())return;if(S.word>0){hooks.toast('The Word is ready again in '+Math.ceil(S.word)+' s.');return}S.word=11;arms.call=.5;Sfx.cue('storm',.5,.5);Sfx.cue('boom',.4,.55);Sfx.cue('magic',.3,.5);const e=[pl.x,pl.y+1.9,pl.z];let n=0;
  for(const f of[...foes]){if(f.dead||f.quiet)continue;const p=mid(f),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]);if(d>FAR||!seen(e,p,f.R))continue;if(proud(f)){f.stag=Math.max(f.stag||0,.35);continue}hurt(f,1.5,'beam');if(f.dead)continue;f.v.set(0,0,0);kneel.set(f,{t:4.2,x:f.p.x,z:f.p.z,w:d/90});n++}
  F.ring(pl.x,pl.y+.15,pl.z,FAR,{c:[1.5,.8,.2],life:1.1,a:.8});F.ring(pl.x,pl.y+.15,pl.z,FAR*.6,{c:DEEP,life:.8,a:.8});F.ring(pl.x,pl.y+1.6,pl.z,FAR*.4,{c:DEEP,life:.5,a:.5});F.puff(pl.x,pl.y+.3,pl.z,{n:46,v:17,flat:1,life:.8,size:.12,c:AU,a:1,add:1,drag:2,shape:2});F.puff(pl.x,pl.y+1.6,pl.z,{n:1,v:0,life:.25,size:5,c:DEEP,a:.5,add:1});if(pl.ground)F.dust(pl.x,pl.y,pl.z,1.6);blast(pl.x,pl.y+.4,pl.z,11,7,{up:.7,max:1700,kind:'none'});scare(pl.x,pl.z,60,6,pl.y);st.shake=Math.max(st.shake,.75);st.slow=.25;hooks.rumble(1,1,600);return n}

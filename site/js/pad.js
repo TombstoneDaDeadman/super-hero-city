@@ -6,7 +6,8 @@ export const pad={on:false,active:false,move:[0,0],look:[0,0],rise:false,sink:fa
 export const opt={look:'1',flip:'0',rumble:'1'};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('pad')||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem('pad',JSON.stringify(opt))}catch{}};
-let h,cur=-1,prev=new Array(18).fill(false),sel=null,open=null,rep=0,dir='',cx=.5,cy=.5,useCross=false,mod=0,blow=false,seen=new Map(),toastT=0,recentre=null;
+/* face buttons that were pressed together with L1 do nothing else until they are let go */const eat=new Set(),SLOT=[[SQUARE,1],[TRI,2],[CIRCLE,3],[X,4]];
+let h,cur=-1,prev=new Array(18).fill(false),sel=null,open=null,rep=0,dir='',cx=.5,cy=.5,useCross=false,mod=0,modT=0,seen=new Map(),toastT=0,recentre=null;
 
 // Some browsers hand over a PS4 pad unsorted, so put its buttons in the standard order.
 function read(g){const v=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.4)},a=i=>g.axes[i]||0;
@@ -46,18 +47,21 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
   // with more than one pad, the last one touched is in charge
   let best=null;for(const g of list){const r=read(g),busy=r.b.some(Boolean)||r.ax.some(a=>Math.abs(a)>.35);if(busy)seen.set(g.index,performance.now());if(!best||(seen.get(g.index)||0)>(seen.get(best.g.index)||0))best={g,r,busy}}
   const was=pad.on;pad.on=!!best;
-  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=false;mod=0;blow=false;$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
+  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
   if(!was)toast('Controller connected. Press Options to see the buttons.');
   const {g,r,busy}=best;if(cur!==g.index||!was){cur=g.index;$('#padState').textContent='Controller connected. Press a button to see it light up.'}
   if(busy)use(true);pad.b=r.b;const hit=i=>pad.b[i]&&!prev[i],ax=r.ax;
-  pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=pad.gale=false;
+  pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=pad.gale=pad.travel=pad.slots=false;
   if(!h.playing()){if(hit(X)||hit(OPTIONS))$('#go').hidden||$('#go').click()}
   else if(!menus(dt,hit,ax)){$('#cross').hidden=true;
     pad.move=stick(ax[0],ax[1],.15,1.25);const l=stick(ax[2],ax[3],.12,1.9),k=[.6,1,1.5][+opt.look]??1;pad.look=[l[0]*3.1*k*dt,l[1]*2*k*dt*(opt.flip==='1'?-1:1)];
     if(l[0]||l[1])recentre=null;h.turn(pad.look[0],pad.look[1]);
-    /* Thor: L1 held is his hand on the wind, a tap still centres the view */const wind=h.wind?.();if(wind){if(hit(L1))mod=1;if(mod&&pad.b[L1]&&(hit(TRI)||hit(SQUARE)))mod=2;if(!pad.b[L1]){if(mod===1)recentre=h.face();mod=0}}else{mod=0;if(hit(L1))recentre=h.face()}if(!pad.b[SQUARE])blow=false;else if(wind&&pad.b[L1]&&hit(SQUARE))blow=true;pad.gale=blow&&wind&&pad.b[L1];if(recentre!=null){let d=recentre-h.yaw();d=Math.atan2(Math.sin(d),Math.cos(d));const q=1-Math.exp(-dt*10);h.turn(d*q,h.pitch()*q+.08*q);if(Math.abs(d)<.02)recentre=null}
-    if(hit(X))h.jump();if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(CIRCLE))h.use();if(hit(R3))h.first();if(hit(UP))h.time();if(hit(DOWN))h.down();
+    /* L1 held opens the four special powers, a tap centres the view */const L=pad.b[L1];for(const i of eat)if(!pad.b[i])eat.delete(i);if(hit(L1)){mod=1;modT=0}if(L){modT+=dt;if(modT>.35)mod=2;for(const [i,n]of SLOT)if(hit(i)){mod=2;eat.add(i);h.spell(n)}}else{if(mod===1)recentre=h.face();mod=0}
+    pad.slots=L&&(mod===2||modT>.12);pad.gale=L&&eat.has(SQUARE);const tap=i=>hit(i)&&!eat.has(i),down=i=>pad.b[i]&&!eat.has(i);if(recentre!=null){let d=recentre-h.yaw();d=Math.atan2(Math.sin(d),Math.cos(d));const q=1-Math.exp(-dt*10);h.turn(d*q,h.pitch()*q+.08*q);if(Math.abs(d)<.02)recentre=null}
+    /* the same job for every hero; heroes.js knows what each of them does with it */
+    if(tap(X))h.jump();if(tap(CIRCLE))h.down();if(tap(SQUARE))h.press('melee');if(tap(TRI))h.hands();
+    if(hit(L2))h.press('aim');if(hit(R2))h.press('fire');if(hit(R1))h.press('a3');
+    if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(R3))h.first();if(hit(UP))h.call();if(hit(DOWN))h.self();if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);
     if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
-    if(hit(SQUARE)&&!blow)h.press('melee');if(hit(TRI)){if(wind&&pad.b[L1])h.tornado();else h.press('tri')}if(hit(L2))h.press('aim');if(hit(R1))h.press('a3');if(hit(R2))h.press('fire');if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.melee=pad.b[SQUARE]&&!blow;
-    pad.rise=pad.b[X];pad.sink=pad.b[CIRCLE]}
+    pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.travel=pad.b[R1];pad.melee=down(SQUARE);pad.rise=down(X);pad.sink=down(CIRCLE)}
   prev=pad.b.slice()}
