@@ -16,6 +16,8 @@ function change(l,c){let best=null,score=0;const [a0,g0]=lead(l,c),v0=l.v0*c.wan
  if(!best){c.cool=R.r(1,3);return l}
  l.cars.splice(l.cars.indexOf(c),1);let i=-1,d=1e9;best.cars.forEach((o,k)=>{const q=ahead(best,c,o);if(q<d){d=q;i=k}});best.cars.splice(i+1,0,c);l.leaving.push(c);c.from=l;c.l=best;c.lat0=c.lat=l.c-best.c;c.lt=0;c.cool=R.r(7,22);return best}
 const settle=c=>{if(c.from){const a=c.from.leaving,i=a.indexOf(c);if(i>=0)a.splice(i,1);c.from=null}};
+/** a district nobody drives into: x, z, r. Who is inside drives out */
+let shut=null;export const shutOff=(x,z,r)=>{shut=x==null?null:{x,z,r}};const inside=(l,s)=>{const a=l.axis==='z'?l.c-shut.x:s-shut.x,b=l.axis==='z'?s-shut.z:l.c-shut.z;return a*a+b*b<shut.r*shut.r};
 /** a car lifted out of the traffic leaves no ghost behind */
 export const forget=settle;
 /** move every car along its lane. go: 2 green, 1 yellow, 0 red */
@@ -26,6 +28,7 @@ export function drive(lanes,dt,time,ph,pl){for(const l of lanes){const go=l.axis
   // another lane? only with clear road, never at a junction
   c.cool-=dt;if(c.cool<0&&c.lt>=1&&c.v>4&&l.side.length&&near>c.v*TC+3&&line>40)change(l,c);
   const L=c.l,[a,g]=lead(L,c);let gap=Math.min(line,g-c.room*.5-.4);
+  /* closed road ahead */if(shut&&!inside(L,c.s))for(let d=0;d<30;d+=5)if(inside(L,c.s+(d+half(c)+1)*l.dir)){gap=Math.min(gap,d);break}
   const me=L.c+c.lat;let plD=1e9;if(pl){const lt=(z?pl.x:pl.z)-me,d=((z?pl.z:pl.x)-c.s)*l.dir;if(Math.abs(lt)<1.7&&d>2.4&&d<33.4&&pl.y<G(pl.x,pl.z)+2.2)gap=Math.min(gap,d-4.4);if(Math.abs(lt)<1.4&&d>0&&d<9&&pl.y<c.pos[1]+(c.k===2?2.8:1.4)&&pl.y>c.pos[1]-2)plD=Math.max(0,d-half(c)-.32)}
   let v0=l.v0*c.want*(1+.07*Math.sin(time*.11+c.ph));
   // nobody likes to sit beside another car: the one slightly behind hangs back a little until it is clear
@@ -33,6 +36,6 @@ export function drive(lanes,dt,time,ph,pl){for(const l of lanes){const go=l.axis
   let tv=gap<.3?0:Math.min(v0,Math.sqrt(5.2*gap));if(a&&g<40)tv=Math.min(tv,Math.max(0,a.v+(g-c.room)/c.head));
   // it takes a moment to notice that the way is clear
   if(c.v<.15){if(tv<1.2){c.wait=c.slow;tv=0}else if(c.wait>0){c.wait-=dt;tv=0}}
-  c.v=Math.max(0,c.v+clamp(tv-c.v,-9*dt,c.acc*dt));let go1=Math.min(c.v*dt,plD);/* never into the player or the car ahead */if(g<.8)go1=Math.min(go1,Math.max(0,g-.35));if(go1<c.v*dt)c.v=go1/dt;c.s+=go1*l.dir;if(l.dir>0&&c.s>l.hi)c.s-=len;else if(l.dir<0&&c.s<l.lo)c.s+=len;
+  c.v=Math.max(0,c.v+clamp(tv-c.v,-9*dt,c.acc*dt));let go1=Math.min(c.v*dt,plD);/* never into the player or the car ahead */if(g<.8)go1=Math.min(go1,Math.max(0,g-.35));if(go1<c.v*dt)c.v=go1/dt;c.s+=go1*l.dir;if(shut&&(l.dir>0?c.s>l.hi:c.s<l.lo)&&inside(l,l.dir>0?c.s-len:c.s+len)){c.s=l.dir>0?l.hi:l.lo;c.v=0}if(l.dir>0&&c.s>l.hi)c.s-=len;else if(l.dir<0&&c.s<l.lo)c.s+=len;
   // slide across, nose first
   if(c.lt<1){const was=c.lat;c.lt=Math.min(1,c.lt+go1/(TC*8));const k=c.lt;c.lat=c.lat0*(1-k*k*(3-2*k));c.turn=go1>1e-5?Math.atan2(c.lat-was,go1):c.turn;if(c.lt>.72)settle(c)}else{c.lat=0;c.turn=0}}}}

@@ -10,9 +10,9 @@ const S=Br.S;let hurt1=0,deck1=0;try{while(M.on&&T<LIM&&!(UNTIL)){if(++nn%40===0
  /* the stranger: let him swing, brace late, hit him while he is open */const th=S.thor;if(th&&th.act!==wasAct){wasAct=th.act;if(wasAct)acts[wasAct]=(acts[wasAct]||0)+1}
  if(th&&H.st.still||S.wave>5&&M.cine){step();continue}
  if(MODE.startsWith('thoridle')&&th&&S.wave<10){step();continue}
- if(th){const d=Math.hypot(th.p.x-pl.x,th.p.z-pl.z),D3=th.dist(pl.x,pl.y+1,pl.z),yaw=()=>{pl.yaw=Math.atan2(th.p.x-pl.x,-(th.p.z-pl.z))};if(MODE==='thorlose'&&!lost[S.wave]&&S.wave>6&&(M.boss||/right behind/.test(M.goal))){lost[S.wave]=1;run(1.5);M.hp=-60;run(1.2);log.push('LOSE in '+S.wave+' hp '+f1(M.hp)+' retries '+S.stats.retries+' thor '+!!S.thor+' still '+H.st.still);continue}
-  if(/right behind/.test(M.goal)){yaw();aim(1);step();continue}
-  if(/Now\. Hit/.test(M.goal)){yaw();face(th.p,1);H.press('melee');run(.3);continue}
+ if(th){const d=Math.hypot(th.p.x-pl.x,th.p.z-pl.z),D3=th.dist(pl.x,pl.y+1,pl.z),yaw=()=>{pl.yaw=Math.atan2(th.p.x-pl.x,-(th.p.z-pl.z))};if(MODE==='thorlose'&&!lost[S.wave]&&S.wave>6&&(M.boss||/until the bus/.test(M.goal))){lost[S.wave]=1;run(1.5);M.hp=-60;run(1.2);log.push('LOSE in '+S.wave+' hp '+f1(M.hp)+' retries '+S.stats.retries+' thor '+!!S.thor+' still '+H.st.still);continue}
+  if(/until the bus/.test(M.goal)){yaw();aim(1);step();continue}
+  if(/get one blow/.test(M.goal)){yaw();face(th.p,1);H.press('melee');run(.3);continue}
   face(th.p,1);if(th.wind>0&&th.act&&th.act!=='lance'&&D3<9&&th.wind<.2&&!(Fd.S.broken>0)){yaw();aim(1);run(.34);aim(0);continue}if(th.fall>0||th.marks.length&&th.marks.some(m=>m.t<.25&&Math.hypot(m.x-pl.x,m.z-pl.z)<3)){k.KeyD=1;k.ShiftLeft=1;step();continue}
   if(th.wind>0&&th.act==='lance'){k.KeyD=1;step();continue}
   if(th.open>0||th.late>.25||th.stag>0||S.wave===8&&D3<13&&!th.wind){H.press('melee');run(.1);continue}

@@ -157,7 +157,9 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   else if(m<19.5){ // knitted
    float k=fract(R.y*78.),j=fract((R.x+R.z*.7)*62.+.5*floor(R.y*78.));c*=1.-rl*.28*(smoothstep(.3,.0,k)+smoothstep(.25,.0,j));if(pt>.5&&pt<1.5){vec2 g=vec2((R.x+R.z)*24.,(R.y-1.30)*24.);float a=abs(fract(g.x)-.5)*2.+abs(fract(g.y)-.5)*2.;c=mix(c,vC2.rgb,step(abs(R.y-1.31),.062)*step(.9,a));c=mix(c,vC2.rgb,step(abs(abs(R.y-1.31)-.075),.005));}else if(pt>1.5)c=mix(c,vC2.rgb,step(.5,fract(R.y*9.)));c*=1.-.25*step(R.y,.925)*step(.5,fract((R.x+R.z)*110.));
   }else if(m<20.5){gR=.6;vec2 g=vec2(R.x+R.z*.8,R.y);if(pt>.5&&pt<1.5){vec2 q=fract(g*28.+.5*vec2(floor(g.y*28.),0.))-.5;c=mix(c,vC2.rgb,step(length(q),.20));}else if(pt>1.5){vec2 i=floor(g*17.),q=fract(g*17.)-.5-.25*(vec2(h21(i),h21(i+7.))-.5);float a=atan(q.y,q.x);c=mix(c,mix(vC2.rgb,vec3(.8,.75,.3),step(length(q),.07)),step(length(q),.22+.08*cos(a*5.)));}if(R.z<0.)c*=1.-.22*lin(R.x,.0010);}
-  if(m>9.5&&m<14.)c*=1.;
+  if(pt>4.5&&pt<5.5){ // bands that throw the light back, over the shoulders and round the body
+   float b=max(step(abs(R.y-1.075),.027),step(abs(R.y-1.215),.027));b=max(b,step(abs(ax-.098),.022)*step(1.215,R.y)*step(ax,.17));if(ax>.205)b=step(abs(ax-.345),.030);float e=max(max(step(abs(R.y-1.075),.041),step(abs(R.y-1.215),.041)),step(abs(ax-.098),.034)*step(1.215,R.y)*step(ax,.17));if(ax>.205)e=step(abs(ax-.345),.044);c=mix(c,vec3(.62,.80,.05),max(0.,e-b));c=mix(c,vec3(.50,.52,.54)*(.85+.25*step(.5,fract((R.x+R.y)*190.))),b);gR=mix(gR,.4,b);gE+=b*vec3(.55,.60,.66)*(.10+.35*uNight)*(1.-gz);}
+  else if(pt>5.5&&pt<6.5){if(R.z<0.){vec2 g=vec2(R.x-.082,R.y-1.355);float d=length(g*vec2(1.,.8));c=mix(c,vec3(.78,.62,.26),step(d,.021));if(d<.021){gM=.9;gR=.3;}c=mix(c,vec3(.015,.018,.03),step(ax,.014)*step(R.y,1.47));}}
  }else if(m<22.5){ // dress
   gR=.72;c*=.88+.2*vn(R.xy*6.+R.z*7.);vec2 g=vec2(atan(R.x,R.z)*1.3,R.y*5.5)*2.6;if(pt>.5&&pt<1.5){vec2 q=fract(g+.5*vec2(floor(g.y),0.))-.5;c=mix(c,vC2.rgb,step(length(q),.17));}else if(pt>1.5&&pt<2.5){vec2 i=floor(g*1.2),q=fract(g*1.2)-.5-.3*(vec2(h21(i),h21(i+7.))-.5);float a=atan(q.y,q.x)+h21(i)*6.;c=mix(c,vec3(.05,.12,.04),step(length(q-vec2(.16,-.12)),.13));c=mix(c,mix(vC2.rgb,vec3(.8,.7,.25),step(length(q),.08)),step(length(q),.25+.09*cos(a*5.)));}else if(pt>2.5)c=mix(c,vC2.rgb,step(.5,fract(R.y*13.)));
   c*=1.-.35*lin(R.y-1.05,.004);
@@ -175,7 +177,8 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   }else{c*=.88+.2*vn(R.xy*8.+R.z*6.);if(pt>.5){vec2 g=vec2(atan(R.x,R.z)*2.2,R.y*13.);c=mix(c,vC2.rgb,.45*step(.55,fract(g.x*1.9))+.45*step(.55,fract(g.y)));}}
  }else if(m<45.5){ // hair and hats
   if(m<41.5||m>43.5&&m<44.5){float a=atan(R.x,R.z-.01)+.0*R.y;float s1=vn(vec2(a*64.+3.*vn(R.xy*22.),R.y*(m>40.5?60.:14.)+R.z*9.)),s2=vn(vec2(a*170.,R.y*30.));c*=.45+.75*s1+.35*s2;gR=.46;vec3 L=normalize(uSun+V);float t=abs(dot(WN,normalize(vec3(L.x,L.y,L.z))));gE+=(c*.9+.02)*pow(smoothstep(.55,1.,t),3.)*(.35+.65*s1)*.35*uDay;gN+=vec3(s1-.5,0.,s2-.5)*.5;if(m>40.5&&m<41.5)gR=.85;}
-  else if(m<42.5){c*=.85+.2*vn(R.xy*300.);if(R.z<-.06&&R.y>1.705){vec2 g=vec2(R.x,R.y-1.732)/.022;c=mix(c,vec3(.75),step(length(g),1.)*step(.45,fract(length(g)*1.7+vQ.x*.3)));}c*=1.-.35*lin(sin(atan(R.x,R.z-.01)*3.),.05)*step(1.70,R.y);}
+  else if(m<42.5&&vQ.x>4.5&&vQ.x<5.5){gR=.32;c*=.93+.1*vn(R.xz*40.+R.y*30.);c=mix(c,vec3(.03),.5*smoothstep(.62,.8,vn(R.xz*90.+R.y*70.)));gE+=skyCol(reflect(-V,WN))*.035*uDay;if(R.z<-.09&&R.y>1.715&&R.y<1.752&&ax<.022)c=vec3(.03,.07,.16);}
+  else if(m<42.5){c*=.85+.2*vn(R.xy*300.);if(vQ.x>5.5){c=mix(c,vec3(.75,.60,.25),step(length(vec2(R.x,(R.y-1.732)*.8)),.013)*step(R.z,-.06));}else if(R.z<-.06&&R.y>1.705){vec2 g=vec2(R.x,R.y-1.732)/.022;c=mix(c,vec3(.75),step(length(g),1.)*step(.45,fract(length(g)*1.7+vQ.x*.3)));}c*=1.-.35*lin(sin(atan(R.x,R.z-.01)*3.),.05)*step(1.70,R.y);}
   else if(m<43.5){c*=.7+.45*step(.5,fract(atan(R.x,R.z-.01)*11.));if(vQ.x>.5&&vQ.x<1.5)c=mix(c,vec3(.7),step(abs(R.y-1.735),.008));}
   else c*=.86+.22*vn(R.xy*20.);
  }else if(m<54.5){ // shoes and belts
@@ -210,7 +213,7 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
  if(m>.5)gE+=c*pow(gz,3.)*.06*uMid;gE+=sp*vec3(.9)*(.25+.75*uDay);c*=mix(1.,vAO,.55);gE*=mix(1.,vAO,.4);gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`;
 const FARC=`vec3 R=vR,c=vC;float m=vMt,ax=abs(R.x),pt=vQ.z;gR=.8;c*=.86+.26*vn(vWP.xy*9.+vWP.z*7.);vec3 gold=vec3(.80,.50,.16);
  if(m<.5){gR=.55;if(R.z<-.05&&R.y>1.52){vec3 hc=vC2.rgb;c=mix(c,vec3(.03),.8*smoothstep(.011,.006,length(vec2(ax-.0315,(R.y-1.639)*1.7))));c=mix(c,hc*.6,.6*smoothstep(.005,.003,abs(R.y-1.660))*step(.012,ax)*step(ax,.05));c=mix(c,c*vec3(.7,.42,.40),smoothstep(.008,.005,abs(R.y-1.576))*step(ax,.021));}gE+=c*vec3(1.,.32,.2)*.045*uDay;}
- else if(m<20.5){if(m<10.5&&pt>.5&&pt<1.5)c=mix(c,vC2.rgb,.5);if(m>18.5&&pt>1.5)c=mix(c,vC2.rgb,step(.5,fract(R.y*9.)));if(m>17.5&&m<18.5){gR=.45;if(pt>.5)c=mix(c,vC2.rgb,step(1.30,R.y));}}
+ else if(m<20.5){if(pt>4.5&&pt<5.5){float b=max(step(abs(R.y-1.075),.030),step(abs(R.y-1.215),.030));b=max(b,step(abs(ax-.098),.024)*step(1.215,R.y));if(ax>.205)b=step(abs(ax-.345),.032);c=mix(c,vec3(.52,.54,.56),b);gE+=b*vec3(.55,.6,.66)*(.08+.3*uNight);}else if(m<10.5&&pt>.5&&pt<1.5)c=mix(c,vC2.rgb,.5);if(m>18.5&&pt>1.5)c=mix(c,vC2.rgb,step(.5,fract(R.y*9.)));if(m>17.5&&m<18.5){gR=.45;if(pt>.5)c=mix(c,vC2.rgb,step(1.30,R.y));}}
  else if(m>21.5&&m<22.5){if(pt>.5)c=mix(c,vC2.rgb,.3);}
  else if(m>29.5&&m<30.5){if(pt<.5)c*=1.12;}else if(m>39.5&&m<41.5||m>43.5&&m<44.5){c*=.75;gR=.6;}
  else if(m>49.5&&m<50.5){if(R.y<.028)c=vec3(.6);}
@@ -227,7 +230,13 @@ export const pieces=()=>geos,PAINTS={VARY,VD:VD.replace('ao();','aO;'),PAINT,NEA
 /** fetch and unpack the pieces, once */
 export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};
  for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}
- nearM=make(true);farM=make(false);depM=depth()})()}
+ hard();nearM=make(true);farM=make(false);depM=depth()})()}
+/** a hard hat, turned on the lathe: crown, a rib over the top, and a brim that is longer in front */
+function hard(){const p=[],n=[],a=[],o=[],ix=[],N=36,V=[[0,1.803],[.030,1.801],[.058,1.791],[.082,1.771],[.097,1.744],[.103,1.716],[.104,1.698],[.121,1.690],[.120,1.684],[.100,1.688]];
+ for(const [r,y] of V)for(let i=0;i<=N;i++){const t=i/N*6.28319,s=Math.sin(t),c=-Math.cos(t),front=Math.max(0,-c),brim=r>.11?1:0,rib=y>1.735?Math.exp(-Math.pow(r*s/.016,2))*.006:0;p.push(r*s*.96,y+rib-brim*front*.006,.006+r*c*1.16-brim*front*front*.030);n.push(0,0,0);a.push(42,3,255,0);o.push(y<1.689?.35:.95)}
+ const W=N+1;for(let j=0;j<V.length-1;j++)for(let i=0;i<N;i++){const q=j*W+i;ix.push(q,q+1,q+W,q+1,q+W+1,q+W)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();let nn=g.attributes.normal.array;if(nn[(5*W+9)*3]*p[(5*W+9)*3]<0){for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}g.setIndex(ix);g.computeVertexNormals();nn=g.attributes.normal.array}
+ geos.h_hard={p:new Float32Array(p),n:new Float32Array(nn),o:new Float32Array(o),a:new Uint8Array(a),i:new Uint16Array(ix)}}
 function mesh(name,cap,near){const d=geos[name],g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));g.setAttribute('normal',new T.BufferAttribute(d.n,3));const am=d.am||=Uint16Array.from(d.a,(q,j)=>j%4===1?q+16*Math.round(clamp(d.o[j>>2],0,1)*4095):q);g.setAttribute('aM',new T.BufferAttribute(am,4));g.setIndex(new T.BufferAttribute(d.i,1));
  const b=new T.InstancedInterleavedBuffer(new Float32Array(cap*NF),NF);b.setUsage(T.DynamicDrawUsage);FIELDS.forEach((f,i)=>g.setAttribute(f,new T.InterleavedBufferAttribute(b,4,i*4)));
  const m=new T.InstancedMesh(g,near?nearM:farM,cap);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.customDepthMaterial=depM;m.castShadow=!near;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.visible=false;m.name=name;m.userData.dyn=1;
@@ -293,6 +302,9 @@ export function citizen(R){const f=R.c(.5),b=f?'f':'m',o={f,age:R()**1.4,bw:f?R.
   near.push(shoe||(R.c(.55)?'s_fsneak':'s_fboot'))}
  near.push(arms,'phone_'+b);const a=far==='fm_coat'||far==='ff_coat'||near.includes(b+'_puffer')?.3+R():R();if(a<.14)near.push('pack_'+b);else if(a<.24)near.push('satchel_'+b);else if(f&&a<.52)near.push('bag');if(R.c(.35)&&!near.includes('h_hijab')&&(far.endsWith('coat')||far==='fm_suit'||near.includes('f_sweater')||near.includes('f_blazer')))near.push('scarf_'+b);
  return{far,near,old:o.age>.8,f,v:v28(R(),o)}}
+/** people with a job. pattern 5: a jacket that is meant to be seen; print 5: a hard hat, 6: a police cap */
+export function crew(kind){const w=kind==='worker',o={f:false,age:w?.55:.3,bw:w?1.12:1.06,belly:w?.35:0,skin:SKIN[w?5:2],face:.8,hair:C('#1d140e'),crop:1,top:w?C('#f2560c'):C('#1b2740'),pat:w?5:6,acc:w?C('#f0b310'):C('#141c30'),print:w?5:6,leg:w?C('#26364f'):C('#161c2b'),cloth:w?0:1};
+ return{far:w?'fm_hoodie':'fm_shirt',near:['head_m','hand_m',w?'h_hard':'h_cap',w?'m_hoodie':'m_shirt','m_jeans','s_boot',...(w?['beard']:[])],old:false,f:false,v:v28(w?.37:.61,o)}}
 const WOOL=cs(['#2f6f78','#7a4a2e','#c9b48c','#274b63','#8a6a3a','#6a2f2c','#3d5a4a','#d8cdb4','#44506a','#9a5a34','#5a3f5e','#2f3a44']),LINEN=cs(['#d8cdb4','#b9a57e','#8f9aa0','#c7bda6','#6f7f78']),CLOAK=cs(['#1f5a68','#23385c','#6a1f1c','#3b2c22','#2f4636','#4a4d55']),NORSE=cs(['#c79a55','#a8733a','#6b4526','#d9c08a','#8f4a28','#4a2f1b','#201712','#8c3f1c'],1);
 /** one of the gods of Asgard, or a guard */
 export function asgardian(R,guard){const f=!guard&&R.c(.48),b=f?'f':'m',o={f,age:R()**1.5,bw:f?R.r(.95,1.08):R.r(1.0,1.15),belly:!f&&!guard&&R.c(.2)?R.r(.2,.8):0,face:f?R.r(0,.7):R.r(.2,.8),pat:0,print:0,cloth:1},k=R.c(.72)?R.i(0,2):R.i(3,7),near=['head_'+b,'hand_'+b];
