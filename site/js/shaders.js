@@ -2,9 +2,9 @@
 import * as T from 'three';
 import {STY} from './plan.js';
 const c3=h=>new T.Color(h),d3=(az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
-export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()},/* hub of the big wheel */uHub:{value:new T.Vector3()},/* flash of a firework: where and how bright */uFlP:{value:new T.Vector3(0,99,0)},uFlC:{value:c3('#000')},/* boats under way: x, z, heading, strength of wake */uBo:{value:Array.from({length:10},()=>new T.Vector4())}};
+export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},/* the same for Brickhaven, which has its own part of the sheet; uFI: 1 in the city */uFN:{value:new T.Matrix4()},uFI:{value:0},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()},/* hub of the big wheel */uHub:{value:new T.Vector3()},/* flash of a firework: where and how bright */uFlP:{value:new T.Vector3(0,99,0)},uFlC:{value:c3('#000')},/* boats under way: x, z, heading, strength of wake */uBo:{value:Array.from({length:10},()=>new T.Vector4())}};
 /* weather: wetness, lying snow, falling rain, wind; gloom of the clouds, a flash behind them, the city's heights from above */Object.assign(U,{uWx:{value:new T.Vector4()},uGlo:{value:0},uFla:{value:0},uTop:{value:null},/* white-out of a blizzard */uWhi:{value:0},/* where the wind blows to */uWd:{value:new T.Vector2(.86,.5)}});
-export const TOP={x:-830,z:-1030,w:1400,d:2060,y:459,h:470,glsl:'float topY(vec2 p){vec2 q=(p-vec2(-830.,-1030.))/vec2(1400.,2060.);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -11.;return 459.-texture2D(uTop,vec2(q.x,1.-q.y)).r*470.;}'};
+export const TOP={x:-830,z:-1030,w:2840,d:2060,y:459,h:470,glsl:'float topY(vec2 p){vec2 q=(p-vec2(-830.,-1030.))/vec2(2840.,2060.);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -11.;return 459.-texture2D(uTop,vec2(q.x,1.-q.y)).r*470.;}'};
 export const PRESETS=[
  {name:'Midday',zen:'#2a5c9f',mid:'#6d9cc9',hor:'#bccfdc',glow:'#ffeccb',cloud:'#ffffff',sun:d3(215,44),si:7.6,sc:'#ffecd2',hemi:2.3,hs:'#b4c6de',hg:'#857b6e',night:0,lit:.10,exp:1.12,fog:.00024},
  {name:'Violet dusk',zen:'#33559c',mid:'#8184bd',hor:'#d6a8ac',glow:'#ffab7c',cloud:'#f0b0bd',sun:d3(243,11),si:3.8,sc:'#ffa878',hemi:1.6,hs:'#9ba4d6',hg:'#8c7168',night:.62,lit:.42,exp:1.5,fog:.00036},
@@ -20,15 +20,15 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
 vec3 skyCol(vec3 d){float h=clamp(d.y,0.,1.);vec3 c=mix(uHor,uMid,smoothstep(0.,.24,h));c=mix(c,uZen,smoothstep(.14,.8,h));
  float az=max(dot(normalize(d.xz+1e-5),normalize(uSun.xz)),0.);c=mix(c,uGlow,pow(az,3.)*exp(-h*6.5)*.85*(1.-.8*uDay));c+=uGlow*pow(max(dot(d,uSun),0.),48.)*.35;return c;}
-vec3 haze(vec3 c,vec3 p){if(uHigh>0.&&uNight>0.&&p.y<30.){/* street light seen from above */float pk=step(uPk.x,p.x)*step(p.x,uPk.z)*step(uPk.y,p.z)*step(p.z,uPk.w);c+=vec3(1.,.52,.18)*uHigh*uNight*uNight*(1.-smoothstep(7.,24.,p.y))*(abs(p.x)<560.&&abs(p.z)<1010.?1.-.93*pk:.07)*(.10+.75*pow(vn(p.xz*.045),2.)+.35*step(.93,h21(floor(p.xz*.16))));}if(uCut>0.&&p.y<420.){/* from high up the far shores dissolve into the drawn Earth */float e=max(abs(p.x)-1250.,abs(p.z)-1250.)/650.+(vn(p.xz*.006)-.5)*.6;if(e>h21(gl_FragCoord.xy))discard;}vec3 d=p-cameraPosition;float L=length(d);float hc=clamp((cameraPosition.y-60.)/420.,0.,1.);float f=1.-exp(-pow(L*uFog*mix(1.,.5,hc),1.35)*exp(-max(p.y-30.,0.)*.0028));vec3 dn=d/max(L,.001);dn.y=max(dn.y*.5,.015);c=mix(c,skyCol(normalize(dn)),clamp(f,0.,1.));return uVeil>0.?mix(c,uCloud*(.35+.65*uDay)+uMid*.2,1.-exp(-L*uVeil*uVeil*.09)):c;}
+vec3 haze(vec3 c,vec3 p){if(uHigh>0.&&uNight>0.&&p.y<30.){/* street light seen from above */float pk=step(uPk.x,p.x)*step(p.x,uPk.z)*step(uPk.y,p.z)*step(p.z,uPk.w);c+=vec3(1.,.52,.18)*uHigh*uNight*uNight*(1.-smoothstep(7.,24.,p.y))*(abs(p.x)<560.&&abs(p.z)<1010.?1.-.93*pk:abs(p.x-1451.)<440.&&abs(p.z-144.)<665.?.85:.07)*(.10+.75*pow(vn(p.xz*.045),2.)+.35*step(.93,h21(floor(p.xz*.16))));}if(uCut>0.&&p.y<420.){/* from high up the far shores dissolve into the drawn Earth */float e=max(max(p.x-2060.,-p.x-1250.),abs(p.z)-1250.)/650.+(vn(p.xz*.006)-.5)*.6;if(e>h21(gl_FragCoord.xy))discard;}vec3 d=p-cameraPosition;float L=length(d);float hc=clamp((cameraPosition.y-60.)/420.,0.,1.);float f=1.-exp(-pow(L*uFog*mix(1.,.5,hc),1.35)*exp(-max(p.y-30.,0.)*.0028));vec3 dn=d/max(L,.001);dn.y=max(dn.y*.5,.015);c=mix(c,skyCol(normalize(dn)),clamp(f,0.,1.));return uVeil>0.?mix(c,uCloud*(.35+.65*uDay)+uMid*.2,1.-exp(-L*uVeil*uVeil*.09)):c;}
 vec3 envCol(vec3 R,float sd){vec3 c=skyCol(vec3(R.x,abs(R.y)+.02,R.z));float a=ang(R.z,R.x)*8.+sd*40.;float k=floor(a),y=R.y/max(length(R.xz),.2),h=.1+.75*h11(k)*h11(k*3.1+sd*9.);
  if(y<h){vec2 g=vec2(fract(a)*5.,y*15.);float aw=1.-smoothstep(.15,.6,max(fwidth(R.x)+fwidth(R.z),fwidth(y))*15.);float w=mix(.45,step(.3,fract(g.x))*step(.35,fract(g.y)),aw),on=mix(.3,1.,aw)*step(1.-uLit*.8,h21(floor(g)+k));vec3 b=mix(uMid,uHor,.6)*(.14+.2*h11(k*7.))*(.55+.45*uDay);b=mix(b,b*.72,w)+w*on*vec3(1.,.72,.45)*.3*uNight;c=mix(c,b,smoothstep(h,h-.03,y)*.92);}
  return R.y<0.?c*mix(1.,.4,smoothstep(0.,-.2,R.y)):c;}
 float bw(float x,float w){return 1.-smoothstep(w,w+1.,x);} 
 float line(float d,float w,float fw){return 1.-smoothstep(w-fw,w+fw,abs(d));}
 `;
-const FAR=`uniform sampler2D uFS;uniform mat4 uFM;uniform vec4 uFC;uniform float uFD;float gFar=1.;
-float farSh(vec3 p,vec3 n){float w=uFC.w*smoothstep(uFC.z*.62,uFC.z*.9,distance(p.xz,uFC.xy));if(w<=0.)return 1.;vec3 s=(uFM*vec4(p+n*1.1,1.)).xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float r=0.;for(int i=0;i<4;i++){vec2 o=(vec2(mod(float(i),2.),floor(float(i)*.5))-.5)*1.1/4096.;r+=step(s.z-uFD,texture2D(uFS,s.xy+o).r);}return mix(1.,r*.25,w);}`;
+const FAR=`uniform sampler2D uFS;uniform mat4 uFM,uFN;uniform float uFI;uniform vec4 uFC;uniform float uFD;float gFar=1.;
+float farSh(vec3 p,vec3 n){float w=uFC.w*smoothstep(uFC.z*.62,uFC.z*.9,distance(p.xz,uFC.xy));if(w<=0.)return 1.;bool isl=uFI>.5&&p.x>770.;vec3 s=((isl?uFN:uFM)*vec4(p+n*1.1,1.)).xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;float r=0.;for(int i=0;i<4;i++){vec2 o=(vec2(mod(float(i),2.),floor(float(i)*.5))-.5)*1.1/4096.;r+=step(s.z-uFD,texture2D(uFS,vec2(isl?.571429+(s.x+o.x)*.428571:(s.x+o.x)*.571429,s.y+o.y)).r);}return mix(1.,r*.25,w);}`;
 const LFB=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=gFar;');
 const WX=`#ifndef USE_SKINNING
 if(uWx.x+uWx.y>.004&&vWN.y>.15){vec2 xz=vWP.xz+(vec2(vn(vWP.xz*2.3),vn(vWP.zx*2.3+9.))-.5)*1.1;float op=smoothstep(-1.3,-.4,vWP.y-topY(xz)),up=smoothstep(.15,.7,vWN.y),wD=distance(cameraPosition,vWP);
@@ -117,8 +117,10 @@ export const road=patch(new T.MeshStandardMaterial({}),'road',{vd:'attribute vec
  vec2 pc=floor(P.xz/vec2(5.3,8.1));float pr=h21(pc);vec2 pf=fract(P.xz/vec2(5.3,8.1));if(pr>.84){float e=step(.12,pf.x)*step(pf.x,.82)*step(.1,pf.y)*step(pf.y,.4+pr*.4);c=mix(c,vec3(.034,.034,.037)*(.9+.3*n2),e*.85);} // utility cuts
  float cr=abs(vn(P.xz*.33)+.5*vn(P.xz*.9)+.16*vn(P.xz*4.)+.05*vn(P.xz*15.)-.82);c=mix(c,vec3(.02),(1.-smoothstep(.002,.007+fw*.3,cr))*.6*smoothstep(.45,.6,vn(P.xz*.05+40.))*(1.-smoothstep(.05,.25,fw))); // sealed cracks
  float w=0.;bool av=t==0||t==3;
- if(t<=1||t==3){float al=min(s,L-s);
-  if(h>7.){ // avenue
+ if(t<=1||t==3||t==5){float al=min(s,L-s);
+  if(t==5){ // both ways: a double yellow line in the middle, parking at the kerbs
+   float tr=abs(abs(abs(a)-2.1)-.78);c*=1.-.15*(1.-smoothstep(.0,.3,tr));float y=line(abs(a)-.13,.05,fw)*step(7.,al);c=mix(c,vec3(.55,.33,.03),y*.8);w=line(abs(a)-(h-2.35),.05,fw)*step(9.,al)*.7;
+  }else if(h>7.){ // avenue
    float tr=abs(abs(fract(a/3.5)-.5)-.24);gSn=mix(.58,1.,smoothstep(.02,.13,tr));c*=1.-.16*(1.-smoothstep(.0,.11,tr));
    float dash=step(fract(s/9.),.36);for(int i=-1;i<=1;i++){if(t==3&&i==0)continue;w=max(w,line(a-float(i)*3.5,.065,fw)*dash*step(9.,al));}
    w=max(w,line(abs(a)-7.05,.05,fw)*step(9.,al)*.8);
@@ -130,7 +132,7 @@ export const road=patch(new T.MeshStandardMaterial({}),'road',{vd:'attribute vec
  }else if(t==4){w=0.;float y=line(abs(a)-.16,.06,fw);c=mix(c,vec3(.55,.33,.03),y*.8);w=line(abs(a)-5.4,.06,fw)*.7;}
  w*=.62+.38*smoothstep(.25,.6,vn(P.xz*2.6)+.35*nr*(vn(P.xz*19.)-.5)); // worn paint
  c=mix(c,vec3(.5,.5,.48),w*.85);
- if(t<4){vec2 mc=vec2(a-(h>7.?1.75:.1),mod(s,31.)-15.);if(t==3)mc.x-=2.6;float r=length(mc);if(r<.46){c=vec3(.05,.047,.045)*(.7+.6*step(.5,fract(mc.x*7.))*step(.5,fract(mc.y*7.)));gM=.4;gR=.45;}else if(r<.6)c*=.6;}
+ if(t<4||t==5){vec2 mc=vec2(a-(t==5?2.1:h>7.?1.75:.1),mod(s,31.)-15.);if(t==3)mc.x-=2.6;float r=length(mc);if(r<.46){c=vec3(.05,.047,.045)*(.7+.6*step(.5,fract(mc.x*7.))*step(.5,fract(mc.y*7.)));gM=.4;gR=.45;}else if(r<.6)c*=.6;}
  float gut=smoothstep(h-.7,h,abs(a));if(t!=1)c*=1.-.35*gut;
  float wet=smoothstep(.52,.74,fbm(P.xz*.045+3.))*.75+gut*.2;gR=mix(.9,.34,wet*max(uNight,.15));gN=nr*(1.-wet*.8)*vec3(vn(P.xz*46.)-.5,0.,vn(P.zx*46.+3.)-.5)*.6;gW=clamp((.18+wet)*uNight*.95,0.,.9);c*=1.-.35*wet*uNight;
  vec3 V=normalize(P-cameraPosition);float F=pow(clamp(1.-abs(V.y),0.,1.),5.);gE+=skyCol(vec3(V.x,abs(V.y)+.12,V.z))*F*(.08+.42*wet*uNight);
@@ -153,16 +155,17 @@ export const facade=patch(new T.MeshStandardMaterial({}),'facade',{uniforms:{uAc
  vec3 P=vWP,N=normalize(vWN);float D=distance(cameraPosition,P);vec3 base=vB.rgb;float id=vB.w;int s=int(vA.x+.5),fl=int(vC.x+.5);float sd=vA.y,bwm=vA.z,fh=vA.w,u=vU.x,v=vU.y;
  if(fl==2){for(int i=0;i<12;i++)if(abs(uAct[i]-id)<.5)discard;}
  vec2 fwv=fwidth(vU);float fw=max(fwv.x,fwv.y);vec3 V=normalize(P-cameraPosition),TT=vec3(N.z,0.,-N.x);vec3 d=vec3(dot(V,TT),V.y,max(-dot(V,N),.02));
- float near=1.-smoothstep(.03,.09,fw);vec3 c=base;bool masonry=s==0||s==7;gR=.86;
+ float near=1.-smoothstep(.03,.09,fw);vec3 c=base;bool masonry=s==0||s==7||s==9;gR=.86;
  float soot=fbm(vec2(u*.13+sd*40.,P.y*.05));
  // wall material
- if(masonry){vec2 b=vec2(u/.215,v/.0735);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h21(floor(b)+floor(sd*99.));c*=mix(1.,.72+.5*r,near);float mo=1.-step(.055,f.x)*step(.14,f.y);if(s==0)c=mix(c,vec3(.36,.33,.29),mo*near*.6);gN+=near*((s==0?1.:.12)*(TT*(1.-smoothstep(.05,.14,f.x))*-.5*(1.-smoothstep(.006,.022,fw))+vec3(0.,-1.,0.)*(1.-smoothstep(.12,.34,f.y))*.55)+(s==0?1.:.0)*(TT*(h11(r*91.)-.5)+vec3(0.,h11(r*37.)-.5,0.))*.16);
+ if(masonry){vec2 b=vec2(u/.215,v/.0735);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h21(floor(b)+floor(sd*99.));c*=mix(1.,.72+.5*r,near);float mo=1.-step(.055,f.x)*step(.14,f.y);if(s!=7)c=mix(c,vec3(.36,.33,.29),mo*near*.6);gN+=near*((s!=7?1.:.12)*(TT*(1.-smoothstep(.05,.14,f.x))*-.5*(1.-smoothstep(.006,.022,fw))+vec3(0.,-1.,0.)*(1.-smoothstep(.12,.34,f.y))*.55)+(s!=7?1.:.0)*(TT*(h11(r*91.)-.5)+vec3(0.,h11(r*37.)-.5,0.))*.16);
    c*=.86+.3*soot;if(s==7){c=mix(c,base*(.8+.3*vn(vU*3.)),.8);float jn=line(fract(v/.62)-.5,.012,fw/.62);c*=1.-.3*jn*near;}}
  else if(s==1||s==6){float r=floor(v/.92);vec2 b=vec2(u/1.5+.5*mod(r,2.),v/.92);vec2 f=fract(b);c*=mix(1.,.92+.14*h21(floor(b)+sd*77.),near);float mo=1.-step(.012,f.x)*step(.018,f.y);c*=1.-.35*mo*near;c*=.84+.32*soot;c*=1.+.12*near*(vn(vU*18.)-.5);gN+=near*(TT*(vn(vU*13.)-.5)+vec3(0.,vn(vU*13.+5.)-.5,0.))*.22-near*vec3(0.,1.,0.)*(1.-smoothstep(.018,.05,f.y))*.6;}
+ else if(s==8){float r=v/.15,q=fract(r),k=1.-smoothstep(.15,.6,fw/.15);c*=.9+.14*h21(vec2(floor(r),floor(u/3.6+h11(floor(r))*3.)+sd*77.))*near;c*=1.-.5*k*smoothstep(.16,0.,q);c*=.86+.24*soot;gN.y-=k*.25;gR=.75;} // clapboards
  else if(s==2){c*=.93+.12*soot;c*=1.-.22*line(fract(u/bwm)-.5,.01,fw/bwm);gR=.55;}
  else if(s==4){c*=.9+.2*soot;gR=.6;}else{gR=.4;gM=.45;}
  c*=1.-.28*smoothstep(3.,0.,vC.z-v)*vn(vec2(u*1.7,v*.18)); // rain streaks under the parapet
- if((fl==1||fl==4)&&v>0.&&s!=7&&s!=0){float rr=v/.62;float q=fract(rr);float g=1.-smoothstep(.015,.035+fw,.5-abs(q-.5));c*=1.-.26*g*near;gN.y+=near*(.4*(1.-smoothstep(.03,.1,1.-q))-.4*(1.-smoothstep(.03,.1,q)));} // rusticated base
+ if((fl==1||fl==4)&&v>0.&&s!=7&&s!=0&&s<8){float rr=v/.62;float q=fract(rr);float g=1.-smoothstep(.015,.035+fw,.5-abs(q-.5));c*=1.-.26*g*near;gN.y+=near*(.4*(1.-smoothstep(.03,.1,1.-q))-.4*(1.-smoothstep(.03,.1,q)));} // rusticated base
  c*=1.-.3*smoothstep(1.3,0.,(vC.x>.5?max(v,0.):99.))*(.5+.5*fbm(vec2(u*.7,v*1.1))); // splash and grime at the foot
  bool win=false;vec4 R=winR(s);
  if(fl==0||fl==3||fl==2||(fl==4&&v>0.)){
@@ -173,7 +176,7 @@ export const facade=patch(new T.MeshStandardMaterial({}),'facade',{uniforms:{uAc
   // relief around the windows
   if(!shop){
    if(fl==0){float sh=(1.-far)*step(W.x-.06,f.x)*step(f.x,W.y+.06);c*=1.-.42*sh*smoothstep(W.z-.16,W.z-.05,f.y)*step(f.y,W.z-.04)*max(uDay,.35);}
-   if(s==0||s==7||fl==4){float ln=step(W.x-.05,f.x)*step(f.x,W.y+.05)*(step(W.w,f.y)*step(f.y,W.w+.065)+step(W.z-.04,f.y)*step(f.y,W.z));c=mix(c,s==0?vec3(.42,.38,.32):base*1.25,ln*(1.-far));if(mod(cell.y,5.)==4.)c*=1.+.1*step(.9,f.y);}
+   if(s==0||s>6||fl==4){float ln=step(W.x-.05,f.x)*step(f.x,W.y+.05)*(step(W.w,f.y)*step(f.y,W.w+.065)+step(W.z-.04,f.y)*step(f.y,W.z));if(s==8)ln=max(ln,step(W.x-.05,f.x)*step(f.x,W.y+.05)*step(W.z-.04,f.y)*step(f.y,W.w+.065));c=mix(c,s==0||s==9?vec3(.42,.38,.32):s==8?vec3(.62,.6,.55):base*1.25,ln*(1.-far));if(mod(cell.y,5.)==4.)c*=1.+.1*step(.9,f.y);}
    if(s==1){float sp=step(W.x,f.x)*step(f.x,W.y);c*=mix(1.,.5,sp*(1.-far));float pier=smoothstep(.0,.07,f.x)*smoothstep(1.,.93,f.x);c*=mix(1.,.8+.25*pier,1.-far);c*=mix(1.,.72,far*.5);}
    if(s==3){c=mix(base*.32,vec3(.55),step(f.x,.03)*(1.-far));}
    if(s==5){c=mix(base,base*1.8,step(f.x,.07)*(1.-far));}
@@ -199,9 +202,9 @@ export const facade=patch(new T.MeshStandardMaterial({}),'facade',{uniforms:{uAc
     vec3 rc=envCol(normalize(Rf+vec3(0.,-min(P.y,140.)*.0022,0.)),floor(P.x/70.)*.13+floor(P.z/70.)*.07);
     if(s==3)rc*=mix(vec3(1.),base*2.4+.25,.55);em=mix(em,rc,clamp(F,0.,1.));wc=vec3(.02);
     float su=dot(uSun,N);if(!shop&&fw<.3){vec2 q=p2+vec2(dot(uSun,TT),uSun.y)/max(su,.05)*dep;float shd=su>0.&&q.x>lo.x&&q.x<hi.x&&q.y<hi.y?1.:0.;em*=mix(1.,.62+.75*shd,uDay*.8+.1);}
-    if(!shop&&fw<.12){float mu=0.;if(s==0||s==7||s==1){mu=line(p2.y-mix(lo.y,hi.y,.5),.035,fw);mu=max(mu,step(p2.x,lo.x+.05)+step(hi.x-.05,p2.x)+step(p2.y,lo.y+.06)+step(hi.y-.05,p2.y));}
+    if(!shop&&fw<.12){float mu=0.;if(s==9){vec2 g=(p2-lo)/(hi-lo)*vec2(5.,5.);mu=max(line(fract(g.x)-.5,.035,fw*1.6),line(fract(g.y)-.5,.035,fw*1.6));mu=max(mu,step(p2.x,lo.x+.06)+step(hi.x-.06,p2.x));}else if(s==0||s==7||s==1||s==8){mu=line(p2.y-mix(lo.y,hi.y,.5),.035,fw);mu=max(mu,step(p2.x,lo.x+.05)+step(hi.x-.05,p2.x)+step(p2.y,lo.y+.06)+step(hi.y-.05,p2.y));}
       else if(s==4||s==6){mu=max(line(p2.x-mix(lo.x,hi.x,.5),.035,fw),line(p2.y-mix(lo.y,hi.y,.62),.035,fw));}else mu=step(p2.x,lo.x+.03);
-      mu=clamp(mu,0.,1.);wc=mix(wc,s==5?vec3(.03):s==4?base*.35:vec3(.3,.29,.27)*(s==0?step(.5,h11(sd*3.))+.2:.6),mu);em*=1.-mu;}
+      mu=clamp(mu,0.,1.);wc=mix(wc,s==5?vec3(.03):s==9?vec3(.06,.08,.075):s==8?vec3(.6):s==4?base*.35:vec3(.3,.29,.27)*(s==0?step(.5,h11(sd*3.))+.2:.6),mu);em*=1.-mu;}
    }
    if(shop&&fl==3){float g=step(.72,h11(sd*77.));if(g>.5&&!rev){ // steel shutter: curved slats, guide rails, a bottom bar, dirt, and paint on some of them
      float q=fract(v/.115),sf=1.-smoothstep(.2,.7,fwv.y/.115),h7=h21(cell+floor(sd*517.));vec2 lp=p-lo,ls=hi-lo;wc=mix(vec3(.2,.21,.22),vec3(.3,.27,.23),h11(h7*3.))*(.8+.3*fbm(vec2(u*.9,v*.7)));

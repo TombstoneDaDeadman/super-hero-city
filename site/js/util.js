@@ -2,6 +2,9 @@ import * as T from 'three';
 export const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export function RNG(s){s=s>>>0;const f=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   f.r=(a,b)=>a+(b-a)*f();f.i=(a,b)=>Math.floor(f.r(a,b+1));f.p=a=>a[Math.floor(f()*a.length)];f.c=p=>f()<p;return f}
+/** smooth curve through points [z,x] that never overshoots them, so a shore has no bumps or corners */
+export function curve(t){const n=t.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((t[i+1][1]-t[i][1])/(t[i+1][0]-t[i][0]));for(let i=0;i<n;i++)m.push(i===0?d[0]:i===n-1?d[n-2]:d[i-1]*d[i]<=0?0:3*(t[i+1][0]-t[i-1][0])/((2*(t[i+1][0]-t[i][0])+t[i][0]-t[i-1][0])/d[i-1]+(t[i+1][0]-t[i][0]+2*(t[i][0]-t[i-1][0]))/d[i]));
+ return z=>{if(z<=t[0][0])return t[0][1];for(let k=1;k<n;k++)if(z<=t[k][0]){const h=t[k][0]-t[k-1][0],f=(z-t[k-1][0])/h,f2=f*f,f3=f2*f;return t[k-1][1]*(2*f3-3*f2+1)+m[k-1]*h*(f3-2*f2+f)+t[k][1]*(3*f2-2*f3)+m[k]*h*(f3-f2)}return t[n-1][1]}}
 const cc=new Map();
 /** hex colour -> linear [r,g,b] */
 export function C(h){let c=cc.get(h);if(!c){const k=new T.Color(h);c=[k.r,k.g,k.b];cc.set(h,c)}return c}
