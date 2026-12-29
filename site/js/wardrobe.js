@@ -28,6 +28,7 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   th=atan(z,y)+acos(clamp((.1936+D*D-.164)/(.88*D),-1.,1.));sh=-acos(clamp((D*D-.3576)/.3564,-1.,1.));an=fp-th-sh;
   float a=is(6.5,7.5),b=is(7.5,8.5),f=is(4.5,6.5);
   if(a+b>0.){th=mix(th,1.5,a);sh=mix(sh,-1.45,a);th=mix(th,s>0.?1.92:1.56,b);sh=mix(sh,s>0.?-1.02:-.10,b);an*=1.-a-b;}
+  float kn=is(19.5,20.5);if(kn>0.){th=mix(th,s>0.?-.06:1.46,kn);sh=mix(sh,s>0.?-1.50:-1.48,kn);an=mix(an,s>0.?-.75:.02,kn);}                 // on one knee, the left foot in front
   if(f>0.){float q=clamp(iA.z>4.5&&iA.z<6.5?iA.z-5.:0.,0.,1.),c=sin(3.14159*q);th=mix(th,.75*c+.12+.10*s,f);sh=mix(sh,-1.25*c-.22-.16*s,f);an=mix(an,-.35*q,f);}}
  // an arm in a pose: a = shoulder forward, elbow, out to the side; e = the forearm turned in, and swung across
  void armP(float s,float po,float A,float run,float still,out vec3 a,out vec2 e){float w=sin(iA.x),l=sin(iA.x-.45),sd=iA.w,wv=sin(uTime*2.1+sd*30.+s);e=vec2(0.);
@@ -48,9 +49,12 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   else if(po<15.5){if(s>0.){a=vec3(.52+.02*wv,2.12+.03*wv,-.02);e.x=.42;}else{a=vec3(.30,1.30,-.02);e.x=1.20;}}   // hand at the chin
   else if(po<16.5){a=vec3(-.52,.62,.16);e.y=.95;}                                                          // hands behind the back
   else if(po<17.5){if(s>0.){a=vec3(1.05,1.75+.08*sin(uTime*7.+sd*9.+.6),.62+.12*sin(uTime*7.+sd*9.));e.x=-.35+.35*sin(uTime*7.+sd*9.);}}      // waving
-  else if(po<18.5){float t=.5+.5*sin(uTime*1.3+sd*9.);a=vec3(1.45+.08*t,2.25+.06*t,.42+.12*t);e.x=.30;}}             // both hands to the mouth
+  else if(po<18.5){float t=.5+.5*sin(uTime*1.3+sd*9.);a=vec3(1.45+.08*t,2.25+.06*t,.42+.12*t);e.x=.30;}             // both hands to the mouth
+  else if(po<19.5||po>20.5&&po<21.5){if(s>0.){a=vec3(.12,2.02+.01*wv,.10);e.x=1.12;}else if(po<19.5){a=vec3(-.42,.62,.14);e.y=.80;}}   // a bow, or a nod, with the right hand on the heart
+  else if(po<20.5)a=s>0.?vec3(.30,.90,.08):vec3(.78,.42,.02);                                              // on one knee: one hand on the spear, one on the knee
+  else if(po<22.5){if(s>0.)a=vec3(.36,.82,.10);}}                                                          // a guard's bow, the spear stays where it is
  void bend(inout vec3 p,inout vec3 n){float kd=kind(),w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,sd=iA.w,run=smoothstep(1.05,1.6,A),still=1.-smoothstep(.05,.45,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;
-  float sB=is(6.5,7.5),sG=is(7.5,8.5),sit=sB+sG,fl=is(4.5,6.5),fa_=iA.z>4.5&&iA.z<6.5?clamp(iA.z-5.,0.,1.):0.;still*=1.-sit-fl;
+  float sB=is(6.5,7.5),sG=is(7.5,8.5),sit=sB+sG,fl=is(4.5,6.5),fa_=iA.z>4.5&&iA.z<6.5?clamp(iA.z-5.,0.,1.):0.;float kn=is(19.5,20.5),bo=is(18.5,19.5),nd=is(20.5,21.5),gb=is(21.5,22.5);still*=(1.-sit-fl)*(1.-kn-.7*(bo+gb));
   float dh=bob(A,run)-still*.010*(1.+abs(rest_()));
   if(kd>5.5){p.x+=.222*iB.x;p.z-=.385;p.y-=.03;if(fa_>0.){p=rx(-1.5*fa_)*p;n=rx(-1.5*fa_)*n;p.y+=.1*fa_;}return;}
   if(kd>2.5&&kd<3.5){ // no two faces alike: width, jaw, nose, chin
@@ -69,12 +73,12 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   if(kd>4.5){float k=w1;p.z+=k*(.045*sin(uTime*1.7+sd*30.+p.x*6.)+.28*min(A,1.6)+.02);p.x+=k*.03*sin(uTime*1.1+sd*20.+p.y*3.);p.y=mix(p.y,max(p.y,.90),sit);}
   float lean=is(2.5,3.5),st_=is(17.5,18.5);
   if(kd>2.5&&kd<3.5){float look=min(1.,abs(iP.z)*5.),yw=still*(1.-look)*(.55*sin(uTime*.31+sd*60.)*smoothstep(.2,.9,sin(uTime*.23+sd*33.))),wt=is(13.5,14.5),ch=is(14.5,15.5),up=is(.5,2.5),dn=is(3.5,4.5)+sB,tk=is(9.5,10.5);
-   yw*=1.-up-.7*dn-tk-wt;yw+=iP.z*(1.-up-dn-wt)+tk*.12*sin(uTime*.9+sd*12.)+wt*.30;float pt=.36*up-.34*dn+tk*.06*sin(uTime*2.2+sd*17.)-.42*wt-.10*ch+.22*st_+still*.03*sin(uTime*.5+sd*70.)-.45*fl*fa_;
+   yw*=1.-up-.7*dn-tk-wt;yw+=iP.z*(1.-up-dn-wt)+tk*.12*sin(uTime*.9+sd*12.)+wt*.30;float pt=.36*up-.34*dn+tk*.06*sin(uTime*2.2+sd*17.)-.42*wt-.10*ch+.22*st_-.42*bo-.30*nd-.34*gb-.46*kn+still*.03*sin(uTime*.5+sd*70.)-.45*fl*fa_;
    vec3 k=vec3(0.,1.49,.012);mat3 m=ry(yw*w1)*rz(still*.05*sin(uTime*.27+sd*80.)*w1)*rx((pt+(.05+.02*cos(2.*iA.x))*A+.12*old)*w1);p=m*(p-k)+k;n=m*n;}
-  if(!(kd>.5&&kd<1.5)){bool top=kd>1.5&&kd<3.5;float up=top?1.:smoothstep(.92,1.38,p.y),tw=(.13*w*min(A,1.3)+still*.05*sin(uTime*.29+sd*44.))*up;if(kd>2.5&&kd<3.5)tw*=.25;mat3 m=ry(tw);p=m*p;n=m*n;vec3 k=vec3(0.,.95,0.);float bw=top?1.:smoothstep(.93,1.10,p.y);m=rz(-.055*still*rest_()*bw-.02*q*min(A,1.)*bw)*rx((-.04*A-.19*run-.13*old-.35*lean+.09*st_-.45*fl*sin(3.14159*fa_))*bw);p=m*(p-k)+k;n=m*n;}
+  if(!(kd>.5&&kd<1.5)){bool top=kd>1.5&&kd<3.5;float up=top?1.:smoothstep(.92,1.38,p.y),tw=(.13*w*min(A,1.3)+still*.05*sin(uTime*.29+sd*44.))*up;if(kd>2.5&&kd<3.5)tw*=.25;mat3 m=ry(tw);p=m*p;n=m*n;vec3 k=vec3(0.,.95,0.);float bw=top?1.:smoothstep(.93,1.10,p.y);m=rz(-.055*still*rest_()*bw-.02*q*min(A,1.)*bw)*rx((-.04*A-.19*run-.13*old-.35*lean-.86*bo-.20*nd-.58*gb-.20*kn+.09*st_-.45*fl*sin(3.14159*fa_))*bw);p=m*(p-k)+k;n=m*n;}
   if(fl>0.&&fa_>0.){float a=fa_;p.y-=.34*sin(3.14159*a)*fl;p=rx(-1.5*a)*p;p.y+=.14*a;n=rx(-1.5*a)*n;p.y=max(p.y,.01);}                 // knocked over
-  p.x+=(still*.042*rest_()+q*.018*min(A,1.))*smoothstep(.0,.92,p.y);p.y+=dh*(1.-sit)*(1.-fl);
-  p.y+=is(8.5,9.5)*abs(sin(uTime*7.+sd*20.))*.08;p.y-=.40*sB+.78*sG;}`;
+  p.x+=(still*.042*rest_()+q*.018*min(A,1.))*smoothstep(.0,.92,p.y);p.y+=dh*(1.-sit)*(1.-fl)*(1.-kn);
+  p.y+=is(8.5,9.5)*abs(sin(uTime*7.+sd*20.))*.08;p.y-=.40*sB+.78*sG+.43*kn;if(kn>0.)p.y=max(p.y,.012);}`;
 const VARY='varying vec3 vR;varying vec3 vC;varying vec4 vC2;flat varying vec4 vQ;varying float vAO;flat varying float vMt;';
 const VD=BEND+'attribute vec4 iS,iT,iU,iL,iH;'+VARY+`
  void dress(vec3 p){float r=aM.x;vR=p;vMt=r;vAO=ao();vC2=vec4(iU.rgb,iB.w);vec3 c=iT.rgb;float q=iT.w;
@@ -248,7 +252,7 @@ export class Crowd{
 /** a person p wants to be in pose po: changes smoothly from the one before. A change under way is finished first, only a blow does not wait.
  *  v: speed in m/s, rate: how fast the steps follow each other (radians a second), lk: where the head should turn. Returns the pose to draw */
 export function ease(p,po,dt,v,rate,lk=0){const c=po>=5&&po<=6?5:po;if(p.pc===undefined){p.pc=c;p.pv=p.pw=po;p.pk=1;p.lk=0;p.hs=0}
- if(p.pk<1)p.pk=Math.min(1,p.pk+dt/(c===5||p.pc===5?.18:p.sit||p.pv>=7&&p.pv<=8?.55:.38));
+ if(p.pk<1)p.pk=Math.min(1,p.pk+dt/(c===5||p.pc===5?.18:p.sit||p.pv>=7&&p.pv<=8?.55:c>=19||p.pv>=19?.8:.38));
  if(c!==p.pc&&(p.pk>=1||c===5)){p.pv=p.pc===5?0:p.pw;p.pc=c;p.pk=0}
  if(c===p.pc)p.pw=po;p.lk+=(lk-p.lk)*Math.min(1,dt*4.5);const run=clamp((p.a-1.05)/.55,0,1),d=.60-.20*run*run*(3-2*run),h=v?Math.min(.62,v/(p.h||1)*Math.PI*d/rate):0;p.hs+=(h-p.hs)*Math.min(1,dt*9);return p.pw}
 /** what somebody who just stands there does next */
