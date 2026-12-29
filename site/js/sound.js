@@ -144,6 +144,10 @@ export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,pa
   bed('park',green?outside*.21*(1-weather.r)*(1-weather.s):0);
   bed('city',far?0:outside*(green ? 0.45:1)*(.18+.12*traffic)*(1-.52*weather.s)*(water ? 0.32:1),slow ? 0.76:1);
   bed('rain',outside*weather.r*.47);
+  // hail is the rain, faster and harder; a tornado roars with the wind, far lower
+  if(!buffers.has('hail')&&buffers.has('rain'))buffers.set('hail',buffers.get('rain'));if(!buffers.has('roar')&&buffers.has('wind'))buffers.set('roar',buffers.get('wind'));
+  bed('hail',outside*weather.h*.5,1.75);bed('roar',(inside?.3:1)*(menu?.35:1)*Math.min(.75,weather.tor*.7+weather.gale*.4),.52+weather.gale*.25);
+  if(weather.h>.5&&!inside&&!menu&&Math.random()<dt*9)cue(Math.random()<.3?'metal':'hit0',.035+.04*Math.random(),2.1+Math.random(),.05,Math.random()*1.4-.7);
   bed('wind',outside*(weather.w*.32+.09*weather.s+limit(p.y/210)*.12+(far?.07:0)));
   bed('water',outside*(far?.34*realm:water||p.swim ? 0.28:0));
   bed('rail',sky*(p.ride?.seat ? 0.55:rail)*(menu ? 0.09:.29));
