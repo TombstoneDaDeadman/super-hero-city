@@ -36,7 +36,7 @@ const setWorld=(o,x,y,z,k)=>{mx.makeBasis(x,y,z);q1.setFromRotationMatrix(mx);o.
 /** after the pose: arms that really aim and draw, then the bow in her fist, the string at her fingers, the quiver on her back */
 export function late(dt){const L=joints();if(!kit)return;const {bow,quiver}=kit;
  if(quiver.parent!==L.body){L.body.add(quiver);quiver.position.set(.035,-.045,.212);quiver.rotation.set(-.10,0,-.36,'XYZ');quiver.scale.setScalar(.92);belt(L)}
- const hand=inHand(),shoot=hand&&(S.t>=0||S.up>0)&&!busy()&&!st.glide&&!cloak.on;w=lerp(w,shoot?1:0,1-Math.exp(-dt*(shoot?26:9)));if(w<.004)w=0;arms.bow=w;pull=S.t>=0&&shoot?lerp(pull,1,1-Math.exp(-dt*19)):0;
+ const hand=inHand()&&!st.climb&&!st.hoist,shoot=hand&&(S.t>=0||S.up>0)&&!busy()&&!st.glide&&!cloak.on;w=lerp(w,shoot?1:0,1-Math.exp(-dt*(shoot?26:9)));if(w<.004)w=0;arms.bow=w;pull=S.t>=0&&shoot?lerp(pull,1,1-Math.exp(-dt*19)):0;
  if(!hand){if(bow.parent!==L.body)L.body.add(bow);bow.position.set(-.02,.24,.36);bow.rotation.set(0,-Math.PI/2,.62,'ZXY');kit.pull(Bw.REST,false,0);return}
  if(bow.parent!==L.al.fore)L.al.fore.add(bow);bow.position.copy(GR);let D=aim;
  if(w>0){L.body.updateWorldMatrix(true,true);kept=[L.al,L.ar,L.al.fore,L.ar.fore].map(o=>[o,o.quaternion.clone()]);D=aim;U_.copy(UP).addScaledVector(D,-D.y);if(U_.lengthSq()<.02)U_.set(Math.sin(pl.yaw),0,-Math.cos(pl.yaw));U_.normalize();X_.crossVectors(D,U_).normalize();
