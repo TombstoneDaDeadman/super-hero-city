@@ -3,13 +3,19 @@ import * as T from 'three';
 import {Builder,C,clamp,lerp} from './util.js';
 export const V3=T.Vector3,PI=Math.PI;
 // what things are made of: material numbers of asgard-mat.js
-export const m={wall:0,gold:1,pave:2,silver:3,wood:4,roof:5,cliff:6,glass:7,lawn:8,knot:9,glow:10,marble:11,tower:12,water:13,rot:14,cloth:15,rune:16,rubble:17,rainbow:18,teal:19,holo:20};
+export const m={wall:0,gold:1,pave:2,silver:3,wood:4,roof:5,cliff:6,glass:7,lawn:8,knot:9,glow:10,marble:11,tower:12,water:13,rot:14,cloth:15,rune:16,rubble:17,rainbow:18,teal:19,holo:20,cast:21};
 export const c={stone:C('#beab8c'),pale:C('#cbbb9d'),dark:C('#8d8069'),gold:C('#c8973f'),deep:C('#96692a'),slate:C('#5b6670'),wood:C('#6a4a30'),dwood:C('#3d2a1c'),pave:C('#91836d'),cliff:C('#8b8780'),silver:C('#b9c0c8'),teal:C('#2ff0ff'),fire:C('#ff9a3c'),blue:C('#1f5f6d'),red:C('#7c2520'),cream:C('#e2d6bb'),green:C('#3f5f2a'),black:C('#15130f'),sack:C('#9c8258')};
+/** ornaments noted by the kits: name, set, x, y, z, size, turn */
+export const fine=[];
 const q0=new V3(),q1=new V3(),nm=new T.Matrix3();
 export class Kit extends Builder{
   constructor(){super();this.mx=null}
   at(x,y,z,ry=0,s=1,rx=0,rz=0){this.mx=new T.Matrix4().compose(new V3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new V3(s,s,s));return this}
   home(){this.mx=null;return this}
+  /** notes that a small ornament (asgard-trim.js) belongs here; s is its size, or [x,y,z] */
+  put(name,x,y,z,s=1,ry=0){if(!this.set)return this;q0.set(x,y,z);let a=ry;if(this.mx){q0.applyMatrix4(this.mx);const e=this.mx.elements;a+=Math.atan2(e[8],e[10])}fine.push([name,this.set,q0.x,q0.y,q0.z,s,a]);return this}
+  /** ornaments in a row from a to b, facing left of the way (from x- to x+ they look along +z) */
+  row(name,a,b,gap,s=1){const dx=b[0]-a[0],dz=b[2]-a[2],L=Math.hypot(dx,dz),n=Math.max(1,Math.round(L/gap)),r=Math.atan2(-dz,dx);for(let i=0;i<n;i++){const t=(i+.5)/n;this.put(name,a[0]+dx*t,lerp(a[1],b[1],t),a[2]+dz*t,s,r)}return this}
   v(x,y,z,nx,ny,nz,col,k,e){if(this.mx){q0.set(x,y,z).applyMatrix4(this.mx);q1.set(nx,ny,nz).applyNormalMatrix(nm.setFromMatrix4(this.mx));return super.v(q0.x,q0.y,q0.z,q1.x,q1.y,q1.z,col,k,e)}return super.v(x,y,z,nx,ny,nz,col,k,e)}
   /** any three.js geometry */
   add(g,mx,col,k=0,e=0){g=g.index?g.toNonIndexed():g;if(mx)g=g.clone().applyMatrix4(mx);const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++)this.i.push(this.v(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),col,k,e))}
@@ -28,18 +34,19 @@ export class Kit extends Builder{
     for(const h of holes.filter(h=>!h.y).sort((a,b)=>a.x-b.x))arc(s,h);s.lineTo(X+W,y0);s.lineTo(X+W,y0+H);s.lineTo(X,y0+H);s.closePath();for(const h of holes)if(h.y){const p=new T.Path();arc(p,h,true);s.holes.push(p)}
     this.add(new T.ExtrudeGeometry(s,{depth:D,bevelEnabled:false,curveSegments:9}),new T.Matrix4().makeTranslation(0,0,z0),col,k,e)}
   /** a raised frame round an arched opening */
-  trim(h,z,col=c.gold,k=m.gold,t=.32,d=.16,y0=0){const r=h.w/2,yb=y0+(h.y||0),yt=yb+h.h-r,s=new T.Shape(),R=r+t;s.moveTo(h.x-R,yb);s.lineTo(h.x-R,yt);s.absarc(h.x,yt,R,PI,0,true);s.lineTo(h.x+R,yb);s.lineTo(h.x+r,yb);s.lineTo(h.x+r,yt);s.absarc(h.x,yt,r,0,PI,false);s.lineTo(h.x-r,yb);s.closePath();this.add(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:9}),new T.Matrix4().makeTranslation(0,0,z),col,k)}
+  trim(h,z,col=c.gold,k=m.gold,t=.32,d=.16,y0=0){const r=h.w/2,yb=y0+(h.y||0),yt=yb+h.h-r,s=new T.Shape(),R=r+t;if(k===m.gold&&d>=.14&&h.w<=7){const w=Math.min(h.w,4.2),q=h.w>4.2?h.w*.9:h.w;this.put('hood',h.x,yt,z,[q*(1+Math.max(0,t/h.w-.12)),q*(1+Math.max(0,t/h.w-.12)),w]);if(h.y)this.put('sill',h.x,yb,z,[h.w,Math.min(h.w,2.6),Math.min(h.w,2.6)])}s.moveTo(h.x-R,yb);s.lineTo(h.x-R,yt);s.absarc(h.x,yt,R,PI,0,true);s.lineTo(h.x+R,yb);s.lineTo(h.x+r,yb);s.lineTo(h.x+r,yt);s.absarc(h.x,yt,r,0,PI,false);s.lineTo(h.x-r,yb);s.closePath();this.add(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:9}),new T.Matrix4().makeTranslation(0,0,z),col,k)}
   /** glass or darkness that fills an arched opening */
-  pane(h,z,col,k,e=0,y0=0){const r=h.w/2,yb=y0+(h.y||0),yt=yb+h.h-r,s=new T.Shape();s.moveTo(h.x-r,yb);s.lineTo(h.x-r,yt);s.absarc(h.x,yt,r,PI,0,true);s.lineTo(h.x+r,yb);s.closePath();this.add(new T.ShapeGeometry(s,9),new T.Matrix4().makeTranslation(0,0,z),col,k,e)}
+  pane(h,z,col,k,e=0,y0=0){const r=h.w/2,yb=y0+(h.y||0),yt=yb+h.h-r,s=new T.Shape();if(k===m.glass&&h.w<=7){this.put('tracery',h.x,yt,z,h.w);this.put('mullion',h.x,yb,z,[h.w,yt-yb,h.w])}s.moveTo(h.x-r,yb);s.lineTo(h.x-r,yt);s.absarc(h.x,yt,r,PI,0,true);s.lineTo(h.x+r,yb);s.closePath();this.add(new T.ShapeGeometry(s,9),new T.Matrix4().makeTranslation(0,0,z),col,k,e)}
   /** balustrade from a to b ([x,y,z] at the foot) */
   rail(a,b,h=1.05,gold=true){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dz);if(L<.3)return;const n=Math.max(1,Math.round(L/2.6)),nx=-dz/L*.07,nz=dx/L*.07;const P=(t,y,s)=>[a[0]+dx*t+nx*s,a[1]+dy*t+y,a[2]+dz*t+nz*s];
     const bar=(y0,y1,w,col,k)=>{this.quad(P(0,y0,w),P(1,y0,w),P(1,y1,w),P(0,y1,w),col,k);this.quad(P(1,y0,-w),P(0,y0,-w),P(0,y1,-w),P(1,y1,-w),col,k);this.quad(P(0,y1,w),P(1,y1,w),P(1,y1,-w),P(0,y1,-w),col,k)};
     bar(0,.16,2.2,c.stone,0);bar(h-.15,h,2.4,gold?c.gold:c.stone,gold?m.gold:0);for(let i=0;i<=n;i++){const p=P(i/n,0,0);this.box(p[0]-.19,p[1],p[2]-.19,p[0]+.19,p[1]+h+.14,p[2]+.19,c.stone,0);this.box(p[0]-.24,p[1]+h+.14,p[2]-.24,p[0]+.24,p[1]+h+.24,p[2]+.24,c.gold,m.gold)}
-    /* small arches between the posts */const k=n*4;for(let i=0;i<k;i++){if(i%4===0)continue;const t=i/k;for(const s of[1]){const p=P(t,.16,0),q=P(t,h-.15,0);this.beam(p,q,.11,c.stone,m.marble);}}for(let i=0;i<k;i++){const p=P(i/k,h-.42,0),q=P((i+.5)/k,h-.17,0),r=P((i+1)/k,h-.42,0);this.beam(p,q,.08,c.gold,m.gold);this.beam(q,r,.08,c.gold,m.gold)}}
+    /* small arches between the posts */const k=n*4;for(let i=0;i<k;i++){if(i%4===0)continue;const t=i/k;for(const s of[1]){const p=P(t,.16,0),q=P(t,h-.15,0);this.beam(p,q,.11,c.stone,m.marble);this.put('baluster',p[0],p[1],p[2],[1,(h-.31)/.72,1])}}for(let i=0;i<k;i++){const p=P(i/k,h-.42,0),q=P((i+.5)/k,h-.17,0),r=P((i+1)/k,h-.42,0);this.beam(p,q,.08,c.gold,m.gold);this.beam(q,r,.08,c.gold,m.gold)}}
   /** roof with its ridge along x. Slate above, timber beneath, gold boards on the gables and a dragon's head at each end */
   roof(x0,x1,z0,z1,y,rise,o={}){const ov=o.over??1,zc=(z0+z1)/2,sl=rise/((z1-z0)/2),yo=y-ov*sl,R=y+rise,a=x0-(o.ends??.9),b=x1+(o.ends??.9),col=o.col||c.slate;const f=z1+ov,g=z0-ov,t=.28;
     this.quad([a,yo,f],[b,yo,f],[b,R,zc],[a,R,zc],col,m.roof);this.quad([b,yo,g],[a,yo,g],[a,R,zc],[b,R,zc],col,m.roof);this.quad([b,yo-t,f],[a,yo-t,f],[a,R-t,zc],[b,R-t,zc],c.wood,m.wood,1);this.quad([a,yo-t,g],[b,yo-t,g],[b,R-t,zc],[a,R-t,zc],c.wood,m.wood,1);
     this.beam([a,yo-.1,f],[b,yo-.1,f],.36,c.gold,m.gold);this.beam([a,yo-.1,g],[b,yo-.1,g],.36,c.gold,m.gold);this.beam([a,R+.08,zc],[b,R+.08,zc],.4,c.gold,m.gold);for(const X of[a,b]){this.beam([X,yo-.05,f],[X,R+.1,zc],.5,c.gold,m.gold);this.beam([X,yo-.05,g],[X,R+.1,zc],.5,c.gold,m.gold)}
+    if(o.crest!==0)this.row('fleur',[a+.4,R+.22,zc],[b-.4,R+.22,zc],1.1,1.15);
     if(o.gable!==false)for(const [X,s] of[[x0,-1],[x1,1]]){const A=[X,y,z1],B=[X,y,z0],D=[X,R-.1,zc];s<0?this.tri(B,A,D,c.pale,0):this.tri(A,B,D,c.pale,0)}
     const d=o.dragon??1;if(d)for(const [X,s] of[[a,-1],[b,1]])this.dragon(X,R,zc,s,0,d)}
   /** a dragon's head on a long neck, looking along (sx, sz) */
@@ -50,12 +57,5 @@ export class Kit extends Builder{
   /** a hanging banner facing +z */
   banner(x,y,z,w,h,col=c.blue){this.beam([x-w*.6,y,z],[x+w*.6,y,z],.09,c.gold,m.gold);const n=5;for(let i=0;i<n;i++){const u0=x-w/2+w*i/n,u1=x-w/2+w*(i+1)/n,f=u=>.05+.05*Math.sin((u-x)*7),d=u=>-h-(.5-Math.abs(u-x)/w)*w*.7;this.quad([u0,y+d(u0),z+f(u0)+.06],[u1,y+d(u1),z+f(u1)+.06],[u1,y,z+f(u1)],[u0,y,z+f(u0)],col,m.cloth)}for(const s of[-1,1])this.box(x+s*w*.38-.03,y-h,z+.09,x+s*w*.38+.03,y,z+.13,c.gold,m.cloth);const a=y-h*.45,r=w*.26;for(const s of[[0,1,1,0],[1,0,0,-1],[0,-1,-1,0],[-1,0,0,1]])this.beam([x+s[0]*r,a+s[1]*r*1.3,z+.14],[x+s[2]*r,a+s[3]*r*1.3,z+.14],.05,c.teal,m.teal,.5)}
 }
-/** fewer triangles for a figure that is only seen from some way off: points that share a small cube become one */
-export function thin(g,cell){const p=g.attributes.position,ix=g.index.array,k=new Map(),id=new Uint32Array(p.count),S=[];for(let i=0;i<p.count;i++){const a=Math.round(p.getX(i)/cell),b=Math.round(p.getY(i)/cell),d=Math.round(p.getZ(i)/cell),q=(a+400)*1e6+(b+400)*1e3+d+400;let j=k.get(q);if(j===undefined){k.set(q,j=S.length);S.push([0,0,0,0])}const s=S[j];s[0]+=p.getX(i);s[1]+=p.getY(i);s[2]+=p.getZ(i);s[3]++;id[i]=j}
-  const o=new Float32Array(S.length*3),I=[];S.forEach((s,j)=>{o[j*3]=s[0]/s[3];o[j*3+1]=s[1]/s[3];o[j*3+2]=s[2]/s[3]});for(let i=0;i<ix.length;i+=3){const a=id[ix[i]],b=id[ix[i+1]],d=id[ix[i+2]];if(a!==b&&b!==d&&a!==d)I.push(a,b,d)}const e=new T.BufferGeometry();e.setAttribute('position',new T.BufferAttribute(o,3));e.setIndex(I);e.computeVertexNormals();return e}
-/** a guardian of stone or gold, 1.9 m high at size 1, standing on y 0, looking along +z */
-export function guardian(body,J){const B=new Kit(),st=c.gold,G=m.gold;B.at(0,0,0,PI);B.add(body,null,c.gold,G);const s=(x,y,z,a,b,d,k=G,e=0,col=st)=>B.ball(x,y,z,a,b,d,col,k,e,12,8);s(0,1.735,-.01,.115,.145,.135);B.cyl(0,1.86,1.97,0,.05,.012,8,st,G);for(const w of[-1,1])B.tube([[w*.10,1.76,0],[w*.21,1.86,.03],[w*.235,2.06,.07]],t=>lerp(.045,.008,t),6,st,G,0,6);
-  B.box(-.012,1.60,-.16,.012,1.80,-.13,st,G);for(let i=0;i<9;i++){const a0=-1.25+i*.278,a1=a0+.278,f=(a,y,r)=>[Math.sin(a)*r,y,Math.cos(a)*r+.03];B.quad(f(a0,.10,.44+.03*(i%2)),f(a1,.10,.44+.03*((i+1)%2)),f(a1,1.53,.22),f(a0,1.53,.22),c.deep,m.cloth)}
-  const X=J.wr[0]+.012,Z=J.wr[2]-.03;B.cyl(X,0,2.7,Z,.022,.022,8,st,G);for(const w of[-1,1])B.tube([[X,2.45,Z],[X+w*.10,2.62,Z],[X+w*.05,2.85,Z],[X,3.05,Z]],t=>lerp(.03,.012,t),5,c.teal,m.teal,1.1,8);B.taper(X,Z,.05,.02,.0,.0,2.62,3.1,c.teal,m.teal,1.4);B.add(new T.CylinderGeometry(.40,.40,.035,28),new T.Matrix4().compose(new V3(-.40,1.02,-.2),new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,.35)),new V3(1,1,1)),c.deep,G);B.add(new T.TorusGeometry(.40,.025,6,28),new T.Matrix4().makeRotationY(-.35).setPosition(-.40,1.02,-.2),st,G);return B.geo()}
 // drawing calls can be written one after the other
-for(const Q of[Builder,Kit])for(const k of Object.getOwnPropertyNames(Q.prototype)){const d=Object.getOwnPropertyDescriptor(Q.prototype,k);if(typeof d.value!=='function'||['constructor','geo','v'].includes(k))continue;const f=d.value;if(!Object.hasOwn(Kit.prototype,k)||Q===Kit)Kit.prototype[k]=function(...a){const r=f.apply(this,a);return r===undefined?this:r}}
+for(const Q of[Builder,Kit])for(const k of Object.getOwnPropertyNames(Q.prototype)){const d=Object.getOwnPropertyDescriptor(Q.prototype,k);if(typeof d.value!=='function'||['constructor','geo','v','put','row'].includes(k))continue;const f=d.value;if(!Object.hasOwn(Kit.prototype,k)||Q===Kit)Kit.prototype[k]=function(...a){const r=f.apply(this,a);return r===undefined?this:r}}

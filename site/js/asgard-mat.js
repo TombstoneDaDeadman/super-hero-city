@@ -51,7 +51,9 @@ const FC=(inst)=>/*glsl*/`
   vec3 aP=abs(N);vec2 w=vec2(u,v);if(aP.y>.6)w=P.xz;float bed=v*.32+fbm(P.xz*.03)*3.+.9*vn(P.zx*.11);float st=fract(bed),k=floor(bed);float n=fbm(w*.33+k*3.),n2=fbm(w*1.7);float cr=abs(vn(w*vec2(.42,.16)+k*7.)-.5);
   c*=(.42+.8*n)*(.8+.3*h11(k));c*=.75+.45*n2;c*=1.-.30*(1.-smoothstep(.0,.06,cr))*mi;c*=1.-.24*(1.-smoothstep(0.,.22,st));hh=mi*(n*.9+smoothstep(0.,.35,st)*.34+smoothstep(0.,.10,cr)*.12)+nr*n2*.16;c=mix(c,vec3(.09,.11,.045)*(.5+n2),smoothstep(.45,.8,N.y+n*.35-.15)*.75*(1.-uDark*.6));gR=.95;
  }else if(m==7){ // tall windows: small panes in lead, lit from within
-  vec2 g=mat2(1.55,1.,-1.55,1.)*q*vec2(1.,1.)*.95;vec2 f=abs(fract(g)-.5);float a=1.-smoothstep(.1,.35,fw),ld=smoothstep(.43,.47,max(f.x,f.y))*a;float t=h21(floor(g));vec3 gl=mix(vec3(1.,.42,.09),vec3(1.,.60,.20),t);if(e>.5)gl=mix(vec3(.12,.75,.85),vec3(.35,1.,1.),t);float F=.06+.94*pow(clamp(1.-abs(dot(V,N)),0.,1.),5.);
+  vec2 g=mat2(1.55,1.,-1.55,1.)*q*1.75;vec2 f=abs(fract(g)-.5);float a=1.-smoothstep(.12,.5,fw*1.6),ld=smoothstep(.435,.465,max(f.x,f.y))*a;float t=h21(floor(g));vec3 gl=mix(vec3(1.,.40,.08),vec3(1.,.62,.22),t);gl=mix(gl,vec3(.95,.16,.05),a*step(.955,t)*.8);gl=mix(gl,vec3(.20,.75,.62),a*step(t,.025)*.8);if(e>.5)gl=mix(vec3(.10,.62,.80),vec3(.35,1.,1.),t);
+  /* blown glass: a round lens in every pane */float rr=length(fract(g)-.5);gl*=mix(1.,(.72+.55*smoothstep(.42,.05,rr))*(1.-.28*(1.-smoothstep(.0,.035,abs(rr-.30)))),a*nr);
+  /* the room behind: warm light low down, dark beams, seen at a depth */{vec2 pq=q-vec2(dot(V,TT),V.y)/max(abs(dot(V,N)),.3)*1.6;gl*=mix(1.,.62+.6*vn(pq*.55+3.)-.30*step(.86,fract(pq.x*.23)),mi);}float F=.06+.94*pow(clamp(1.-abs(dot(V,N)),0.,1.),5.);
   float lit=mix(.42,1.35,uNight)*(1.-.96*uDark);gE+=(gl*lit*(.6+.5*vn(q*.6))+envA(reflect(V,N+vec3(t-.5,h11(t*9.)-.5,t-.5)*.05))*F)*(1.-ld);c=mix(vec3(.03),vec3(.05,.045,.04),ld);gR=.3;
  }else if(m==8){ // lawn
   float n=fbm(P.xz*.3),b=vn(vec2(P.x*31.+vn(P.xz*3.)*6.,P.z*9.))*.6+vn(P.xz*57.)*.4;c*=.55+.8*n;c*=1.+nr*1.3*(b-.5)+mi*.4*(vn(P.xz*2.7)-.5);hh=nr*b*.03;c=mix(c,vec3(.10,.07,.045)*(.5+n),uDark*smoothstep(.25,.6,n));gR=1.;
@@ -80,6 +82,9 @@ const FC=(inst)=>/*glsl*/`
   float t=.86+.14*sin(uTime*1.7+P.z*.9+P.x*.7);gE+=c*e*t*(1.-.97*uDark);c*=.15;gR=.2;
  }else if(m==20){ // a sheet of light with writing in it
   vec2 g=floor(q*vec2(14.,11.));float w=step(.45,h21(g+floor(uTime*.4+h11(g.y)*9.)))*step(.2,fract(q.y*11.))*step(.3,h11(g.y*3.1));float r=length(vec2(fract(u*.9)-.5,fract(v*.45)-.5));w=max(w*.8,1.-smoothstep(.0,.03,abs(r-.22)));gE+=TEAL*(.28+1.1*w)*(1.-.97*uDark);c*=.05;gR=.15;
+ }else if(m==21){ // cast metal of the statues and fittings; e says how open a spot is: worn bright on the edges, dark and green in the hollows
+  float n=vn(P.xz*1.9+P.y*2.3)*.6+vn(vec2(u*6.,v*5.))*.4,ho=1.-smoothstep(.04,.50,e+.10*(n-.5)),ed=smoothstep(.80,1.,e);float dr=smoothstep(.55,.8,vn(vec2(u*3.1,v*.22)))*(.3+.7*ho);c*=(.34+.72*smoothstep(.0,.95,e))*(.88+.24*n);c=mix(c,vec3(.10,.17,.13),clamp(ho*.35+dr*.22,0.,.5)*(1.-.5*uDark));c*=1.+.28*ed;
+  gM=.86-.4*ho;gR=.40+.14*n+.30*ho;hh=nr*(vn(P.xy*31.+P.z*23.)*.0016+vn(P.zy*9.)*.002);vec3 R=reflect(V,normalize(N+vec3(vn(q*3.)-.5,vn(q*3.+7.)-.5,0.)*.07));gE+=envA(R)*c*(.42+.4*pow(1.-abs(dot(V,N)),3.))*mix(1.,.3,ho)+c*(uHor*.27+uMid*.36)*(.55+.45*N.y)*(.35+.65*e);
  }else{ // broken stone
   c*=.7+.45*fbm(q*.9)+nr*.2*(vn(q*19.)-.5);hh=nr*(fbm(q*2.1)*.09+vn(q*11.)*.02);gR=.9;}
  if(stone&&uBreak>0.){ // fractures run between uneven cells, in patches; a few still hold the fire that made them
