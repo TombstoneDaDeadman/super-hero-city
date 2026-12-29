@@ -14,7 +14,8 @@ export const ramps=[],holes=[];
 /** solid axis-aligned box {x0,y0,z0,x1,y1,z1}; b marks the hollow ground floor of an enterable building */
 export function solid(o){for(let i=Math.floor((o.x0-3)/CELL);i<=Math.floor((o.x1+3)/CELL);i++)for(let j=Math.floor((o.z0-3)/CELL);j<=Math.floor((o.z1+3)/CELL);j++){const k=(i+512)*2048+j+512;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(o)}return o}
 export function unsolid(o){for(let i=Math.floor((o.x0-3)/CELL);i<=Math.floor((o.x1+3)/CELL);i++)for(let j=Math.floor((o.z0-3)/CELL);j<=Math.floor((o.z1+3)/CELL);j++){const a=grid.get((i+512)*2048+j+512),k=a?a.indexOf(o):-1;if(k>=0)a.splice(k,1)}}
-export const near=(x,z)=>grid.get(key(x,z))||[];
+/** solid things that travel, such as the ferries: {x0,z0,x1,z1,l} */export const movers=[];
+export const near=(x,z)=>{const g=grid.get(key(x,z))||[];for(const m of movers)if(x>m.x0&&x<m.x1&&z>m.z0&&z<m.z1)return g.concat(m.l);return g};
 export const solidsNear=near;
 export const box=(x0,y0,z0,x1,y1,z1)=>solid({x0,y0,z0,x1,y1,z1});
 
@@ -184,10 +185,10 @@ function viaduct(O,x0,x1,z,w,ya,yb,c){const h=x=>lerp(ya,yb,(x-x0)/(x1-x0)),open
  for(const x of[open])O.quad([x,G(x,z)-1,z-w],[x,G(x,z)-1,z+w],[x,h(x)-1.2,z+w],[x,h(x)-1.2,z-w],br,2);
  for(let x=x0+2;x<x1-4;x+=9)O.quad([x,h(x)+.02,z+.09],[x+3.4,h(x+3.4)+.02,z+.09],[x+3.4,h(x+3.4)+.02,z-.09],[x,h(x)+.02,z-.09],C('#c9c6bb'))}
 export function surroundings(){const F=new Fac(),O=new Builder(),Q=RNG(31);const land=(x0,x1,z0,z1,h)=>{const n=26;for(let i=0;i<n;i++){const a=lerp(z0,z1,i/n),b=lerp(z0,z1,(i+1)/n),w=v=>Math.sin(v*.006)*60+Math.sin(v*.017)*24;const s=x0>0?1:-1;const xa=x0+w(a),xb=x0+w(b);const p=s>0?[[xa,-2,a],[xb,-2,b],[x1,h,b],[x1,h,a]]:[[xb,-2,b],[xa,-2,a],[x1,h,a],[x1,h,b]];O.quad([xa,-2,a],[xa,4,a],[xb,4,b],[xb,-2,b],C('#5a564e'),1);O.quad([xb,-2,b],[xb,4,b],[xa,4,a],[xa,-2,a],C('#5a564e'),1);s>0?O.quad([xb,4,b],[x1,h,b],[x1,h,a],[xa,4,a],C('#4a5138'),3):O.quad([xa,4,a],[x1,h,a],[x1,h,b],[xb,4,b],C('#4a5138'),3)}};
- land(2330,3600,-3200,2600,40);land(-1150,-3600,-3600,3200,70);
- for(let k=0;k<520;k++){const e=Q.c(.6),d=Q()**1.7*900,x=e?2460+d*.9:-1290-d,z=Q.r(-1700,1700),hub=Math.exp(-((z-250)**2)/6e4)*(e?1:.7),h=Math.max(8,Q.r(8,24)+hub*Q()*120),w=Q.r(14,34),w2=Q.r(14,30),st=h>50?Q.p([1,3,6]):Q.p([0,0,4,6]),S0=P.STY[st],col=C(Q.p(['#8a4a35','#b9a07c','#a09a92','#7a3b2c','#6d8fa3'])),y=3+d*.012;box(x-w/2,y,z-w2/2,x+w/2,y+h,z+w2/2);
+ land(2330,3600,-3200,2600,40);land(-2420,-4870,-3600,3200,70);
+ for(let k=0;k<520;k++){const e=Q.c(.6),d=Q()**1.7*900,x=e?2460+d*.9:-2560-d,z=Q.r(-1700,1700),hub=Math.exp(-((z-250)**2)/6e4)*(e?1:.7),h=Math.max(8,Q.r(8,24)+hub*Q()*120),w=Q.r(14,34),w2=Q.r(14,30),st=h>50?Q.p([1,3,6]):Q.p([0,0,4,6]),S0=P.STY[st],col=C(Q.p(['#8a4a35','#b9a07c','#a09a92','#7a3b2c','#6d8fa3'])),y=3+d*.012;box(x-w/2,y,z-w2/2,x+w/2,y+h,z+w2/2);
   for(const [a,b,c,q] of[[-1,1,1,1],[1,-1,-1,-1],[1,1,1,-1],[-1,-1,-1,1]])F.wall(x+a*w/2,z+b*w2/2,x+c*w/2,z+q*w2/2,y,y+h,0,0,st,Q(),S0.bay,S0.fh,col,9000+k,0,0,h,0);O.quad([x-w/2,y+h,z+w2/2],[x+w/2,y+h,z+w2/2],[x+w/2,y+h,z-w2/2],[x-w/2,y+h,z-w2/2],C('#4d4a46'),4)}
- for(let k=0;k<26;k++){const e=k%2,x=e?Q.r(2600,3300):-Q.r(2400,3300);O.ball(x,10,Q.r(-3000,2600),Q.r(300,600),Q.r(60,170),Q.r(500,900),C('#4b5548'),3,0,12,6)}
+ for(let k=0;k<26;k++){const e=k%2,x=e?Q.r(2600,3300):-Q.r(3500,4400);O.ball(x,10,Q.r(-3000,2600),Q.r(300,600),Q.r(60,170),Q.r(500,900),C('#4b5548'),3,0,12,6)}
  // harbour island with a lighthouse
  {const x=-420,z=1650;O.cyl(x,-3,4,z,95,80,30,C('#6b665b'),8);O.cyl(x,4,4.2,z,78,78,30,C('#4d6b2c'),3);O.cyl(x,4,40,z,6,4,18,C('#e6dfd0'),0);O.cyl(x,14,20,z,5.6,5.2,18,C('#a3362b'),0);O.cyl(x,28,33,z,4.9,4.6,18,C('#a3362b'),0);O.cyl(x,40,45,z,3,3,14,C('#ffe2a0'),10,4);O.cyl(x,45,49,z,3.8,.1,14,C('#3b3836'),5);O.box(x+14,4,z-8,x+34,12,z+8,C('#a05a42'),2);box(x+14,2,z-8,x+34,12,z+8);box(x-4.4,2,z-4.4,x+4.4,45,z+4.4)}
  // suspension bridge to the mainland, continuing Bridge Street
