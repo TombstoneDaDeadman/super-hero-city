@@ -196,6 +196,10 @@ let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
 function begin(){playing=true;$('#start').hidden=true;document.body.classList.add('play');Mu.start();Sfx.start();const a=Br.saved();/* the page went away in the middle of the bridge fight: offer to go on */if(a&&!Mi.M.on){pickHero('power');brief({head:'Your fight on the bridge is saved',kind:'bridge',text:'The page was loaded again in the middle of the fight. You can go on '+(a.wave>6?'against the stranger.':'from wave '+a.wave+' of 5.'),tip:'',go:a.wave>6?a.wave>9?'Go on: hold the line':'Go on from round '+(a.wave-6)+' with the stranger':'Go on from wave '+a.wave,cont:true})}else lock()}
 $('#go').onclick=begin;
 const say=(t,k)=>{$('#load span').textContent=t;$('#load i').style.width=k*100+'%';return new Promise(r=>setTimeout(r,16))};
+/** draws each kind of view once, so that no first look has to wait for the graphics card; afterwards everything is as it was */
+async function rehearse(){const was={x:pl.x,y:pl.y,z:pl.z,yaw:pl.yaw,pitch:pl.pitch},V=[[pl.x,pl.y,pl.z],[pl.x,pl.y+150,pl.z],[pl.x,pl.y+25,pl.z],[1230,P.G(1230,60)+.2,60],[1440,P.G(1440,460)+45,460]];K.fig.visible=true;
+ for(let i=0;i<V.length;i++)for(let k=0;k<4;k++){[pl.x,pl.y,pl.z]=V[i];pl.yaw=was.yaw+k*Math.PI/2;pl.pitch=i===1?-.35:-.08;stepRooms(true);Pe.stepPeople(.016,clock,pl,cam.position,H.st,cam);K.camera(cam,.1,false);W.stepWater(.016,cam.position.x,cam.position.y,cam.position.z);stepSun();draw();if(k%2)await say('Warming up',.95+.05*(i*4+k)/20)}
+ Object.assign(pl,was);stepRooms(true);K.camera(cam,.1,false)}
 async function boot(saved){try{
   await say('Drawing the street plan',.05);P.layout();const E=P.buildings.filter(b=>b.enter);doors.push(...E);
   await say('Paving streets',.15);B.ground();
@@ -207,8 +211,10 @@ async function boot(saved){try{
   cityPlaces=[...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k),e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;toDoor(b);lock()};return e}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>{const e=document.createElement('button');e.textContent=s.name+(s.line==='sub'?' subway':' sky rail');e.onclick=()=>{$('#map').hidden=true;toStation(s);lock()};return e}),...FAR.map(([n,f])=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;f();lock()};return e})];places();
   M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);await Pe.load();Pe.people();Pr.moving3.add(Pe.group);Object.assign(L0.env,{traffic:Pr.cars,take:Pr.takeCar,water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{if(s>2)Sfx.at('metal',x,y,z,Math.min(.35,s/55),55,.56,.18);Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});H.init(cam,{rumble:D.rumble,toast:D.toast,heal:n=>{Mi.M.hp=Math.min(100,Mi.M.hp+n)}});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);We.above(R,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
-  if(R.compileAsync)await R.compileAsync(scene,cam).catch(()=>{});
-  $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1;loadComic()}
+  /* everything the first minutes need is made ready behind the loading picture: shaders for the target the game really draws into, his costume, and one look round in the places below */
+  await say('Warming up',.95);loadComic();await Promise.race([style.first,new Promise(r=>setTimeout(r,6000))]);{const t=R.getRenderTarget();let j;try{R.setRenderTarget(level<2&&comp?shot.rt:null);j=R.compileAsync?.(scene,cam)}finally{R.setRenderTarget(t)}await Promise.race([Promise.resolve(j).catch(()=>{}),new Promise(r=>setTimeout(r,15000))])}
+  if(!self.__shots)try{await rehearse()}catch(e){console.warn('rehearsal',e.message)}
+  $('#load').hidden=true;$('#go').hidden=false;$('#facts').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)});self.ready=1}
  catch(e){console.error(e.stack);$('#load span').textContent='The city could not load: '+e.message}}
 self.claude?.hot?.snapshot?.(()=>({x:inAs()?null:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
