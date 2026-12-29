@@ -17,6 +17,7 @@ import {outdoor} from './shaders.js';
 import * as Wa from './water.js';
 import {body} from './figure.js';
 import {gar,meld,absorb,smoulder,ash,hand,pose,shove} from './gar.js';
+import * as Th from './thugs.js';
 import * as Mi from './missions.js';
 import {TUNE as N,SAY,GOAL,UPGRADES,KEYS} from './bridge-data.js';
 const {M,foe,trooper,wait,alive,say,hurt,shootAt,group,bolts,drop}=Mi,{pl}=K,{foes}=H,R=(a,b)=>a+Math.random()*(b-a),V=T.Vector3;
@@ -95,7 +96,7 @@ function* pause(s){while((s-=tick())>0)yield}
 const garHere=(D,x,z,o={})=>gar(x,D.y,z,{lane:D.lane,ends:D.ends,floor:D.y-7,...o});
 function* out(D,L,text){const n=L.length;while(alive(L)){const a=L.filter(f=>!f.dead);M.goal=text;M.pips=[n-a.length,n];M.mark=a.reduce((x,f)=>Math.hypot(f.p.x-pl.x,f.p.z-pl.z)<Math.hypot(x.p.x-pl.x,x.p.z-pl.z)?f:x).p;yield}M.pips=null;M.mark=null}
 /** foes on the deck who fall over the rail are gone too */
-const men=(D,x,n,hp)=>Array.from({length:n},(_,i)=>{const f=trooper(x+(i%3)*3.2,D.bz+(i-(n-1)/2)*2.1,{y:D.y,look:i%3===0?'crook1':'terror',human:true,hp,bowl:true});return f});
+const men=(D,x,n,hp)=>Array.from({length:n},(_,i)=>{const f=trooper(x+(i%3)*3.2,D.bz+(i-(n-1)/2)*2.1,{y:D.y,look:i%3===0?'ski':i%2?'terror':'terror2',human:true,hp,bowl:true});Th.equip(f,['rifle','bat','gun','bat','shield','bat'][i%6]);f.hp=f.max=hp;return f});
 function* run(D,hooks){
  /* first the place, then its people, then the shapes of what is still to come, a little every frame */
  D.from=resume&&saved()?.wave||0;const had=saved()?.time||0;resume=false;yield* arrive(D,hooks);if(D.from){M.time=had;D.said=true}const go=function*(g){while(!g.next().done){always(D);yield}};
