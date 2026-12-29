@@ -11,7 +11,7 @@ const ROT=`mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,
 // aM: material, how it moves (0 trunk 1 leg 2 arm 3 head 4 skirt 5 cape 6 a spear, which stays upright), weight of the first joint, weight of the second
 const BEND=`uniform float uTime;attribute vec4 aM,iA,iB;attribute float aO;`+ROT+`
  void legA(float s,float w,float q,float A,float po,out float th,out float sh){th=-s*w*.42*A;float run=smoothstep(1.,1.6,A);sh=-max(0.,-s*q)*(.62+.75*run)*min(A,1.4)-.05*A-.02;
-  if(po>6.5&&po<8.5){bool gr=po>7.5;th=gr?1.42+s*.1:1.5;sh=gr?-.75-s*.35:-1.45;}
+  if(po>6.5&&po<8.5){bool gr=po>7.5;th=gr?(s>0.?1.92:1.56):1.5;sh=gr?(s>0.?-1.02:-.10):-1.45;}
   else if(A<.2){float k=sin(uTime*.35+iA.w*40.);th+=s*k*.02+.03*max(0.,s*k);sh-=.09*max(0.,s*k);}}
  void bend(inout vec3 p,inout vec3 n){float kd=aM.y,w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,po=iA.z,sd=iA.w,run=smoothstep(1.,1.6,A),still=1.-smoothstep(.1,.4,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;bool sit=po>6.5&&po<8.5;
   if(kd>5.5){p.x+=.222*iB.x;p.z-=.385;p.y-=.03;if(po>4.5&&po<6.5){float a=clamp(po-5.,0.,1.);p=rx(-1.5*a)*p;n=rx(-1.5*a)*n;p.y+=.1*a;}return;}
