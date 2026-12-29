@@ -274,7 +274,7 @@ def dressrows(B,L,w=.0):return [(1.06,.128,-.100,.076),(1.0,.152,-.108,.098),(.9
 P={}
 for B,b in((M,'m'),(F,'f')):
     P['head_'+b]=(B,[C(head,0,'head',((-.13,1.41,-.15),(.13,1.79,.14)),.0019,3600)])
-    P['hand_'+b]=(B,[C(lambda p,B:np.maximum(su(arm(X(p),B),hand(X(p),B),.010),.40-along(X(p),B)[0]),0,'top',((-.50,.66,-.12),(.50,1.12,.12)),.0028,1500)])
+    P['hand_'+b]=(B,[C(lambda p,B:np.maximum(su(arm(X(p),B),hand(X(p),B),.010),.455-along(X(p),B)[0]),0,'top',((-.50,.66,-.12),(.50,1.12,.12)),.0028,1500)])
     P['arm_'+b]=(B,[C(lambda p,B:np.maximum(su(arm(X(p),B),hand(X(p),B),.010),.12-along(X(p),B)[0]),0,'top',((-.50,.66,-.12),(.50,1.42,.12)),.0028,2100)])
     P['leg_'+b]=(B,[C(lambda p,B:np.maximum(np.maximum(legs(X(p),B),.045-p[1]),p[1]-(.86 if B is M else .70)),0,'leg',((-.24,.02,-.16),(.24,.90,.18)),.004,900)])
     P['pack_'+b]=(B,[C(pack_,70,'torso',((-.22,.9,-.22),(.22,1.52,.32)),.006,900)]);P['satchel_'+b]=(B,[C(satchel,71,'torso',((-.32,.70,-.24),(.25,1.50,.24)),.006,700)])
