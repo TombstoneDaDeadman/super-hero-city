@@ -152,6 +152,8 @@ export function foresight(){if(S.sight>0){S.sight=0;return}if(S.blind>0){hooks.t
 /** enemies shine through walls, or no longer. Odin's ravens show them to him the same way */
 export function reveal(on,c=[1.5,.75,.14]){if(!on){if(ghosts.size)clearSight();return}ghostM.color.setRGB(...c);for(const [f,L]of ghosts)if(f.dead||!foes.includes(f)){for(const o of L)o.removeFromParent();ghosts.delete(f)}ghostM.opacity=.30+.10*Math.sin(performance.now()*.009);
  for(const f of foes)if(!f.dead&&!f.quiet&&!ghosts.has(f)&&ghosts.size<24){const L=[],src=[];f.m.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.material?.transparent)src.push(o)});for(const o of src){const g=o.isSkinnedMesh?new T.SkinnedMesh(o.geometry,ghostM):new T.Mesh(o.geometry,ghostM);if(o.isSkinnedMesh)g.bind(o.skeleton,o.bindMatrix);g.renderOrder=20;g.frustumCulled=false;g.raycast=()=>{};o.add(g);L.push(g)}ghosts.set(f,L)}}
+/** she lets go of the button before it is over: the shorter it was, the sooner it is back */
+export function endSight(){if(S.sight<=0)return;S.blind=Math.min(S.blind,2+(6-S.sight)*1.6);S.sight=0;clearSight()}
 function see(dt){S.blind=Math.max(0,S.blind-dt);const was=S.sight>0;if(S.sight>0)S.sight-=dt;if(S.sight<=0){S.sight=0;if(was||ghosts.size)clearSight();return}reveal(true)}
 // ---- half of the slain ----
 const alive=new Set();function slain(){for(const f of alive)if(f.dead||f.hp<=0){alive.delete(f);if(hero==='freya'&&S.souls<5){S.souls++;const p=mid(f);F.streak(p,[pl.x,pl.y+1.2,pl.z],{w:.05,c:GOLD,life:.35,a:.8});F.puff(...p,{n:10,v:2,dir:[0,3,0],life:.8,size:.09,c:GOLD,a:1,add:1,shape:2})}}else if(!foes.includes(f))alive.delete(f);for(const f of foes)if(!f.dead&&f.kind!=='bomb')alive.add(f);

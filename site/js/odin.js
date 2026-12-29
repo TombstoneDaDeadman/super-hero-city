@@ -14,6 +14,7 @@ import * as Ru from './runes.js';
 import * as Wh from './wildhunt.js';
 import * as Rv from './ravens.js';
 import {hand,act as arms,joints} from './figure.js';
+import {S as sky} from './space.js';
 import {busy} from './melee.js';
 import {foes,hero,st,aimAt,blast,face as camDir} from './heroes.js';
 const {pl}=K,V3=T.Vector3,RUNE=[.7,2.9,5.6],DEEP=[.16,.85,2.1],AU=[4.2,2.2,.5],rn=(a,b)=>a+Math.random()*(b-a),mid=f=>[f.p.x,f.kind==='colossus'?clamp(pl.y+1,f.p.y+3,f.p.y+20):f.p.y+(f.eye||0),f.p.z];
@@ -81,10 +82,13 @@ const FIRE=[6,2.2,.4],EMBER=[2.6,.75,.10],ICE=[1.6,3.4,5],R0=7.5,LAST=4.6;
 export const RUNES=[{id:'bind',name:'Rune of binding',n:9,cool:9,c:[.6,2.6,5.2]},{id:'fire',name:'Rune of fire',n:5,cool:5,c:[5,1.9,.3]},{id:'frost',name:'Rune of frost',n:10,cool:8,c:[1.7,3.3,4.6]},{id:'shield',name:'Rune of protection',n:14,cool:14,c:[3.6,2.3,.6]}];
 const wait=[0,0,0,0];export const rune=()=>RUNES[S.rune],cools=wait;
 /** D-pad down: the next rune */
-export function turn(d=1){S.rune=(S.rune+d+4)%4;const u=RUNES[S.rune];hooks.toast(u.name+(wait[S.rune]>0?', ready in '+Math.ceil(wait[S.rune])+' s.':'.'));Sfx.cue('ui',.2,1.2);if(!sign)sign=mk(Ru.glyph());if(!cast)show(S.rune,.55);return u}
+export function turn(d=1){S.rune=(S.rune+d+3)%3;const u=RUNES[S.rune];hooks.toast(u.name+(wait[S.rune]>0?', ready in '+Math.ceil(wait[S.rune])+' s.':'.'));Sfx.cue('ui',.2,1.2);if(!sign)sign=mk(Ru.glyph());if(!cast)show(S.rune,.55);return u}
 let sign=null,cast=null,signT=0,signL=1,bindR=null,frostR=null,crystals=null,dome=null;const mk=q=>{extra.add(q.m||q);return q};
 function show(i,l){signT=0;signL=l;sign.u.uR.value=Ru.glyphTex(RUNES[i].n);sign.u.uC.value.set(...RUNES[i].c)}
 /** L2: he draws the chosen rune in the air, and it takes hold where he looks */
+/** L2: the rune of protection, whichever rune is chosen for the other button */
+export function ward(){const i=S.rune;S.rune=3;carveRune();S.rune=i}
+/** L1 + Circle: the chosen rune */
 export function carveRune(){if(!free()||S.t>=0||S.gate||flock.on||cast)return;const i=S.rune,u=RUNES[i];if(wait[i]>0){hooks.toast(u.name+' is ready again in '+Math.ceil(wait[i])+' s.');return}wait[i]=u.cool;const a=target();let y=a.y;const x=a.x,z=a.z;if(a.f)y=K.groundAt(x,z,a.y+.5,K.solidsAt(x,z));if(K.wet(x,z))y=Math.max(y,W.waterY(x,z));if(!isFinite(y)||y<a.y-14)y=a.y-1.4;
  cast={i,x,y,z,t:0};if(!sign)sign=mk(Ru.glyph());show(i,.62);arms.zapR=.4;pl.face=pl.yaw;Sfx.cue('magic',.36,[.6,.95,1.3,.8][i]);hooks.rumble(.3,.5,200)}
 const fires=[],frozen=new Map(),held_=new Map();export const held=()=>held_.size?held_:null,cold=()=>frozen,burning=()=>fires;
@@ -117,7 +121,7 @@ function clearRunes(){cast=null;wait.fill(0);fires.length=0;frozen.clear();held_
 // ---- the Allfather's Word ----
 const kneel=new Map(),FAR=48;let seeing=false;/** bosses and the Ut-Gar do not bow to him */
 export const proud=f=>f.big||['gar','colossus','wisp','rift','jammer','bomb','getaway'].includes(f.kind);
-/** Triangle with nothing to lift: one word, and every ordinary enemy in sight goes down on its knees */
+/** L1 + Triangle: one word, and every ordinary enemy in sight goes down on its knees */
 export function word(){if(!free()||S.t>=0||S.gate||flock.on||busy())return;if(S.word>0){hooks.toast('The Word is ready again in '+Math.ceil(S.word)+' s.');return}S.word=11;arms.call=.5;Sfx.cue('storm',.5,.5);Sfx.cue('boom',.4,.55);Sfx.cue('magic',.3,.5);const e=[pl.x,pl.y+1.9,pl.z];let n=0;
  for(const f of[...foes]){if(f.dead||f.quiet)continue;const p=mid(f),d=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]);if(d>FAR||!seen(e,p,f.R))continue;if(proud(f)){f.stag=Math.max(f.stag||0,.35);continue}hurt(f,1.5,'beam');if(f.dead)continue;f.v.set(0,0,0);kneel.set(f,{t:4.2,x:f.p.x,z:f.p.z,w:d/90});n++}
  F.ring(pl.x,pl.y+.15,pl.z,FAR,{c:[1.5,.8,.2],life:1.1,a:.8});F.ring(pl.x,pl.y+.15,pl.z,FAR*.6,{c:DEEP,life:.8,a:.8});F.ring(pl.x,pl.y+1.6,pl.z,FAR*.4,{c:DEEP,life:.5,a:.5});F.puff(pl.x,pl.y+.3,pl.z,{n:46,v:17,flat:1,life:.8,size:.12,c:AU,a:1,add:1,drag:2,shape:2});F.puff(pl.x,pl.y+1.6,pl.z,{n:1,v:0,life:.25,size:5,c:DEEP,a:.5,add:1});if(pl.ground)F.dust(pl.x,pl.y,pl.z,1.6);blast(pl.x,pl.y+.4,pl.z,11,7,{up:.7,max:1700,kind:'none'});scare(pl.x,pl.z,60,6,pl.y);st.shake=Math.max(st.shake,.75);st.slow=.25;hooks.rumble(1,1,600);return n}
@@ -126,13 +130,13 @@ function bow(dt){for(const [f,k]of kneel){k.t-=dt;if(f.dead||k.t<=0||!foes.inclu
 // ---- as a flock of ravens ----
 export const flock={on:null,left:0,birds:[]};const TIME=.52,SPEED=70;
 /** R1: he falls apart into ravens and comes together again farther on */
-export function scatter(){if(S.dash>0||flock.on||!free()||S.gate||pl.under&&pl.indoor)return;const d=camDir();if(pl.ground&&d[1]<.10)d[1]=.10;else d[1]+=.08;const l=Math.hypot(...d);S.t=-1;S.charge=0;arms.load=0;st.glide=false;flock.on={t:0,d:d.map(v=>v/l),done:new Set()};S.dash=1;pl.ground=false;pl.gone=true;pl.face=pl.yaw;Sfx.cue('air',.45,1.35);Sfx.cue('magic',.2,.7);
+export function scatter(){if(S.dash>0||flock.on||!free()||S.gate||pl.under&&pl.indoor)return;const d=camDir();if(pl.ground&&d[1]<.10)d[1]=.10;else d[1]+=.08;const l=Math.hypot(...d);S.t=-1;S.charge=0;arms.load=0;st.glide=false;flock.on={t:0,/* far out he is already faster than any raven, and stays so */v0:sky.mode&&pl.fly&&pl.speed>140?pl.speed:0,d:d.map(v=>v/l),done:new Set()};S.dash=1;pl.ground=false;pl.gone=true;pl.face=pl.yaw;Sfx.cue('air',.45,1.35);Sfx.cue('magic',.2,.7);
  flock.birds=Array.from({length:18},(_,i)=>({o:new V3(rn(-1.3,1.3),rn(-.9,1.1),rn(-1.6,1.2)),s:rn(.75,1.15),b:rn(0,6),q:rn(16,24),p:new V3(pl.x,pl.y+1.1,pl.z),v:new V3()}));flock.left=.8;F.puff(pl.x,pl.y+1.1,pl.z,{n:22,v:4,life:.6,size:.3,c:[.02,.025,.04],a:.8,add:0,drag:2});F.puff(pl.x,pl.y+1.1,pl.z,{n:14,v:4,life:.5,size:.09,c:RUNE,a:1,add:1,drag:2,shape:2});hooks.rumble(.6,.7,180)}
 /** one frame of being ravens. True while it lasts */
-export function ride(dt){const o=flock.on;if(!o)return false;o.t+=dt;const k=clamp(o.t/TIME,0,1),v=SPEED*(k<.75?1:lerp(1,.55,(k-.75)/.25)),d=o.d;pl.vx=d[0]*v;pl.vy=d[1]*v;pl.vz=d[2]*v;const p=[pl.x,pl.y+1,pl.z];pl.ground=false;K.move(dt,[d[0],d[2]],0,d[1]<0);const got=Math.hypot(pl.x-p[0],pl.y+1-p[1],pl.z-p[2]);pl.speed=v;const e=[pl.x,pl.y+1,pl.z];
+export function ride(dt){const o=flock.on;if(!o)return false;o.t+=dt;const k=clamp(o.t/TIME,0,1);let v=SPEED*(k<.75?1:lerp(1,.55,(k-.75)/.25));const d=o.d;if(o.v0)v=o.v0;pl.vx=d[0]*v;pl.vy=d[1]*v;pl.vz=d[2]*v;const p=[pl.x,pl.y+1,pl.z];pl.ground=false;K.move(dt,[d[0],d[2]],0,d[1]<0);const got=Math.hypot(pl.x-p[0],pl.y+1-p[1],pl.z-p[2]);pl.speed=v;const e=[pl.x,pl.y+1,pl.z];
  for(const f of[...foes]){if(f.dead||f.quiet||o.done.has(f)||Math.min(f.dist(...e),f.dist((p[0]+e[0])/2,(p[1]+e[1])/2,(p[2]+e[2])/2))>2.3)continue;o.done.add(f);hurt(f,6,'punch',{dir:[d[0],0,d[2]],f:14,up:.9,fin:1});spark(mid(f),1.1);st.slow=Math.min(st.slow,.4)}
  if(Math.random()<dt*60)F.puff(e[0]+rn(-1,1),e[1]+rn(-.5,.9),e[2]+rn(-1,1),{n:1,v:.5,life:1,size:.10,c:[.03,.035,.05],a:.9,g:1.2,shape:1});
- if(k>=1||o.t>.1&&got<v*dt*.25){flock.on=null;pl.gone=false;/* high up he stays in the air */if(!pl.under&&pl.y-K.groundAt(pl.x,pl.z,pl.y+.3,K.solidsAt(pl.x,pl.z))>4)pl.fly=true;const u=Math.hypot(d[0],d[2])||1;pl.vx=d[0]/u*22;pl.vz=d[2]/u*22;pl.vy=clamp(d[1]*20,-6,9);F.puff(pl.x,pl.y+1.1,pl.z,{n:18,v:4,life:.5,size:.09,c:RUNE,a:1,add:1,drag:2,shape:2});F.puff(pl.x,pl.y+1.1,pl.z,{n:10,v:2,life:.4,size:.5,c:[.02,.025,.04],a:.6,drag:2});last.set(0,1,0);return false}return true}
+ if(k>=1||o.t>.1&&sky.mode!==2&&got<v*dt*.25){flock.on=null;pl.gone=false;/* high up he stays in the air */if(!pl.under&&pl.y-K.groundAt(pl.x,pl.z,pl.y+.3,K.solidsAt(pl.x,pl.z))>4)pl.fly=true;const u=Math.hypot(d[0],d[2])||1;pl.vx=d[0]/u*22;pl.vz=d[2]/u*22;if(o.v0){pl.fly=true;pl.vx=d[0]*v;pl.vz=d[2]*v}pl.vy=o.v0?d[1]*v:clamp(d[1]*20,-6,9);F.puff(pl.x,pl.y+1.1,pl.z,{n:18,v:4,life:.5,size:.09,c:RUNE,a:1,add:1,drag:2,shape:2});F.puff(pl.x,pl.y+1.1,pl.z,{n:10,v:2,life:.4,size:.5,c:[.02,.025,.04],a:.6,drag:2});last.set(0,1,0);return false}return true}
 function fly(dt){if(flock.left<=0)return;const o=flock.on;if(!o)flock.left-=dt;const a=clamp(flock.left/.5,0,1);for(const b of flock.birds){b.b+=dt*b.q;const w=b.p.clone();if(o){const c=Math.cos(pl.face),s=Math.sin(pl.face),g=Math.min(1,o.t*7),e=Math.sin(clamp(o.t/TIME,0,1)*3.14159)*.8+.35;A.set(pl.x+(b.o.x*c-b.o.z*s)*e,pl.y+1.2+b.o.y*e+Math.sin(b.b*.4)*.12,pl.z+(b.o.x*s+b.o.z*c)*e);b.p.lerp(A,g);b.v.copy(b.p).sub(w).divideScalar(Math.max(dt,.004))}else{/* those that are left over fly off */b.v.x+=(b.o.x*5-b.v.x)*Math.min(1,dt*4);b.v.y+=(7+b.o.y*2-b.v.y)*Math.min(1,dt*4);b.v.z+=(b.o.z*5-b.v.z)*Math.min(1,dt*4);b.p.addScaledVector(b.v,dt)}
   const h=Math.hypot(b.v.x,b.v.z);Rv.put(b.p.x,b.p.y,b.p.z,b.s,h>.5?Math.atan2(b.v.x,-b.v.z):pl.face,clamp(Math.atan2(b.v.y,h||1),-1,1),b.b,a)}}
 // ---- Huginn and Muninn ----

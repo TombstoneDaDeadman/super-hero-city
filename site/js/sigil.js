@@ -18,14 +18,14 @@ const {pl}=K,V3=T.Vector3,rn=(a,b)=>a+Math.random()*(b-a),GOLD=[3.4,1.7,.35],DGO
 const mid=f=>[f.p.x,f.kind==='colossus'?clamp(pl.y+1,f.p.y+3,f.p.y+20):f.p.y+(f.eye||0),f.p.z];
 let hooks={rumble:()=>{},toast:()=>{},heal:()=>{}},clock=0;export function init(h){hooks={...hooks,...h}}
 export const extra=new T.Group();
-/** her spells. Everything about their buttons is here: code is the key on the keyboard, pad the button on the controller, held with L1 if mod
- * is set (numbers as in pad.js). cool: seconds until it can be cast again */
+/** her spells. verb: the job in the control layout that casts it (s1 to s4 are the special powers held under L1, call and self the D-pad), see press() in
+ * heroes.js. cool: seconds until it can be cast again */
 export const SPELLS=[
- {id:'roots',name:'Binding roots',line:'Binding roots hold a group in place',code:'KeyJ',key:'J',mod:1,pad:1,button:'L1 + Circle',cool:9},
- {id:'well',name:'Gravity well',line:'Gravity well, again to hurl it',code:'KeyX',key:'X',mod:1,pad:3,button:'L1 + Triangle',cool:8},
- {id:'mirror',name:'Mirror selves',line:'Mirror selves draw fire and cast with her',code:'KeyB',key:'B',mod:0,pad:12,button:'D-pad up',cool:24},
- {id:'lotus',name:'Lotus bloom',line:'Lotus bloom, heals and throws enemies back',code:'KeyZ',key:'Z',mod:1,pad:2,button:'L1 + Square',cool:14},
- {id:'spirit',name:'Spirit form',line:'Spirit form, through walls. Again to return',code:'KeyF',key:'F',mod:0,pad:13,button:'D-pad down',cool:12}];
+ {id:'roots',name:'Binding roots',line:'Binding roots hold a group in place',verb:'s3',cool:9},
+ {id:'well',name:'Gravity well',line:'Gravity well, again to hurl it',verb:'s2',cool:8},
+ {id:'mirror',name:'Mirror selves',line:'Mirror selves draw fire and cast with her',verb:'call',cool:24},
+ {id:'lotus',name:'Lotus bloom',line:'Lotus bloom, heals and throws enemies back',verb:'s1',cool:14},
+ {id:'spirit',name:'Spirit form',line:'Spirit form, through walls. Again to return',verb:'self',cool:12}];
 export const S={wait:{roots:0,well:0,mirror:0,lotus:0,spirit:0},roots:null,well:null,copies:null,lotus:null,out:null,/* whom an enemy takes for her, while it moves */fooled:null};
 const free=()=>!pl.ride&&!pl.up&&!pl.swim&&!st.hoist&&!st.climb;
 let kit=null;/** everything is made once, unseen */
@@ -41,10 +41,10 @@ export function cast(id){const q=SPELLS.find(s=>s.id===id);if(!q||hero!=='magic'
  if(!free()||pl.indoor){hooks.toast('She needs open space for this.');return false}if(S.wait[id]>0){hooks.toast(q.name+' is ready again in '+Math.ceil(S.wait[id])+' s.');return false}
  prepare();if(DO[id]()===false)return false;S.wait[id]=q.cool;return true}
 const DO={roots:castRoots,well:castWell,mirror:castMirror,lotus:castLotus,spirit:castSpirit};
-/** the button of a spell on the keyboard */
-export function key(code){const q=SPELLS.find(s=>s.code===code);if(!q)return false;cast(q.id);return true}
+/** a button of the control layout; true when a spell is on it */
+export function press(verb){const q=SPELLS.find(s=>s.verb===verb);if(!q)return false;cast(q.id);return true}
 /** ordinary buttons while a spell has her hands: true when it was dealt with */
-export function takes(b){if(S.out){if(b==='fire'||b==='melee')lunge();else if(b==='a3'&&!S.out.wait)S.out.back=true;return true}if(S.well&&(b==='fire'||b==='melee')){throwWell();return true}return !!S.well&&b==='aim'}
+export function takes(b){if(/^s\d|call|self/.test(b))return false;if(S.out){if(b==='fire'||b==='melee')lunge();else if(b==='a3'&&!S.out.wait)S.out.back=true;return true}if(S.well&&(b==='fire'||b==='melee')){throwWell();return true}return !!S.well&&b==='aim'}
 /** the ground where she looks; close in front of her when she looks at the sky */
 function spot(max){const a=aimAt(max);let {x,z}=a,y=a.y;if(!a.f&&!a.o){const d=camDir(),l=Math.hypot(d[0],d[2])||1;x=pl.x+d[0]/l*22;z=pl.z+d[2]/l*22;y=pl.y+2}else if(a.nx||a.nz){x+=a.nx*2;z+=a.nz*2}let g=K.groundAt(x,z,y+.6,K.solidsAt(x,z));if(K.wet(x,z))g=Math.max(g,W.waterY(x,z));if(!isFinite(g)||g<y-40)g=y-1.2;return{x,y:g,z,a}}
 const near=(f,x,y,z,R,up=13)=>!f.dead&&!f.quiet&&f.kind!=='bomb'&&Math.hypot(f.p.x-x,f.p.z-z)<R+Math.min(f.R,1.5)&&f.p.y>y-3&&f.p.y<y+up;

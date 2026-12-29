@@ -35,7 +35,7 @@ export class Coat{constructor(J,cut=CUT){this.J=J;this.cut=cut;const c=N*2;this.
   const top=A.set(m[12],m[13],m[14]);if(this.reset||top.distanceToSquared(this.top)>40){p.set(g);v.fill(0);this.reset=false;this.top.copy(top)}
   const sx=top.x-this.top.x,sy=top.y-this.top.y,sz=top.z-this.top.z;this.top.copy(top);for(let k=0;k<n*3;k+=3){p[k]+=sx;p[k+1]+=sy;p[k+2]+=sz}
   const L=this.leg;let q=0;for(const l of[J.lr,J.ll]){const a=L[q++],b=L[q++];a.a.set(0,-.06,0).applyMatrix4(l.matrixWorld);a.b.set(0,0,0).applyMatrix4(l.shin.matrixWorld);a.r=.108;b.a.copy(a.b);b.b.set(0,-.42,.01).applyMatrix4(l.shin.matrixWorld);b.r=.088}
-  const sp=Math.hypot(pl.vx,pl.vy,pl.vz),f=Math.min(1,22/(sp||1)),ax=-pl.vx*f,ay=-pl.vy*f,az=-pl.vz*f,h=dt/3,floor=pl.ground?pl.y+.035:-1e9;
+  const v0=Math.hypot(pl.vx,pl.vy,pl.vz),/* in space he is a thousand times faster; the cloth streams no harder for it */sp=Math.min(v0,110),f=Math.min(1,22/(v0||1)),ax=-pl.vx*f,ay=-pl.vy*f,az=-pl.vz*f,h=dt/3,floor=pl.ground?pl.y+.035:-1e9;
   for(let s=0;s<3;s++){for(let k=0;k<n;k++){const i=k%M,e=k*3;if(!i){p[e]=g[e];p[e+1]=g[e+1];p[e+2]=g[e+2];continue}const y=i/(M-1),pull=lerp(lerp(95,30,y),240,W),gu=Math.sin(this.t*(5+sp*.35)+i*.7+((k/M)|0)*.9)*Math.min(4.5,.25+sp*.16)*y,air=(1-W)*1.05*y,dmp=Math.exp(-h*lerp(5.5,17,W));
     v[e]=(v[e]+((g[e]-p[e])*pull+ax*air+m[0]*gu*.4+m[8]*gu)*h)*dmp;v[e+1]=(v[e+1]+((g[e+1]-p[e+1])*pull+ay*air+sp*.10*y*(1-W))*h)*dmp;v[e+2]=(v[e+2]+((g[e+2]-p[e+2])*pull+az*air+m[2]*gu*.4+m[10]*gu)*h)*dmp;
     this.ox[e]=p[e];this.ox[e+1]=p[e+1];this.ox[e+2]=p[e+2];p[e]+=v[e]*h;p[e+1]+=v[e+1]*h;p[e+2]+=v[e+2]*h}

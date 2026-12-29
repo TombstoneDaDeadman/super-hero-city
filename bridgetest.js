@@ -20,11 +20,11 @@ const S=Br.S;let hurt1=0,deck1=0;try{while(M.on&&T<LIM&&!(UNTIL)){if(++nn%40===0
   if(D3>6)k.KeyW=1;step();continue}
  const live=H.foes.filter(f=>!f.dead&&!f.quiet&&!(f.rise>0)),b=live.sort((a,c)=>a.p.distanceTo(pl)-c.p.distanceTo(pl))[0],mk=M.mark,g=Br.S.brute;
  if(/Hold brace and take/.test(M.goal)){aim(1);if(b)face(b.p,4);step();continue}
- if(/Let the force/.test(M.goal)){aim(0);H.press('a3');run(.3);continue}
+ if(/Let the force/.test(M.goal)){aim(0);H.press('s2');run(.3);continue}
  if(/failing support|Hold brace|Wrong side/.test(M.goal)&&mk){const d=Math.hypot(mk.x-pl.x,mk.z-pl.z);if(pl.fly)G.fly();if(d>2.2){pl.yaw=Math.atan2(mk.x-pl.x,-(mk.z-pl.z));k.KeyW=1;aim(0)}else aim(1);step();continue}
  if(g&&!g.dead){const wind=g.wind>0&&g.act,d=g.dist(pl.x,pl.y+1,pl.z);trace.push(g.act||'-');if(wind&&g.wind<.24&&(d<14)){pl.yaw=Math.atan2(g.p.x-pl.x,-(g.p.z-pl.z));aim(1);run(.36);aim(0);continue}if(g.run>0&&d<16){pl.yaw=Math.atan2(g.p.x-pl.x,-(g.p.z-pl.z));aim(1);step();continue}
   const l=live.filter(f=>f.goal)[0];if(l){const D=l.dist(pl.x,pl.y+1,pl.z);face(l.p,4);if(D<14)H.press('melee');else{k.KeyW=1;k.ShiftLeft=1}step();continue}
-  if(Fd.S.charge>85&&d<10){H.press('a3');run(.2);continue}}
+  if(Fd.S.charge>85&&d<10){H.press('s2');run(.2);continue}}
  if(b){const d=b.dist(pl.x,pl.y+1,pl.z);if(b.kind==='drone'){face(b.p);k.fire=1;step();continue}pl.yaw=Math.atan2(b.p.x-pl.x,-(b.p.z-pl.z));if(d<13){H.press('melee');run(.12)}else{k.KeyW=1;step()}continue}
  step()}}catch(e){log.push('ERROR '+e.stack.slice(0,900))}
 if('UNTIL'!=='false'){AFTER;G.draw()}const br=document.querySelector('#brief');const cnt={};trace.forEach((a,i)=>{if(a!==trace[i-1])cnt[a]=(cnt[a]||0)+1});
