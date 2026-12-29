@@ -154,12 +154,14 @@ export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,pa
   bed('water',outside*(far?.34*realm:water||p.swim ? 0.28:0));
   bed('rail',sky*(p.ride?.seat ? 0.55:rail)*(menu ? 0.09:.29));
   bed('hum',beam ? 0.33:st.shield ? 0.08:charge*.14,beam?1:st.shield ? 0.55:.65+charge*.65);
+  {const m=H.bike?.();let g=0,r=1;if(m?.go){g=(m.on?1:limit(1-Math.hypot(m.x-p.x,m.y-p.y,m.z-p.z)/60))*(menu?.25:1)*(slow?.7:1);r=.62+Math.min(1.9,m.v/34)}
+   bed('moto',m?g*(.10+.13*limit(m.v/50)):0,r);bed('motojet',m?g*m.jet*.30:0,.8+limit((m?.v||0)/80)*.7);bed('skid',m?.slide?g*.12:0,.8+limit((m?.v||0)/50)*.4)}
   const rush=p.fly||st.glide||st.zip||speed>16;
   // A second wind layer follows movement even in clear weather.
   if(!buffers.has('rush')&&buffers.has('wind'))buffers.set('rush',buffers.get('wind'));
   bed('rush',rush&&!menu?(.04+.29*limit(moving/55))*(space ? 0.33:1):0,.8+limit(moving/75));
   if(!menu){
-    if((p.ground||st.climb||p.swim)&&!p.fly&&!p.ride&&(st.climb?moving:speed)>.7){
+    if((p.ground||st.climb||p.swim)&&!p.fly&&!p.ride&&!p.bike&&(st.climb?moving:speed)>.7){
       stride-=dt;
       if(stride<=0){
         stride=p.swim ? 0.65:Math.max(.105,1.65/Math.max(3,moving));
@@ -174,7 +176,7 @@ export function step(dt,p,H,weather,trains,cars,space,water,menu,charge,freya,pa
     if(st.zip&&!prev.zip)cue(H.hero==='stretch'?'rubber':'bow',.4,.8);
     if(st.hold&&!prev.hold)cue('door',.25,1.25);
     if(p.fly&&!prev.fly)cue('air',.4,.65);
-    if(moving>26&&!prev.fast)cue('boom',.16,1.65,.9);
+    if(moving>26&&!prev.fast&&!p.bike)cue('boom',.16,1.65,.9);
     if(p.ride!==prev.ride&&(p.ride||prev.ride))cue('door',.3);
     if(p.up!==prev.up&&(p.up||prev.up))cue('ui',.17,.85);
     if(H.lock.f&&H.lock.f!==prev.target)cue('ui',.11,1.85);

@@ -12,7 +12,7 @@ const cat=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 /** a place on the resting coat: panel side s, u from the front edge to the slit, v from the waist to the hem */
 function rest(C,s,u,v,o){const hem=C.hem(s,u),y=C.top+v*(hem-C.top),[,xr,xl,zf,w,zb]=row(C.tab,y),xf=s>0?xr:xl,gap=Math.max(0,y-C.slit)*C.gap,P=[[xf-14,zf+3],[xf,zf],[w,zf*.5+zb*.5],[w*.66,zb+(zf-zb)*.1],[gap,zb],[gap-w*.5,zb+2]],U=[0,.42,.74,1];
  let i=0;while(i<2&&U[i+1]<u)i++;const t=(u-U[i])/(U[i+1]-U[i]),q=k=>cat(P[i][k],P[i+1][k],P[i+2][k],P[i+3][k],t);return o.set(s*q(0)*K,(728-y)*K,(848-q(1))*K)}
-let mat=null;
+let mat=null;/** more things that hold the cloth off, such as the back of a motorcycle: {a, b, r} */export const tail=[];
 const leather=()=>patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'coat',{vd:'attribute vec2 aU;varying vec2 vU;',vc:'vU=aU;',fd:'varying vec2 vU;float ln(float a,float b,float w){return 1.-smoothstep(w*.4,w,abs(a-b));}',fc:`float w=max(fwidth(vU.x)*1.2,.0035),h=max(fwidth(vU.y)*1.2,.0028);
    float sew=max(max(ln(vU.x,.345,w),ln(vU.x,.70,w)),max(ln(vU.x,.028,w),ln(vU.y,.978,h))),lit=max(max(ln(vU.x,.345+w*1.3,w),ln(vU.x,.70+w*1.3,w)),max(ln(vU.x,.028-w*1.3,w),ln(vU.y,.978+h*1.3,h)));
    vec3 c;if(gl_FrontFacing==false){float hem=max(step(vU.x,.02),step(.982,vU.y));c=mix(vec3(.012,.028,.125),vec3(.045),hem);c*=.85+.3*vn(vec2(vU.x*90.,vU.y*40.));gR=.75;}
@@ -35,13 +35,13 @@ export class Coat{constructor(J,cut=CUT){this.J=J;this.cut=cut;const c=N*2;this.
   const top=A.set(m[12],m[13],m[14]);if(this.reset||top.distanceToSquared(this.top)>40){p.set(g);v.fill(0);this.reset=false;this.top.copy(top)}
   const sx=top.x-this.top.x,sy=top.y-this.top.y,sz=top.z-this.top.z;this.top.copy(top);for(let k=0;k<n*3;k+=3){p[k]+=sx;p[k+1]+=sy;p[k+2]+=sz}
   const L=this.leg;let q=0;for(const l of[J.lr,J.ll]){const a=L[q++],b=L[q++];a.a.set(0,-.06,0).applyMatrix4(l.matrixWorld);a.b.set(0,0,0).applyMatrix4(l.shin.matrixWorld);a.r=.108;b.a.copy(a.b);b.b.set(0,-.42,.01).applyMatrix4(l.shin.matrixWorld);b.r=.088}
-  const v0=Math.hypot(pl.vx,pl.vy,pl.vz),/* in space he is a thousand times faster; the cloth streams no harder for it */sp=Math.min(v0,110),f=Math.min(1,22/(v0||1)),ax=-pl.vx*f,ay=-pl.vy*f,az=-pl.vz*f,h=dt/3,floor=pl.ground?pl.y+.035:-1e9;
+  const all=tail.length?[...L,...tail]:L,v0=Math.hypot(pl.vx,pl.vy,pl.vz),/* in space he is a thousand times faster; the cloth streams no harder for it */sp=Math.min(v0,110),f=Math.min(1,22/(v0||1)),ax=-pl.vx*f,ay=-pl.vy*f,az=-pl.vz*f,h=dt/3,floor=pl.ground?pl.y+.035:-1e9;
   for(let s=0;s<3;s++){for(let k=0;k<n;k++){const i=k%M,e=k*3;if(!i){p[e]=g[e];p[e+1]=g[e+1];p[e+2]=g[e+2];continue}const y=i/(M-1),pull=lerp(lerp(95,30,y),240,W),gu=Math.sin(this.t*(5+sp*.35)+i*.7+((k/M)|0)*.9)*Math.min(4.5,.25+sp*.16)*y,air=(1-W)*1.05*y,dmp=Math.exp(-h*lerp(5.5,17,W));
     v[e]=(v[e]+((g[e]-p[e])*pull+ax*air+m[0]*gu*.4+m[8]*gu)*h)*dmp;v[e+1]=(v[e+1]+((g[e+1]-p[e+1])*pull+ay*air+sp*.10*y*(1-W))*h)*dmp;v[e+2]=(v[e+2]+((g[e+2]-p[e+2])*pull+az*air+m[2]*gu*.4+m[10]*gu)*h)*dmp;
     this.ox[e]=p[e];this.ox[e+1]=p[e+1];this.ox[e+2]=p[e+2];p[e]+=v[e]*h;p[e+1]+=v[e+1]*h;p[e+2]+=v[e+2]*h}
    const link=(a,b,l,wa,st)=>{const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2],d=Math.sqrt(x*x+y*y+z*z)||1e-6,k=(d-l)/d*st;p[a]+=x*k*wa;p[a+1]+=y*k*wa;p[a+2]+=z*k*wa;p[b]-=x*k*(1-wa);p[b+1]-=y*k*(1-wa);p[b+2]-=z*k*(1-wa)},st=1-W;
    for(let it=0;it<2&&st>.03;it++){for(let k=0;k<n;k++)if((k/M|0)%N&&k%M)link((k-M)*3,k*3,dh[k],.5,.55*st);
-    if(W<.5)for(let k=0;k<n;k++){const i=k%M;if(i<2)continue;const e=k*3;for(const l of L){const bx=l.b.x-l.a.x,by=l.b.y-l.a.y,bz=l.b.z-l.a.z,x=p[e]-l.a.x,y=p[e+1]-l.a.y,z=p[e+2]-l.a.z,t=clamp((x*bx+y*by+z*bz)/(bx*bx+by*by+bz*bz),0,1),dx=x-bx*t,dy=y-by*t,dz=z-bz*t,d=dx*dx+dy*dy+dz*dz;if(d<l.r*l.r){const o=(l.r/(Math.sqrt(d)||1e-4)-1);p[e]+=dx*o;p[e+1]+=dy*o;p[e+2]+=dz*o}}}
+    if(W<.5)for(let k=0;k<n;k++){const i=k%M;if(i<2)continue;const e=k*3;for(const l of all){const bx=l.b.x-l.a.x,by=l.b.y-l.a.y,bz=l.b.z-l.a.z,x=p[e]-l.a.x,y=p[e+1]-l.a.y,z=p[e+2]-l.a.z,t=clamp((x*bx+y*by+z*bz)/(bx*bx+by*by+bz*bz),0,1),dx=x-bx*t,dy=y-by*t,dz=z-bz*t,d=dx*dx+dy*dy+dz*dz;if(d<l.r*l.r){const o=(l.r/(Math.sqrt(d)||1e-4)-1);p[e]+=dx*o;p[e+1]+=dy*o;p[e+2]+=dz*o}}}
     for(let k=0;k<n;k++)if(k%M)link((k-1)*3,k*3,dv[k],k%M===1?0:.25,.9*st)}
    /* the back of the coat stays closed above the slit */for(let i=1;i<this.cut.close&&st>.03;i++){const a=((N-1)*M+i)*3,b=((2*N-1)*M+i)*3;for(let d=0;d<3;d++){const q=(p[a+d]+p[b+d])/2;p[a+d]=p[b+d]=q}}
    for(let k=0;k<n*3;k+=3){if(p[k+1]<floor)p[k+1]=floor;for(let d=0;d<3;d++){const q=(p[k+d]-this.ox[k+d])/h;v[k+d]=q>30?30:q<-30?-30:q}}}

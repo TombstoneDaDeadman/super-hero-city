@@ -23,8 +23,8 @@ export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(Sp.S.mode
 export function polyPush(poly,x,z,r){let bd=-1e9,bn=null;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L,d=(x-a[0])*nx+(z-a[1])*nz;if(d>bd){bd=d;bn=[nx,nz]}}return bd<r?[bn[0]*(r-bd),bn[1]*(r-bd),bd]:null}
 const list=[];export const solidsAt=(x,z)=>solids(x,z).slice();
 function solids(x,z){list.length=0;if(Sp.S.mode&&Sp.S.mode!==4)return list;if(pl.up){for(const c of pl.up.col)list.push(c);return list}
-  for(const o of near(x,z)){if(o.b&&active.has(o.b.id)){continue}if(inR(o,x,z,3))list.push(o)}
-  for(const a of active.values())if(x>a.b.x0-3&&x<a.b.x1+3&&z>a.b.z0-3&&z<a.b.z1+3){for(const c of a.col)if(inR(c,x,z,2))list.push(c);
+  for(const o of near(x,z)){if(o.b&&!pl.bike&&active.has(o.b.id)){continue}if(inR(o,x,z,3))list.push(o)}
+  if(/* a motorcycle stays out of the rooms */!pl.bike)for(const a of active.values())if(x>a.b.x0-3&&x<a.b.x1+3&&z>a.b.z0-3&&z<a.b.z1+3){for(const c of a.col)if(inR(c,x,z,2))list.push(c);
     for(const w of a.shell)if(inR(w,x,z,2))list.push(w)}
   for(const c of cars){if(Math.abs(c.pos[0]-x)<5&&Math.abs(c.pos[2]-z)<5){const L=c.k===2?3.2:2.3,q=c.l.axis==='z';list.push({car:1,x0:c.pos[0]-(q?.95:L),x1:c.pos[0]+(q?.95:L),z0:c.pos[2]-(q?L:.95),z1:c.pos[2]+(q?L:.95),y0:c.pos[1]-.3,y1:c.pos[1]+(c.k===2?2.9:1.5)})}}
   return list}
@@ -47,6 +47,8 @@ function reach(o,x,z){if(o.poly){const p=polyPush(o.poly,x,z,RAD);if(!p)return 0
 const blocks=(o,y)=>/* Afterburn runs through things */!pl.phase&&o.y1>y+pl.step&&o.y0<y+H-.05;
 /** land that rises out of reach in front of you, such as a sea wall */
 function bank(x,y,z){if(pl.up)return false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1)return false;if(inHole(x,z)||wet(x,z))return false;const t=terrain(x,z);return t>y+Math.max(.75,pl.phase?2.95:pl.step)&&!inSub(x,z,y,t)}
+/** the way out for something that stands at x, z, or null when nothing touches it: the ends of a motorcycle */
+export function pushOut(x,y,z){let X=0,Z=0;const L=solids(x,z);for(const o of L)if(blocks(o,y)&&reach(o,x+X,z+Z)>.01){X+=pushAt[0];Z+=pushAt[1]}return X||Z?[X,Z]:null}
 export function clear(x,y,z,L,tol=.03){for(const o of L)if(blocks(o,y)&&reach(o,x,z)>tol)return false;return !bank(x,y,z)}
 export function groundAt(x,z,y,L){let g=-1e9;if(pl.up)g=pl.up.y;else{let room=false;for(const a of active.values())if(x>a.b.x0&&x<a.b.x1&&z>a.b.z0&&z<a.b.z1){room=true;if(a.b.y<=y+1.2)g=a.b.y}
    if(!room&&(!inHole(x,z)||/* at full speed he is over a stairwell before he can fall into it */pl.phase&&!pl.under&&Math.hypot(pl.vx,pl.vz)>17&&y>terrain(x,z)-1)){const t=wet(x,z)?(pl.skim?waterY(x,z):-60):terrain(x,z);if(!inSub(x,z,y,t))g=t;else if(!inStation(x,z)&&tube(x,z,y,.06))g=tn.y+TUBE.floor}
@@ -73,7 +75,7 @@ export function move(dt,wish,jump,down){
     // carriages with closed doors are solid; open doors let you in
     if(!pl.up)for(const t of trains)for(const c of t.cars){const ex=x-c.pos[0],ez=z-c.pos[2];if(ex*ex+ez*ez>130||oy<c.pos[1]-1.6||oy>c.pos[1]+3)continue;const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw),lx=ex*cs-ez*sn,lz=ex*sn+ez*cs,hw=t.g.w,hl=t.g.L/2;if(Math.abs(lx)>hw+RAD||Math.abs(lz)>hl+.2)continue;
       if(oy>c.pos[1]+2)continue;
-      const door=t.open>.6&&lx<0&&t.g.doors.some(d=>Math.abs(lz-d)<t.g.dw-.12);if(door&&oy>c.pos[1]-.5){if(lx>-hw+.25){pl.ride={t,c,x:lx,z:lz};pl.y=c.pos[1];pl.vx=pl.vz=pl.vy=0;pl.fly=false;pl.x=x;pl.z=z;return}}else{const s=Math.abs(lx)>=hw-.4||Math.abs(lz)<hl-1?Math.sign(lx||1):0;if(s){const nx=s*(hw+RAD+.01)-lx;x+=nx*cs;z-=nx*sn}}}
+      const door=!pl.bike&&t.open>.6&&lx<0&&t.g.doors.some(d=>Math.abs(lz-d)<t.g.dw-.12);if(door&&oy>c.pos[1]-.5){if(lx>-hw+.25){pl.ride={t,c,x:lx,z:lz};pl.y=c.pos[1];pl.vx=pl.vz=pl.vy=0;pl.fly=false;pl.x=x;pl.z=z;return}}else{const s=Math.abs(lx)>=hw-.4||Math.abs(lz)<hl-1?Math.sign(lx||1):0;if(s){const nx=s*(hw+RAD+.01)-lx;x+=nx*cs;z-=nx*sn}}}
     hug();
     // railings along the shore: you can jump over them, not walk through them
     const kept=!pl.up&&!pl.skim&&(P.onLand(ox,oz)?oy<terrain(ox,oz)+1:Math.abs(oy-P.PIER.y)<1&&P.onPier(ox,oz))&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));

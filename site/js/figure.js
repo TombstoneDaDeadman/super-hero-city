@@ -250,6 +250,7 @@ export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1)
  if(L.chest){const b=br*S.breath;L.chest.scale.set(1+b*.012,1+b*.006,1+b*.05);al.position.y=ar.position.y=b*.007}
  if(L.grip)L.grip.value=clamp(O[I.grip],0,1);
  if(L.glow)L.glow.value=lerp(L.glow.value,act.m?.n==='charge'||act.cast>0||k.carry==='mind'?1:Math.max(L.storm||0,act.m?.45:0,gest?.glow&&idle?.55*sm(.3,1.2,gestT)*(1-sm(gest.d-1,gest.d,gestT)):0),1-Math.exp(-dt*9));
+ /* he sits on something: it decides */k.after?.(dt);
  if(cape)cape.step(Math.min(dt,.05),st==='glide')}
 /** world position of a hand: side -1 left, 1 right */
 export function hand(i,o=new T.Vector3(),len=L.hand||.33){if(cape===elastic){const e=elastic.hand(i,o);if(e)return e}const a=i<0?L.al:L.ar;a.fore.updateWorldMatrix(true,false);return o.set(0,-len,0).applyMatrix4(a.fore.matrixWorld)}
