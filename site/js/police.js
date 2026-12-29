@@ -17,6 +17,7 @@ import * as Mv from './foemoves.js';
 import * as Th from './thugs.js';
 import * as Rd from './roads.js';
 import * as Sfx from './sound.js';
+import {scare} from './people.js';
 const {pl}=K,V=T.Vector3,R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),D2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),yawTo=(a,b)=>Math.atan2(b.x-a.x,-(b.z-a.z));
 export const group=new T.Group();
 /** say: what an officer is saying, {who,text}; taken: criminals brought in so far */
@@ -114,8 +115,8 @@ function* duty(o,U){
   /* a shot now and then once the fight is on; it hurts, but the last blow is the hero's */if(f&&ev?.hot&&(o.shotT-=tick)<0&&Math.abs(wrap(yawTo(o.p,f.p)-o.yaw))<.2){o.shotT=R(1.8,4.4);shoot(o,f)}if(ev?.hot&&o===U.lead&&U.beast&&Math.random()<tick*.06)tell(o,LINES.beast);yield}
  o.look=null;yield* wait(.4+o.k*.5);if(U.beast){o.pose='cop';o.look=pl;if(D2(o.p,pl)<30&&o===U.lead){act(o,trust()==='light'?'salute':'nod');tell(o,trust()==='dark'?LINES.pass.dark:LINES.thanks[trust()])}yield* wait(3)}
  else{if(o===U.lead&&!U.thanked&&trust()!=='dark'&&D2(o.p,pl)<40&&Mi.lying.some(q=>q.f?.human&&!q.seen&&D2(q.f.p,U.q)<REACH)){const t=trust();for(const m of U.men){m.pose='cop';m.look=pl}yield* wait(.5);for(const m of U.men)act(m,t==='light'?'salute':'nod');U.thanked=tell(o,LINES.thanks[t],true);yield* wait(1.2);for(const m of U.men)if(!m.busy)m.look=null}
-  for(;;){if(wanted(o,U)){yield* challenge(o,U);continue}const q=claim(U,o);if(!q)break;yield* (q.by==='vigil'?inspect:arrest)(o,U,q)}
-  /* wait until the partner is done */o.pose='cop';while(U.men.some(m=>m!==o&&m.busy)){o.look=D2(o.p,pl)<25?pl:null;yield}
+  for(;;){for(;;){if(wanted(o,U)){yield* challenge(o,U);continue}const q=claim(U,o);if(!q)break;yield* (q.by==='vigil'?inspect:arrest)(o,U,q)}
+  /* wait until the partner is done */o.pose='cop';while(U.men.some(m=>m!==o&&m.busy)&&!wanted(o,U)){o.look=D2(o.p,pl)<25?pl:null;yield}if(!wanted(o,U))break}
   if(!U.bye){U.bye=true;const t=trust(),near=D2(o.p,pl)<32&&Math.abs(pl.y-o.p.y)<14;if(waiting(U)&&!U.robbed&&U.t<240&&(U.trips||0)<3)U.bye=true;/* the count comes at the end */else if(U.taken){S.taken+=U.taken;try{localStorage.setItem('shc-custody',S.taken)}catch{}hooks.toast((U.taken===1?'One criminal':U.taken+' criminals')+' in custody. Brought in so far: '+S.taken+'.');if(near&&t!=='dark'&&!U.thanked)tell(o,LINES.thanks[t],true)}else if(!U.bodies)tell(o,LINES.gone)}
   yield* wait(2.4)}
  o.pose='cop';o.look=null;if(!U.car.gone){const d=()=>doorAt(U,o.s,-.3);let t=22;while(t>0&&!walk(o,d().x,d().z,2.3,tick,.45)){t-=tick;yield}o.in=true;o.m.visible=false}o.home=true;while(true)yield}
@@ -137,7 +138,7 @@ function escalate(o,U,t,see){if(S.hunt||trust()!=='dark'||Mi.M.on)return;if(U.pl
 /** from now on they shoot, until he is out of sight */
 function open(mad){if(S.hunt){S.hunt.mad||=mad;return}if(Mi.M.on||pl.up)return;const h=S.hunt={t:0,seen:0,mad,over:false,cars:0};if(!Mi.M.ev&&hooks.hunt)h.ev=hooks.hunt(h)}
 function fire(o,see){if(!see)return;S.hunt.seen=0;if((o.shotT-=tick)>0||Math.abs(wrap(yawTo(o.p,pl)-o.yaw))>.3||o.fall>0)return;o.shotT=R(1,2.2);const D=D2(o.p,pl)||1,y=o.p.y+1.42,a=[o.p.x+Math.sin(o.yaw)*.75,y,o.p.z-Math.cos(o.yaw)*.75],v=Math.hypot(pl.vx,pl.vy||0,pl.vz),hit=Math.random()<clamp(.62-D*.009-v*.02,.06,.6),m=hit?0:R(.6,1.5)*(Math.random()<.5?-1:1),c=Math.cos(o.yaw),s=Math.sin(o.yaw),k=hit?1:1.6,to=[pl.x+c*m,pl.y+R(.8,1.5)+(hit?0:R(-.3,.8)),pl.z+s*m],e=a.map((q,i)=>q+(to[i]-q)*k);
- o.hitT=.25;F.streak(a,e,{w:.045,c:[6,3.4,1.2],life:.07});F.puff(...a,{n:2,v:.4,life:.08,size:.4,c:[7,3.6,1.1],a:1,add:1});Sfx.at('shot',...a,.3,120,R(1,1.15));if(hit){F.sparks(...to,.35);Mi.hurt(5,o.p.x,o.p.z)}else F.sparks(...e,.2)}
+ o.hitT=.25;F.streak(a,e,{w:.045,c:[6,3.4,1.2],life:.07});F.puff(...a,{n:2,v:.4,life:.08,size:.4,c:[7,3.6,1.1],a:1,add:1});Sfx.at('shot',...a,.3,120,R(1,1.15));if(!(S.hunt.fear>clock)){S.hunt.fear=clock+1.5;scare(pl.x,pl.z,28,0,pl.y)}if(hit){F.sparks(...to,.35);Mi.hurt(5,o.p.x,o.p.z)}else F.sparks(...e,.2)}
 function stepHunt(dt){const h=S.hunt;if(!h)return;h.t+=dt;h.seen+=dt;const off=trust()!=='dark'||pl.up||Mi.M.on;if(off||h.seen>6||h.t>120||h.ev&&Mi.M.ev!==h.ev&&!h.over){h.over=true;h.text=off?'':'You lost the police.'}if(h.over){S.hunt=null;for(const U of S.units){U.lost=true;U.plan=false;if(U.live===pl)U.live=null}return}
  /* others come to help */if(h.t>3+h.cars*9&&h.cars<2&&S.units.length<3){h.cars++;const U=send({x:pl.x,y:pl.y,z:pl.z},{side:h.cars%2?1:-1});if(U)U.live=pl}}
 /** what the hero does near officers: they are knocked down by it, and if it was the Vigilante's doing they shoot back */
@@ -147,8 +148,8 @@ B.ears.push(q=>{if(q.kind==='smoke'){smokes.push({x:q.x,y:q.y,z:q.z,t:clock});if
  n++;o.fall=R(5,7);o.down=0;o.air=true;const f=q.kind==='shot'?2:q.kind==='blast'?6:q.fin?5:2.5;o.v.set(dx*f,q.kind==='shot'?1:2.4,dz*f);if(q.kind==='shot')break}
  if(n&&dark&&(q.kind!=='blast'||!H.foes.some(f=>!f.dead&&D2(f.p,pl)<60))){const w=force().filter(o=>!(o.fall>0)).sort((a,b)=>D2(a.p,pl)-D2(b.p,pl))[0];if(w&&!S.hunt?.mad)tell(w,LINES.down,true);open(true)}return n});
 /** guns on the Vigilante. They order him to stop and run after him */
-function* challenge(o,U){o.pose='gun';o.busy=true;const lead=!U.chase;U.chase=(U.chase||0)+1;if(lead&&!S.hunt)tell(o,LINES.freeze,true);let gone=0,t=0,say=4.5;while(t<38||S.hunt){t+=tick;const see=trust()==='dark'&&seeHero(o,S.hunt?70:48),d=D2(o.p,pl);if(lead)escalate(o,U,t,see);if(S.hunt&&trust()==='dark')fire(o,see);if(see){gone=0;o.look=pl}else gone+=tick*(d<26&&Math.abs(pl.y-o.p.y)<5&&!pl.up&&!pl.indoor&&trust()==='dark'?.25:1);/* round a corner is not gone yet */if(gone>(S.hunt?4.5:2.2))break;if(lead&&!U.plan&&(say-=tick)<0){say=R(5,8);tell(o,LINES.stay)}/* close in, one from each side */if(d>(S.hunt?13:9)&&D2(o.p,U.q)<(S.hunt?90:60)){const a=Math.atan2(o.p.x-pl.x,o.p.z-pl.z)+o.s*.25;walk(o,pl.x+Math.sin(a)*8,pl.z+Math.cos(a)*8,d>16?5.6:2.2,tick);o.back=d<16;if(o.back)o.head??=0}yield}
- o.back=false;if(!S.hunt)U.lost=true;o.pose='cop';o.look=null;if(!S.hunt&&lead&&trust()==='dark'){tell(o,LINES.lost,true);act(o,'shake')}yield* wait(1.4+o.k*.4);o.busy=null}
+function* challenge(o,U){o.pose='gun';o.busy=true;/* one of the two does the talking */const first=()=>U.men.find(m=>m.busy===true&&!(m.fall>0))===o;let lead=first();if(lead&&!S.hunt)tell(o,LINES.freeze,true);let gone=0,t=0,say=4.5;while(t<38||S.hunt){t+=tick;lead=first();const see=trust()==='dark'&&seeHero(o,S.hunt?70:48),d=D2(o.p,pl);if(lead)escalate(o,U,t,see);if(S.hunt&&trust()==='dark')fire(o,see);if(see){gone=0;o.look=pl}else gone+=tick*(d<26&&Math.abs(pl.y-o.p.y)<5&&!pl.up&&!pl.indoor&&trust()==='dark'?.25:1);/* round a corner is not gone yet */if(gone>(S.hunt?4.5:2.2))break;if(lead&&!U.plan&&(say-=tick)<0){say=R(5,8);tell(o,LINES.stay)}/* close in, one from each side */if(d>(!see?3:S.hunt?13:9)&&D2(o.p,U.q)<(S.hunt?90:60)){const a=Math.atan2(o.p.x-pl.x,o.p.z-pl.z)+o.s*.25;const n=see?8:2;walk(o,pl.x+Math.sin(a)*n,pl.z+Math.cos(a)*n,d>16||!see?5.6:2.2,tick);o.back=see&&d<16;if(o.back)o.head??=0}yield}
+ o.back=false;o.busy={};if(!S.hunt&&!U.men.some(m=>m!==o&&m.busy===true))U.lost=true;o.pose='cop';o.look=null;if(!S.hunt&&lead&&trust()==='dark'){tell(o,LINES.lost,true);act(o,'shake')}yield* wait(1.4+o.k*.4);o.busy=null}
 function drop(U,i){for(const o of U.men){if(o.cap){o.cap=null}if(o.busy&&o.busy!==true)o.busy.held=false;discharge(o)}if(!U.car.gone)Pr.dismiss(U.car);if(i==null)i=S.units.indexOf(U);if(i>=0)S.units.splice(i,1)}
 /** the crossing in front of a car */
 const crossing=q=>{const s=Math.sin(q.h),c=Math.cos(q.h),L=Rd.stretches().flat().sort((a,b)=>D2(a,q)-D2(b,q));return L.find(a=>(a.x-q.x)*s+(a.z-q.z)*c>8)||L[0]};

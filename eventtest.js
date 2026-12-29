@@ -1,6 +1,6 @@
 // City events: every hero stops crimes and beats attacks, ignored events end by themselves, and the setting works.
 // node shot.mjs index.html 160x90 @eventtest.js      (replace ALL with a hero to test only that one)
-(async()=>{await Promise.all([G.Wd.load('wolf','hunter','troll','worm','mech'),G.Thg.load(),import('./js/utgar.js').then(m=>m.load())]);G.begin();await G.Od.load();const {pl,key:k,H,Mi,Me,Ev,Pe,P}=G,M=Mi.M,out=[];let bad=0;const only='ALL',ok=(n,v,x='')=>{if(!v)bad++;out.push((v?'ok   ':'FAIL ')+n+' '+x)};
+(async()=>{await Promise.all([G.Wd.load('wolf','hunter','troll','worm','mech'),G.Thg.load(),import('./js/utgar.js').then(m=>m.load())]);G.begin();G.Pol.S.sure=false;/* the police don't open fire here, see policetest.js */await G.Od.load();const {pl,key:k,H,Mi,Me,Ev,Pe,P}=G,M=Mi.M,out=[];let bad=0;const only='ALL',ok=(n,v,x='')=>{if(!v)bad++;out.push((v?'ok   ':'FAIL ')+n+' '+x)};
 const run=(s,f)=>{for(let i=0;i<s*30;i++){if(f&&f(i))return true;G.sim(1/30);if(!isFinite(pl.x+pl.y+pl.z)){ok('numbers',false);return true}}},toast=()=>document.querySelector('#toast').textContent;
 const face=(p,h=0)=>{const c=G.cam.position;pl.yaw=Math.atan2(p.x-c.x,-(p.z-c.z));pl.pitch=Math.max(-1.3,Math.min(1.2,Math.atan2(p.y+h-c.y,Math.hypot(p.x-c.x,p.z-c.z))))};
 const reset=()=>{for(const q in k)k[q]=0;Mi.stop();H.st.shield=false;pl.fly=false;G.drop(P.ax(3)-12.6,P.S[13].z+13,null,0);run(.3)};
