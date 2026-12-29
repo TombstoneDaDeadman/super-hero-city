@@ -8,6 +8,11 @@ export const TUNE={
  support:{first:1.2,second:1.7,save:35},
  brute:{H:22,hp:250,guard:56,stagger:4.6,through:.42/* share of the damage that gets past the guard */,open:1.3,phase2:.52,quick:.86,merge:{hp:14,guard:16}},
  deck:{max:100,over:1.8,back:2.6,miss:{slam:11,charge:9,sweep:5,swing:7,stomp:0,claw:0},safe:11,saved:4},
+ /* the stranger. guard: what has to be broken, how often in each of the three rounds; open: seconds he is helpless; w wind-up, r reach, load on the Field, late: how long he cannot act after a miss */
+ thor:{tall:1.17,guard:[54,60,68],breaks:[2,2,2],open:[3.4,3.0,3.0],quick:[1,.92,.82],gap:[[.8,1.5],[.7,1.3],[.45,.95]],walk:[2.6,9,3.4],run:[9,17,12],guarded:.45/* share of a blow that counts while he is on his guard */,punish:1.2,perfect:15,weather:[11,16],
+  moves:{jabL:{w:.40,r:1.9,dmg:6,load:12,late:.12},jabR:{w:.32,r:1.9,dmg:7,load:14,late:.28},hay:{w:.86,r:2.5,dmg:22,load:44,late:1.5,lunge:24,big:1},grab:{w:.66,r:2.1,dmg:16,load:30,late:1.3,lunge:15},clap:{w:.95,r:10,dmg:16,load:40,late:.95},
+   lance:{w:.62,dmg:12,load:26,late:.3},sky:{w:.72,dmg:15,load:32,late:.7},dive:{w:.8,r:5.2,dmg:22,load:46,late:1.45,big:1}},
+  last:{charge:3.6,beam:1.9,wait:9}},
  reserve:40/* charge of the Field after a knockout */};
 export const SAY={
  start:['Dispatch','Atlas, the Bridge Street span. People are trapped on it, and something has torn open past the first tower.'],
@@ -39,7 +44,19 @@ export const SAY={
  win:['Atlas','Stay down. Please stay down.'],
  refuse:['Atlas','Thank you, big fella. Go on. The river\'s yours.'],
  shelter:['Road worker','I\'m taking my people to the shelter at Beacon and 12th. That one can look after itself.'],
- next:['Dispatch','Atlas, that was one tear. We are counting more of them.']};
-export const GOAL={men:'Fight the troopers. Send the last one through the others',air:'Drones overhead. Burn them, throw a car, or fly up',horns:'Protect the wounded lizard from its hunters',rest:'Bring down the hunters',bite:'The lizard has it by the leg. Everything you have',brace:'Hold brace and take it on the Field',release:'Let the force go into them',up:'Get to the failing support',hold:'Hold brace under the deck',other:'Wrong side. Get to the hanger',hold2:'Hold brace here',giant:'Break its guard: heavy blows, cars, a perfect brace',open:'It is open. Everything you have',late:'Stop them before they melt into it',club:'It is swinging the median. Brace, or stay out of reach'};
+ next:['Dispatch','Atlas, that was one tear. We are counting more of them.'],
+ storm:['Dispatch','Atlas, the weather just turned over the whole bay. All of it. It is coming out of the tear.'],
+ falls:['Road worker','There\'s a man in there. There\'s a MAN falling out of there!'],
+ easy2:['Atlas','Hey. Easy. You\'re hurt. Nobody here is going to'],
+ round1:['Atlas','All right. He hits like the giant did. Let him swing, and then it\'s my turn.'],
+ open1:['Atlas','There. He bleeds momentum like anybody else.'],
+ round2:['Dispatch','Atlas, he is in the air. The lightning is following him. It is following HIM.'],
+ round3:['Atlas','He gets up faster every time. What are you so angry at?'],
+ people:['Road worker','Atlas! We\'re still on the span! We\'re right behind you!'],
+ dark:['Dispatch','We just lost the whole district. Atlas? Atlas, are you there?'],
+ gone:['Road worker','Atlas! Somebody help me with him. Easy. Easy, I have you.'],
+ lost2:['Dispatch','The stranger is off our screens. We do not know where he is going.']};
+export const GOAL={men:'Fight the troopers. Send the last one through the others',air:'Drones overhead. Burn them, throw a car, or fly up',horns:'Protect the wounded lizard from its hunters',rest:'Bring down the hunters',bite:'The lizard has it by the leg. Everything you have',brace:'Hold brace and take it on the Field',release:'Let the force go into them',up:'Get to the failing support',hold:'Hold brace under the deck',other:'Wrong side. Get to the hanger',hold2:'Hold brace here',giant:'Break its guard: heavy blows, cars, a perfect brace',open:'It is open. Everything you have',late:'Stop them before they melt into it',club:'It is swinging the median. Brace, or stay out of reach',
+ thor1:'He swings wide. Let him miss, then hit him',thor2:'Fly up to him, between the lightning',thor3:'Brace against his grab, then a heavy blow',hit:'He is open. Everything you have',grabbed:'Brace holds his hands off you',take:'Hold brace. They are right behind you',now:'Now. Hit him'};
 export const UPGRADES=[['wide','Wider landing impact','The dive and the release reach half as far again.'],['air','Extra aerial follow-up','After an uppercut he goes up after them for one more hit.']];
 export const KEYS=[['melee','Combo. Hold for a heavy blow that breaks guard'],['aim','Hold to brace. Raise it late for a perfect one'],['a3','Let the stored force go'],['dive','In the air: dive onto them'],['fire','Eye beams, or throw'],['tri','Pick up or put down'],['jump','Jump, again to fly']];

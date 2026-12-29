@@ -36,7 +36,7 @@ const mane=t=>patch(new T.MeshStandardMaterial(),'thMane',{uniforms:{uT:{value:t
  fc:`vec2 q=vec2(1166.+cos(vU.x*6.28318)*min(vW*.96,46.)-1108.,72.+vU.y*132.-36.)*5.;vec3 c=texture2D(uT,clamp(q/vec2(580.,890.),.004,.996)).rgb;float sd=smoothstep(.80,.97,abs(cos(vU.x*6.28318)));float st=.55+.6*vn(vec2(vU.x*70.,vU.y*5.))*(.7+.7*vn(vec2(vU.x*190.,vU.y*9.)));c=mix(c,vec3(.30,.075,.024)*st,sd*.85);vec3 V=normalize(cameraPosition-vWP);float rim=pow(clamp(1.-abs(dot(normalize(vWN),V)),0.,1.),2.5);gR=.55;gE+=c*(.18*uMid+.06*uNight)+c*rim*(.25+.5*uMid);diffuseColor.rgb=c;`});
 // how far behind the spine the hair has to stay, by height above the hips
 const BACK=[[.20,.24],[.52,.245],[.60,.225],[.68,.17],[.76,.135],[.86,.125]];
-export class Mane extends Tail{step(dt){if(dt>1e-4)super.step(dt);this.mesh.position.copy(fig.position)}}
+export class Mane extends Tail{step(dt){if(dt>1e-4)super.step(dt);this.mesh.position.copy(this.o3||fig.position)}}
 /** build him; the same {root,J} as the stand-in, plus the hair that takes the place of a cape. J.glow: how much lightning is in him, 0 to 1 */
 export async function hero(){const D=await import('./thorhero-data.js'),d=D.default,[gb,gh,...t]=await Promise.all([geo(d.body),geo(d.head),...['limbs','torso','kilt','plates','head','hair'].map(n=>pic(D[n+'Pic']))]),m=d.J,{root,J,bone}=rig(m,.11,.055,.17);J.glow={value:0};
  const U={uK:{value:d.K},uGrip:J.grip,uChg:J.glow},L=[skinned(gb,patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'thBody',{...body,uniforms:{...U,uL:{value:t[0]},uB:{value:t[1]},uSk:{value:t[2]},uSp:{value:t[3]}}}),root,bone)];

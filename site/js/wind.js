@@ -80,12 +80,14 @@ export function call(){if(tw.on){tw.on.end=Math.min(tw.on.end,tw.on.t+.01);hooks
  pl.face=pl.yaw;arms.call=.9;tw.cool=1;tw.on={x,z,y:g,t:0,end:We.now.w>.3?24:18,vx:0,vz:0,to:[x,z],see:0,grab:0,hit:new WeakMap(),fear:0,arc:.8,n:0};tint.setRGB(...(We.now.s>.4||We.now.h>.4?SNOW:afloat(x,z,g)?SPRAY:DUST));Sfx.at('air',x,g+10,z,.6,260,.4);hooks.rumble(.8,.9,600);hooks.toast('Tornado. It follows your eyes. Press again to let it go.')}
 /** how strong: the weather's own wind feeds it */
 export const might=()=>1+.45*We.now.w;
-function twist(dt){const o=tw.on;tw.cool=Math.max(0,tw.cool-dt);if(!o){for(const m of root.children)m.visible=false;tw.k=0;We.now.tor=0;We.now.dark=0;return}
- o.t+=dt;const out=o.t>o.end;tw.k=clamp(tw.k+dt*(out?-.55:.6),0,1);const far=Math.hypot(o.x-pl.x,o.z-pl.z);if(out&&tw.k<=0||hero!=='thor'||far>420||Sp.S.mode&&Sp.S.mode!==4){tw.on=null;tw.k=0;tw.cool=1.2;return twist(0)}
+/** a tornado that nobody steers from the keyboard. own(o,dt) moves it: sets o.x, o.y, o.z, o.vx, o.vz. Whoever calls it has to call twist() every frame, and still() at the end */
+export function wild(x,y,z,own,sec=20){tw.k=0;tw.on={x,z,y,t:0,end:sec,vx:0,vz:0,to:[x,z],see:0,grab:0,hit:new WeakMap(),fear:0,arc:.8,n:0,own};tint.setRGB(...(afloat(x,z,y)?SPRAY:DUST));Sfx.at('air',x,y+10,z,.6,260,.4)}
+export function twist(dt){const o=tw.on;tw.cool=Math.max(0,tw.cool-dt);if(!o){for(const m of root.children)m.visible=false;tw.k=0;We.now.tor=0;We.now.dark=0;return}
+ o.t+=dt;const out=o.t>o.end;tw.k=clamp(tw.k+dt*(out?-.55:.6),0,1);const far=Math.hypot(o.x-pl.x,o.z-pl.z);if(out&&tw.k<=0||hero!=='thor'&&!o.own||far>420||Sp.S.mode&&Sp.S.mode!==4){tw.on=null;tw.k=0;tw.cool=1.2;return twist(0)}
  const M=might(),R=13*M*(.4+.6*tw.k);
- if(!out&&(o.see-=dt)<=0&&!pl.ride&&open()){o.see=.12;o.to=gaze(150)}
+ if(!o.own&&!out&&(o.see-=dt)<=0&&!pl.ride&&open()){o.see=.12;o.to=gaze(150)}
  // it walks to where he looks, along the streets, not through the houses
- {const X=o.to[0]-o.x,Z=o.to[1]-o.z,l=Math.hypot(X,Z),s=Math.min(19,l*1.3),q=1-Math.exp(-dt*2.2);o.vx=lerp(o.vx,l>.1?X/l*s:0,q);o.vz=lerp(o.vz,l>.1?Z/l*s:0,q);const can=(x,z)=>{const g=top(x,z,o.y);return g<o.y+4&&g>-60};let x=o.x+o.vx*dt,z=o.z+o.vz*dt;if(!can(x,z)){if(can(x,o.z)){z=o.z;o.vz=0;o.vx+=Math.sign(o.vx||X)*dt*9}else if(can(o.x,z)){x=o.x;o.vx=0;o.vz+=Math.sign(o.vz||Z)*dt*9}else{x=o.x;z=o.z;o.vx=o.vz=0}}o.x=x;o.z=z;o.y=lerp(o.y,top(x,z,o.y),1-Math.exp(-dt*5))}
+ if(o.own)o.own(o,dt);else{const X=o.to[0]-o.x,Z=o.to[1]-o.z,l=Math.hypot(X,Z),s=Math.min(19,l*1.3),q=1-Math.exp(-dt*2.2);o.vx=lerp(o.vx,l>.1?X/l*s:0,q);o.vz=lerp(o.vz,l>.1?Z/l*s:0,q);const can=(x,z)=>{const g=top(x,z,o.y);return g<o.y+4&&g>-60};let x=o.x+o.vx*dt,z=o.z+o.vz*dt;if(!can(x,z)){if(can(x,o.z)){z=o.z;o.vz=0;o.vx+=Math.sign(o.vx||X)*dt*9}else if(can(o.x,z)){x=o.x;o.vx=0;o.vz+=Math.sign(o.vz||Z)*dt*9}else{x=o.x;z=o.z;o.vx=o.vz=0}}o.x=x;o.z=z;o.y=lerp(o.y,top(x,z,o.y),1-Math.exp(-dt*5))}
  const {x,y,z}=o,wet=afloat(x,z,y);
  want.setRGB(...(We.now.s>.4||We.now.h>.4?SNOW:wet?SPRAY:DUST));tint.lerp(want,1-Math.exp(-dt*1.6));for(const m of root.children)m.visible=true;
  u.uP.value.set(x,y,z);u.uL.value.set(o.vx*.55,o.vz*.55);u.uR.value=12.5*M*(.55+.45*tw.k);u.uK.value=tw.k;u.uC.value.copy(tint);u.uS.value=We.now.s>.4||We.now.h>.4?1:0;

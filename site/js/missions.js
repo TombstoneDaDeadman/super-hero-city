@@ -15,7 +15,7 @@ import {body} from './figure.js';
 import * as Ut from './utgar.js';
 const {pl}=K,{foes}=H,V=T.Vector3,v1=new V(),v2=new V();
 export const group=new T.Group();
-export const M={on:null,title:'',goal:'',left:null,hp:100,hurt:0,mark:null,pips:null,boss:null,slow:1,big:null,/* a city event that is going on, see events.js */ev:null,/* story missions: what to do instead of losing, bars, words, the tilt of the world */knock:null,deck:null,talk:null,roll:0};
+export const M={on:null,title:'',goal:'',left:null,hp:100,hurt:0,mark:null,pips:null,boss:null,slow:1,big:null,/* a city event that is going on, see events.js */ev:null,/* story missions: what to do instead of losing, bars, words, the tilt of the world */knock:null,deck:null,talk:null,roll:0,/* how much light is left, 0 to 1 */dim:null};
 let run=null,clock=0,hooks={},calm=0;const bolts=[];
 const R=(a,b)=>a+Math.random()*(b-a),ground=(x,z)=>K.terrain(x,z);
 const glow=(r,g,b)=>new T.MeshBasicMaterial({color:new T.Color(r,g,b)});
