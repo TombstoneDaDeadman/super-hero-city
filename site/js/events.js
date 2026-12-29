@@ -16,6 +16,8 @@ import * as Sfx from './sound.js';
 import * as W from './wilds.js';
 import * as Th from './thugs.js';
 import * as Ut from './utgar.js';
+import * as Pol from './police.js';
+import {FAST,node,ways} from './roads.js';
 import {gar,meld,absorb,ash,smoulder} from './gar.js';
 const {pl}=K,{M,R,wait,alive,lose,trooper,foe}=Mi,V=T.Vector3,pick=a=>a[Math.random()*a.length|0],from=(x,z)=>Math.hypot(pl.x-x,pl.z-z);
 /** how much goes on, picked with a slider. Seconds between events [least, most], seconds before the first ones, how long a crime waits for a hero, how strong it is */
@@ -50,11 +52,13 @@ const placeName=(x,z)=>P.onPier(x,z)||P.inFest(x,z)?'at Lantern Pier':inPark(x,z
 // ---- the frame around every event ----
 /** o: {kind, name, site, won, play(ev)} */
 function open(o){const ev={t:0,hot:false,cast:[],...o,play:()=>o.play(ev),
-  close(){for(const p of ev.cast)Pe.letGo(p);ev.cast.length=0;const L=LEVELS[lv];if(L.crime){S.crime=Math.max(S.crime,R(...L.crime)*(ev.kind==='attack'?.6:1));if(ev.kind==='attack')S.attack=R(...L.attack);else S.attack=Math.max(S.attack,50)}},
+  close(){if(ev.cop&&!ev.cop.gone)Pr.dismiss(ev.cop);ev.cop=null;for(const p of ev.cast)Pe.letGo(p);ev.cast.length=0;const L=LEVELS[lv];if(L.crime){S.crime=Math.max(S.crime,R(...L.crime)*(ev.kind==='attack'?.6:1));if(ev.kind==='attack')S.attack=R(...L.attack);else S.attack=Math.max(S.attack,50)}},
   end(won,text){if(!won){if(text)hooks.toast(text);return}stopped[ev.kind]++;try{localStorage.setItem('shc-stopped',JSON.stringify(stopped))}catch{}const n=stopped[ev.kind];hooks.toast(ev.won+(ev.kind==='crime'?' Crimes stopped: ':' Attacks beaten: ')+n+'.');hooks.rumble(.3,.6,200)},
   /* no menu and no starting over: back on your feet a street away */
   knocked(){const s=ev.site,c=[];for(let i=0;i<P.NA;i++)for(let j=0;j<=P.NR;j++)if(P.interAt(i,j))for(const q of[-1,1])c.push([P.ax(i)+q*12.6,P.S[j].z+13]);const [x,z]=c.filter(q=>K.inland(q[0],q[1])).sort((a,b)=>Math.abs(Math.hypot(a[0]-s.x,a[1]-s.z)-85)-Math.abs(Math.hypot(b[0]-s.x,b[1]-s.z)-85))[0];hooks.drop(x,z,null,Math.atan2(s.x-x,-(s.z-z)));M.hurt=0;hooks.toast('Knocked down. Catch your breath and go back in.')}};
  S.last=ev;Mi.open(ev);return ev}
+/** the police are after the Vigilante, with live rounds. h.over ends it, h.text is what the player reads then */
+export function hunt(h){const ev=open({kind:'crime',c:'hunt',hunt:true,name:'Police',site:site(pl.x,pl.y,pl.z,70),won:'',*play(ev){ev.hot=true;M.big=h.mad?'Officer down':'Shots fired';for(;;){ev.site.set(pl.x,pl.y,pl.z);goal('Get away from the police',null);if(h.over)lose(h.text||'');yield}}}),up=ev.knocked;ev.knocked=()=>{up();h.over=true;h.text='The police shot you down. You got away with your life, a few streets on.'};return ev}
 const goal=(t,m)=>{M.goal=t;M.mark=m};
 const site=(x,y,z,r)=>Object.assign(new V(x,y,z),{r});
 
@@ -118,29 +122,26 @@ function shootout(q){const [x,y,z]=q;
   Pe.scare(x,z,40,0);yield* unseen(ev,men,'Shootout '+placeName(x,z),'The gangs drove off.');while(alive(men)){left(ev);goal('Stop both gangs',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}yield* thanks(ev)}})}
 
 // ---- the getaway car ----
-/* avenues and streets with a free middle: not those under the sky rail, and not the way to the bridge */const FAST=new Set([0,2,3,4,5,7]),NOT=new Set([3,16,20]);
-const node=(i,j)=>P.interAt(i,j)&&K.inland(P.ax(i),P.S[j].z)&&{i,j,x:P.ax(i),z:P.S[j].z};
-const ways=q=>[FAST.has(q.i)&&P.aveAt(q.i,q.j-1)&&node(q.i,q.j-1),FAST.has(q.i)&&q.j<P.NR&&P.aveAt(q.i,q.j)&&node(q.i,q.j+1),!NOT.has(q.j)&&q.i>0&&P.strAt(q.j,q.i-1)&&node(q.i-1,q.j),!NOT.has(q.j)&&P.strAt(q.j,q.i)&&node(q.i+1,q.j)].filter(Boolean);
 const put=(m,q)=>{m.position.set(q.x,q.y,q.z);m.rotation.set(-q.p,q.h,0,'YXZ')};
 function getaway(){let a=null;const L=[];for(const i of FAST)for(let j=1;j<P.NR;j++){const q=node(i,j);if(q){const d=from(q.x,q.z);if(d>60&&d<230&&ways(q).length>1)L.push(q)}}if(!L.length)return null;a=pick(L);const k=pick([0,1,2]),col=pick([[.02,.02,.024],[.16,.012,.012],[.03,.05,.1]]);
  return open({kind:'crime',name:'Getaway car',site:site(a.x,base(a.x,a.z),a.z,70),won:'They won’t get away this time.',*play(ev){
   let to=pick(ways(a)),was=a;const q={x:a.x,z:a.z,y:ev.site.y,h:Math.atan2(to.x-a.x,to.z-a.z),p:0,v:6},top=clamp(H.HERO[H.hero].run*.8,10,22),car=foe('getaway',q.x,q.y,q.z,{mesh:Pr.oneCar(k,col),hp:7,R:1.4,eye:.8});
   car.dist=(X,Y,Z)=>{const s=Math.sin(q.h),c=Math.cos(q.h),dx=X-q.x,dz=Z-q.z,u=dx*s+dz*c,w=dx*c-dz*s;return Math.hypot(Math.max(0,Math.abs(u)-2.4),Math.max(0,Math.abs(w)-1),Math.max(0,Math.abs(Y-q.y-.8)-.8))-.1};
-  car.onhit=()=>{ev.hot=true;q.v*=.82;F.sparks(car.p.x,car.p.y+.9,car.p.z,.6)};const cop=Pr.oneCar(0,[.75,.78,.82]),trail=[];cop.visible=false;Mi.group.add(cop);
-  let t=0,left_=strength().wait+45,bump=0,crash=0,shot=2,flash=0,sir=0;M.big='Getaway car';
+  car.onhit=()=>{ev.hot=true;q.v*=.82;F.sparks(car.p.x,car.p.y+.9,car.p.z,.6)};const cop=Pr.squad(pick([0,1])),trail=[];ev.cop=cop;
+  let t=0,left_=strength().wait+45,bump=0,crash=0,shot=2,sir=0;M.big='Getaway car';
   while(!car.dead){const dt=Mi.tick;t+=dt;left_-=dt;const D=from(q.x,q.z);if(D<45)ev.hot=true;if(left_<=0||D>380)lose(D>380?'':'The getaway car is gone.');
    /* which way at the next crossing: past the hero at first, later away from them */
    if(Math.hypot(to.x-q.x,to.z-q.z)<11){let o=ways(to).filter(n=>n.i!==was.i||n.j!==was.j);if(!o.length)o=[was];const want=ev.hot?120:35;o=o.map(n=>[Math.abs(from(n.x,n.z)-want)+R(0,45),n]).sort((a,b)=>a[0]-b[0]);was=to;to=o[0][1]}
    {const lx=to.x-was.x,lz=to.z-was.z,l=Math.hypot(lx,lz),u=clamp(((q.x-was.x)*lx+(q.z-was.z)*lz)/l+9,0,l),h=Math.atan2(was.x+lx/l*u-q.x,was.z+lz/l*u-q.z),e=Math.atan2(Math.sin(h-q.h),Math.cos(h-q.h));q.h+=clamp(e,-2.6*dt,2.6*dt);q.v+=(top*(1-.55*Math.min(1,Math.abs(e)/.7))-q.v)*(1-Math.exp(-dt*1.6));if(Math.abs(e)>.35&&D<120&&Math.random()<dt*20)F.dust(q.x,q.y,q.z,.35)}
    const s=Math.sin(q.h),c=Math.cos(q.h);q.x+=s*q.v*dt;q.z+=c*q.v*dt;q.y=base(q.x,q.z);q.p=Math.atan2(base(q.x+s*1.5,q.z+c*1.5)-base(q.x-s*1.5,q.z-c*1.5),3);car.p.set(q.x,q.y,q.z);car.v.set(s*q.v,0,c*q.v);ev.site.copy(car.p);put(car.m,q);
-   /* a police car stays on their tail */trail.push({...q,t});while(trail.length>1&&trail[1].t<t-1.6)trail.shift();if(t>1.6){cop.visible=true;const o=trail[0];put(cop,o);if(D<260&&(flash+=dt)%.36<.3){const r=flash%.36<.15;F.puff(o.x+c*(r?.4:-.4),o.y+1.6,o.z-s*(r?.4:-.4),{once:1,n:1,v:0,r:0,size:.62,c:r?[5,.25,.15]:[.25,.6,6],a:.8,add:1})}}
+   /* a police car stays on their tail */trail.push({...q,t});while(trail.length>1&&trail[1].t<t-1.6)trail.shift();if(t>1.6&&cop&&!cop.gone){const o=trail[0];cop.pos=[o.x,o.y,o.z];cop.yaw=o.h;cop.pitch=o.p;cop.v=o.v}
    if((sir-=dt)<0){sir=5;Sfx.at('siren',q.x,q.y,q.z,.28,190)}
    /* whatever is in the way gets pushed aside */if((crash-=dt)<0&&D<200){crash=.12;B.blast(q.x+s*3.2,q.y+.5,q.z+c*3.2,1.7,6,{up:.35})}
    if((shot-=dt)<0){shot=R(2,3.4);if(D<42&&D>5){const dy=pl.y+1-q.y-1.2;if(!K.ray(q.x,q.y+1.9,q.z,[(pl.x-q.x)/D,dy/D,(pl.z-q.z)/D],D-1))Mi.shootAt({p:new V(q.x,q.y+1.6,q.z)},{speed:26,dmg:5})}}
    /* standing in the road: the strong ones stop it dead */bump-=dt;{const dx=pl.x-q.x,dz=pl.z-q.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);if(u>.5&&u<3.4&&w<1.5&&Math.abs(pl.y-q.y)<1.5&&bump<0&&q.v>4){bump=1.5;H.st.shake=.8;hooks.rumble(1,.8,300);if(H.strong()){M.big='Stopped cold';car.hit(99,'heavy')}else if(!H.guard(q.x-pl.x,q.z-pl.z)){Mi.hurt(16,q.x,q.z);q.v*=.5}else{car.hit(3,'shield');q.v*=.3}}}
    goal(ev.hot?'Stop the getaway car':'Getaway car '+placeName(q.x,q.z),car.p);M.boss=ev.hot?{f:car,name:'Getaway car'}:null;yield}
   // it is a wreck now, and can be picked up like any other car
-  M.boss=null;ev.hot=true;const wreck=(m,o,k,v,col)=>{const w=B.spareCar({geo:m.geometry,mat:m.material,col:new T.Color(...col),k,x:o.x,y:o.y+.05,z:o.z,r:o.h});w.v.set(Math.sin(o.h)*v,1,Math.cos(o.h)*v);return w},w=wreck(car.m,q,k,Math.min(q.v*.5,5),col);w.smoke=9;w.w.y=R(-.8,.8);if(cop.visible)wreck(cop,trail[0],0,0,[.75,.78,.82]);cop.removeFromParent();cop.dispose();
+  M.boss=null;ev.hot=true;const wreck=(m,o,k,v,col)=>{const w=B.spareCar({geo:m.geometry,mat:m.material,col:new T.Color(...col),k,x:o.x,y:o.y+.05,z:o.z,r:o.h});w.v.set(Math.sin(o.h)*v,1,Math.cos(o.h)*v);return w},w=wreck(car.m,q,k,Math.min(q.v*.5,5),col);w.smoke=9;w.w.y=R(-.8,.8);if(cop&&!cop.gone&&t>1.6)Pol.arrive(cop,trail[0],w.p);else if(cop&&!cop.gone)Pr.dismiss(cop);ev.cop=null;
   yield* wait(.7);const x=w.p.x,z=w.p.z,L2=[[x,0,z]],men=gang(ev,L2,[x,z],Math.min(3,strength().gang),{r:4.5,armed:true,k,bring:BRING.car});for(const f of men)f.calm=null;ev.site.set(x,base(x,z),z);
   while(alive(men)){left(ev);goal('They are out of the car',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}yield* thanks(ev)}})}
 

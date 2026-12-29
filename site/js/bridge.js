@@ -11,6 +11,7 @@ import * as Fd from './field.js';
 import * as Sfx from './sound.js';
 import * as Pe from './people.js';
 import * as Pr from './props.js';
+import * as Pol from './police.js';
 import * as Ut from './utgar.js';
 import * as Beast from './beast.js';
 import {outdoor} from './shaders.js';
@@ -55,7 +56,7 @@ export function* play(){
  const D={bz:P.S[P.TRANSIT.bridgeJ].z,made:[],cast:[],cracks:[],worker:null,cops:[],deck:N.deck.max,flow:0};D.y=P.G(P.ax(7)-P.ROAD-4,D.bz)+9.5;D.lane=[D.bz-4.7,D.bz+4.7];D.ends=[N.west-4,N.tear+3];S.D=D;S.brute=S.beast=S.thor=null;S.lost=false;S.wave=0;S.zone=510;
  S.stats={combat:0,waiting:0,unseen:0,released:0,launched:0,bowled:0,over:0,retries:0,perfect:0,signature:0};M.unseen=M.launched=M.bowled=M.over=0;Fd.S.perfects=Fd.S.releases=0;ash.length=0;
  const keys=H.HERO.power.keys;H.HERO.power.keys=KEYS;Fd.S.upgrade=story.bridge?.upgrade||null;Fd.start(0);const hooks=Mi.hook();hooks.kit?.();
- try{yield* run(D,hooks)}finally{H.st.still=false;arms.story=null;pl.gone=false;M.dim=null;Tf.calm();Tf.away(S.thor);S.thor=null;light(D);H.HERO.power.keys=keys;hooks.kit?.();Fd.stop();Fd.S.upgrade=null;pl.far=0;if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const b of D.made)b.gone=true;for(const p of D.cast)p.act=null,p.on=false;S.beast=null;if(pet?.g.parent===group)pet.g.removeFromParent();Pe.evacuate();Pe.focus();Pr.shutOff();M.how=M.pipName=M.deck=null;if(D.bus)D.bus.removeFromParent();delete story.at;save();S.brute=null;for(const c of D.cracks){c.geometry.dispose();c.material.dispose()}if(D.tear){D.tear.geometry.dispose();D.tear.material.dispose()}ash.length=0;setTimeout(()=>{if(!M.on)Ut.rest()},0);M.roll=0}}
+ try{yield* run(D,hooks)}finally{H.st.still=false;arms.story=null;pl.gone=false;M.dim=null;Tf.calm();Tf.away(S.thor);S.thor=null;light(D);H.HERO.power.keys=keys;hooks.kit?.();Fd.stop();Fd.S.upgrade=null;pl.far=0;if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const b of D.made)b.gone=true;Pol.release();for(const p of D.cast)p.act=null,p.on=false;S.beast=null;if(pet?.g.parent===group)pet.g.removeFromParent();Pe.evacuate();Pe.focus();Pr.shutOff();M.how=M.pipName=M.deck=null;if(D.bus)D.bus.removeFromParent();delete story.at;save();S.brute=null;for(const c of D.cracks){c.geometry.dispose();c.material.dispose()}if(D.tear){D.tear.geometry.dispose();D.tear.material.dispose()}ash.length=0;setTimeout(()=>{if(!M.on)Ut.rest()},0);M.roll=0}}
 function car(D,x,z,k,col,yaw){const o=Pr.oneCar(k,col),b=B.spareCar({geo:o.geometry,mat:o.material,k,x,y:D.y+.02,z:D.bz+z,r:yaw,col:new T.Color(...col)});D.made.push(b);return b}
 function dress(D){const col=()=>[[.5,.05,.04],[.7,.71,.72],[.05,.06,.08],[.08,.16,.34],[.62,.5,.2],[.2,.24,.22]][Math.floor(Math.random()*6)];
  for(const [x,z,k,y] of[[456,3.6,0,1.45],[484,-3.7,1,1.7],[497,3.9,0,1.2],[507,-4.2,0,1.9],[519,3.4,2,1.5],[530,-3.6,0,1.1],[541,3.9,1,1.8],[552,-3.9,0,1.55],[561,3.7,0,2.0]])car(D,x,z,k,col(),y);
@@ -63,7 +64,7 @@ function dress(D){const col=()=>[[.5,.05,.04],[.7,.71,.72],[.05,.06,.08],[.08,.1
  /* they were on the bridge when it opened: running for the city, one after the other */
  for(const [x,z,wait] of[[463,-4.8,.1],[460,2.2,.7],[457,-2.2,0],[452,5.1,1.5],[449,.6,.4],[446,-4.6,.9],[443,4.2,0],[439,-2.2,.3]]){const p=Pe.cast(x,D.bz+z,wait>.5?1.4:-1.57,wait>.5?3:0);if(p){p.act.y=D.y;p.y=D.y;p.go={wait,v:4.2+Math.random()*1.6};D.cast.push(p)}}
  const w=Pe.call('worker',452,D.bz+5.4,1.57);if(w){w.act.y=w.y=D.y;D.worker={p:w,to:null,wave:0}}
- /* the police at the foot of the ramp, and nobody drives in any more */const fx=P.ax(6)+P.ROAD;for(const [x,z,r] of[[fx-3,-10.5,.5],[fx-2,10.5,2.6]]){const o=Pr.oneCar(0,[.75,.78,.82]),b=B.spareCar({geo:o.geometry,mat:o.material,k:0,x,y:P.G(x,D.bz+z)+.02,z:D.bz+z,r,col:new T.Color(.75,.78,.82)});D.made.push(b);D.cops.push(b);const c=Pe.call('police',x-2.6,D.bz+z*.72,z<0?2.2:.9,17);if(c)D.cast.push(c)}
+ /* the police at the foot of the ramp, and nobody drives in any more */const fx=P.ax(6)+P.ROAD;for(const [x,z,r] of[[fx-3,-10.5,.5],[fx-2,10.5,2.6]]){const col=[1,1,z<0?.2:.6],o=Pr.oneCar(z<0?3:4,col),b=B.spareCar({geo:o.geometry,mat:o.material,k:z<0?0:1,x,y:P.G(x,D.bz+z)+.02,z:D.bz+z,r,col:new T.Color(...col)});D.made.push(b);D.cops.push(b);Pol.guide(x-2.6,D.bz+z*.72,z<0?2.2:.9)}
  Pe.evacuate(470,D.bz,95);Pr.shutOff(430,D.bz,190);
  D.tear=tear(13,27);D.tear.position.set(N.tear,D.y+11.5,D.bz);D.tear.rotation.y=Math.PI/2;group.add(D.tear);D.open=.10}
 /** how high the road is at x: the deck, the ramp, the street */
@@ -72,7 +73,6 @@ const road=(D,x)=>{const a=P.ax(6)+P.ROAD+3,b=P.ax(7)-P.ROAD-4;return x>=b?D.y:x
 function people(D,dt){const foot=P.ax(6)+P.ROAD+1;
  for(let i=D.cast.length;i--;){const p=D.cast[i],g=p.go;if(!g||!p.act)continue;if((g.wait-=dt)>0)continue;p.act.pose=0;p.act.v=g.v;p.yaw+=Math.atan2(Math.sin(-Math.PI/2-p.yaw),Math.cos(-Math.PI/2-p.yaw))*Math.min(1,dt*7);if(Math.cos(p.yaw+Math.PI/2)>.5)p.x-=g.v*dt;p.act.y=road(D,p.x);if(g.end){if(p.x<g.end){p.act=null;p.on=false;D.cast.splice(i,1)}}else if(p.x<foot){/* down in the street, and on with the others */p.go=null;p.act.v=0;p.act.y=undefined;Pe.letGo(p,16);D.cast.splice(i,1)}}
  const w=D.worker;if(w?.p.act){const p=w.p;let v=0,face=Math.atan2(pl.x-p.x,-(pl.z-p.z));if(w.to){const x=w.to[0]-p.x,z=w.to[1]-p.z,l=Math.hypot(x,z);if(l>.3){v=Math.min(5.4,1.6+l*2);face=Math.atan2(x,-z);p.x+=x/l*Math.min(l,v*dt);p.z+=z/l*Math.min(l,v*dt)}else if(w.off){p.act=null;p.on=false;D.worker=null;return}}w.wave-=dt;p.act.y=road(D,p.x);p.act.v=v;p.act.pose=v?0:w.pose!=null?w.pose:w.wave>0?17:0;const a=face-p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*8)}
- for(const b of D.cops)if(!b.gone&&!b.held&&Math.abs(b.p.y-P.G(b.p.x,b.p.z))<2)for(const s of[-1,1])if(Math.random()<dt*26&&Math.sin(M.time*13+s*1.57+b.p.z)>0)F.puff(b.p.x+s*.35,b.p.y+1.52,b.p.z,{n:1,v:0,r:0,life:.12,size:.42,c:s<0?[6,.3,.3]:[.4,.8,7],a:.8,add:1});
  if(D.cops.length&&S.wave<6&&(D.sir=(D.sir||0)-dt)<0){D.sir=7;Sfx.at('siren',foot,10,D.bz,.22,260)}
  const b=D.bus;if(b){const q=b.userData;if(q.go){q.v=Math.min(17,q.v+dt*5);b.position.x-=q.v*dt}const x=b.position.x;b.position.y=road(D,x);b.rotation.z=Math.atan2(road(D,x+4)-road(D,x-4),8);b.visible=x>P.ax(6)-40;if(!q.go&&Math.sin(M.time*7)>0)for(const e of[-5.35,5.35])for(const s of[-1,1])if(Math.random()<dt*20)F.puff(x+e,b.position.y+1.1+Math.sin(b.rotation.z)*e,b.position.z+s*1.05,{n:1,v:0,r:0,life:.14,size:.45,c:[6,2.6,.3],a:.8,add:1})}}
 /** the last bus: city blue and cream, people behind the windows */

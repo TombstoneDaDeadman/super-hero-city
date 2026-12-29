@@ -21,7 +21,7 @@ let shut=null;export const shutOff=(x,z,r)=>{shut=x==null?null:{x,z,r}};const in
 /** a car lifted out of the traffic leaves no ghost behind */
 export const forget=settle;
 /** move every car along its lane. go: 2 green, 1 yellow, 0 red */
-export function drive(lanes,dt,time,ph,pl){for(const l of lanes){const go=l.axis==='z'?ph.ave:ph.str,len=l.hi-l.lo,z=l.axis==='z';for(const c of[...l.cars]){if(c.l!==l||c.done===time)continue;c.done=time;
+export function drive(lanes,dt,time,ph,pl,block=[]){for(const l of lanes){const go=l.axis==='z'?ph.ave:ph.str,len=l.hi-l.lo,z=l.axis==='z';for(const c of[...l.cars]){if(c.l!==l||c.done===time)continue;c.done=time;
   // stop line ahead
   let line=1e9,near=1e9,sd=1e9,at=null;for(const [p,h] of l.stops){const d=(p-c.s)*l.dir-h-6.4-(c.k===2?1:0);if(d>-h*2-10&&d<near)near=d;if(d>-1.2&&d<sd){sd=d;at=p}}
   /* the nearest light only. On yellow, decide once: brake or carry on */if(go===2)c.halt=null;else if(at!==null){if(go===0||sd>c.v*1.1)c.halt=at;if(c.halt===at)line=sd}
@@ -30,6 +30,7 @@ export function drive(lanes,dt,time,ph,pl){for(const l of lanes){const go=l.axis
   const L=c.l,[a,g]=lead(L,c);let gap=Math.min(line,g-c.room*.5-.4);
   /* closed road ahead */if(shut&&!inside(L,c.s))for(let d=0;d<30;d+=5)if(inside(L,c.s+(d+half(c)+1)*l.dir)){gap=Math.min(gap,d);break}
   const me=L.c+c.lat;let plD=1e9;if(pl){const lt=(z?pl.x:pl.z)-me,d=((z?pl.z:pl.x)-c.s)*l.dir;if(Math.abs(lt)<1.7&&d>2.4&&d<33.4&&pl.y<G(pl.x,pl.z)+2.2)gap=Math.min(gap,d-4.4);if(Math.abs(lt)<1.4&&d>0&&d<9&&pl.y<c.pos[1]+(c.k===2?2.8:1.4)&&pl.y>c.pos[1]-2)plD=Math.max(0,d-half(c)-.32)}
+  /* a police car standing in the road, or crossing */for(const b of block){const lt=(z?b.pos[0]:b.pos[2])-me,d=((z?b.pos[2]:b.pos[0])-c.s)*l.dir;if(Math.abs(lt)<2.1&&d>3&&d<34&&Math.abs(b.pos[1]-c.pos[1])<4)gap=Math.min(gap,d-7)}
   let v0=l.v0*c.want*(1+.07*Math.sin(time*.11+c.ph));
   // nobody likes to sit beside another car: the one slightly behind hangs back a little until it is clear
   if(c.v>3)for(const n of L.side)for(const o of n.cars){const d=(o.s-c.s)*l.dir;if(d>-.01&&d<6.5&&o.v>3&&(d>.01||o.n>c.n)){v0=Math.min(v0,Math.max(o.v*.84,4));break}}
