@@ -29,7 +29,8 @@ HERO.freya={name:'Freya',line:'Goddess of love, gold and war, with a bow that ne
 export const strong=()=>hero==='power'||hero==='thor'||hero==='freya';
 /** the two who may leave the Earth */
 export const spacer=()=>hero==='power'||hero==='thor';
-export const ORDER=['power','speed','vigil','magic','stretch','thor','freya'];export const tall=()=>elastic.want>0;
+HERO.odin={name:'Odin',line:'The Allfather, with the spear Gungnir',walk:6.4,run:20,jump:19,keys:[['melee','x']]};
+export const ORDER=['power','speed','vigil','magic','stretch','thor','freya','odin'];export const tall=()=>elastic.want>0;
 /** does a shield stop something that comes along (dx,dz)? The magic one is all round, Elastic Man's only covers the front */
 export const guard=(dx,dz)=>st.shield&&(hero==='magic'||hero==='stretch'&&Math.sin(pl.face)*dx-Math.cos(pl.face)*dz<.25*Math.hypot(dx,dz));
 export let hero='power';export const cur=()=>HERO[hero];
