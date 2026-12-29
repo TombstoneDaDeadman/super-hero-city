@@ -25,6 +25,8 @@ vec3 envCol(vec3 R,float sd){vec3 c=skyCol(vec3(R.x,abs(R.y)+.02,R.z));float a=a
  if(y<h){vec2 g=vec2(fract(a)*5.,y*15.);float aw=1.-smoothstep(.15,.6,max(fwidth(R.x)+fwidth(R.z),fwidth(y))*15.);float w=mix(.45,step(.3,fract(g.x))*step(.35,fract(g.y)),aw),on=mix(.3,1.,aw)*step(1.-uLit*.8,h21(floor(g)+k));vec3 b=mix(uMid,uHor,.6)*(.14+.2*h11(k*7.))*(.55+.45*uDay);b=mix(b,b*.72,w)+w*on*vec3(1.,.72,.45)*.3*uNight;c=mix(c,b,smoothstep(h,h-.03,y)*.92);}
  return R.y<0.?c*mix(1.,.4,smoothstep(0.,-.2,R.y)):c;}
 float bw(float x,float w){return 1.-smoothstep(w,w+1.,x);} 
+// how much of a pixel fw wide lies on a stripe that fills the first w of every 1: joints between bricks stay calm from afar
+float strp(float x,float w,float fw){fw=max(fw,1e-3);vec2 q=vec2(x+fw*.5,x-fw*.5),i=floor(q)*w+min(fract(q),w);return(i.x-i.y)/fw;}
 float line(float d,float w,float fw){return 1.-smoothstep(w-fw,w+fw,abs(d));}
 `;
 const FAR=`uniform sampler2D uFS;uniform mat4 uFM,uFN;uniform float uFI;uniform vec4 uFC;uniform float uFD;float gFar=1.;
@@ -63,8 +65,8 @@ export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outd
  }else if(m==0){ // painted, plastered or stone surfaces: weather runs down them
   if(abs(vWN.y)<.6){float u=abs(vWN.x)>.5?P.z:P.x;float st=vn(vec2(u*2.3,P.y*.16))*vn(vec2(u*9.,P.y*.4));c*=1.-nr*.2*smoothstep(.22,.6,st);c*=.92+.16*fbm(vec2(u,P.y)*.5);}else c*=.86+.26*fbm(P.xz*.8);
  }else if(m==2){ // brick
-  float u=abs(vWN.x)>.5?P.z:P.x;vec2 b=vec2(u/.21,P.y/.075);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=1.-smoothstep(12.,40.,D);
-  c*=mix(1.,.8+.4*h21(floor(b)),k);c=mix(c,vec3(.32,.3,.27),k*(1.-step(.06,f.x)*step(.13,f.y))*.7);gN.y-=k*.45*(1.-smoothstep(.13,.3,f.y));
+  float u=abs(vWN.x)>.5?P.z:P.x;vec2 b=vec2(u/.21,P.y/.075);vec2 bw=fwidth(b);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=(1.-smoothstep(12.,40.,D))*(1.-smoothstep(.45,1.1,bw.y));
+  c*=mix(1.,.8+.4*h21(floor(b)),k);c=mix(c,vec3(.32,.3,.27),(1.-(1.-strp(b.x,.06,bw.x))*(1.-strp(b.y,.13,bw.y)))*.7*(1.-smoothstep(30.,90.,D)*.5));gN.y-=k*.45*(1.-smoothstep(.13,.3,f.y));
  }else if(m==3){float n=fbm(P.xz*.12)*.6+vn(P.xz*1.7)*.25+vn(P.xz*14.)*.3*nr;c*=vec3(.86,.8,.8)*(.5+n*.8);gR=1.;
  }else if(m==4){float n=fbm(P.xz*.4);c*=.75+.45*n+.25*nr*(vn(P.xz*22.)-.5);vec2 q=fract(P.xz/3.1);c*=1.-.25*step(q.x,.02);gR=.95;
  }else if(m==5){gR=.38;gM=.35;c*=.92+.12*vn(P.xy*3.+P.z);vec3 V=normalize(P-cameraPosition),R=reflect(V,normalize(vWN));gE+=skyCol(vec3(R.x,abs(R.y),R.z))*.22*pow(clamp(1.-abs(dot(V,vWN)),0.,1.),3.)*(R.y>0.?1.:.35);
@@ -230,7 +232,7 @@ export const indoor=new T.ShaderMaterial({uniforms:{...U},vertexShader:/*glsl*/`
   else if(m==4){c*=.8+.4*vn(q*60.)*nr+.2*(1.-nr);sp=0.;} // carpet and cloth
   else if(m==5){sp=.7;gl=50.;c*=.9+.15*vn(q*vec2(3.,40.));} // metal
   else if(m==6){e=c*(vM.y);c*=.2;}
-  else if(m==7){vec2 b=q/vec2(.215,.0735);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=1.-smoothstep(.008,.03,fw);c*=mix(1.,.75+.45*h21(floor(b)),k);c=mix(c,vec3(.33,.3,.27),k*.6*(1.-step(.06,f.x)*step(.14,f.y)));sp=.03;}
+  else if(m==7){vec2 b=q/vec2(.215,.0735),bw=max(abs(dFdx(b)),abs(dFdy(b)));b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float k=1.-smoothstep(.008,.03,fw);c*=mix(1.,.75+.45*h21(floor(b)),k);c=mix(c,vec3(.33,.3,.27),.6*(1.-smoothstep(.03,.09,fw)*.5)*(1.-(1.-strp(b.x,.06,bw.x))*(1.-strp(b.y,.14,bw.y))));sp=.03;}
   else if(m==8){float a=floor(uu/.055),r=h21(vec2(a,floor(vv/.36)));float t=fract(vv/.36);vec3 b=vec3(h11(a*1.7+3.),h11(a*2.3+1.),h11(a*3.1));c=mix(c*.35,mix(vec3(dot(b,vec3(.33))),b,.6)*.6,step(t,.55+.35*r)*step(.08,fract(uu/.055)));sp=.1;} // book spines / packed goods
   else if(m==9){vec2 b=q/vec2(.16,.24);float r=h21(floor(b));vec3 k=vec3(h11(r*9.),h11(r*17.),h11(r*29.));vec2 f=fract(b);c=mix(c*.3,k*.65+.05,step(.1,f.x)*step(f.y,.8));c=mix(c,vec3(.8),step(.3,f.y)*step(f.y,.5)*step(.25,f.x)*step(f.x,.85)*.6);sp=.25;} // boxed goods
   else if(m==10){c*=.85+.3*fbm(q*2.5);c*=1.-.2*nr*step(.97,vn(q*8.));sp=.05;} // raw concrete
