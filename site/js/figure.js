@@ -8,7 +8,7 @@ import {pl,fig,groundAt,solidsAt} from './player.js';
 import {Blend,Spring,foot,cadence,ankle,solve,reach,wrap,sm,drift,breath,perform,CH,I,STAND,READY,DO,HABITS} from './motion.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},
+ vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},speedComic:{},
  stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
@@ -102,9 +102,9 @@ function fight(m){let u=m.u,spin=0;const put=(a,b,k)=>{for(let i=0;i<15;i++)FP[i
  return{legs:m.hold||pl.speed<7||FP[8]>.8||FP[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap',spin}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',speed:'speedComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>a&&b&&c&&d&&e&&f&&g)))))))}
+export function loadComic(){return look.ready||=put('power',import('./powerhero.js')).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>put('speed',import('./burnhero.js')).then(i=>a&&b&&c&&d&&e&&f&&g&&i))))))))}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
 export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;fresh();f.root.scale.setScalar(LOOK[k].tall||1);cape=null;cloth.clear();const o=LOOK[k].cape;if(k.startsWith('stretch'))f.coat=elastic;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}

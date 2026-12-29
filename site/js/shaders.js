@@ -37,7 +37,7 @@ if(uWx.x+uWx.y>.004&&vWN.y>.15){vec2 xz=vWP.xz+(vec2(vn(vWP.xz*2.3),vn(vWP.zx*2.
  float s=uWx.y*op;if(s>.003){float n=fbm(vWP.xz*.55)*.75+vn(vWP.xz*3.1)*.2,cv=smoothstep(0.,.22,s*gSn*1.35-n-.55*(1.-up));vec3 sn=vec3(.74,.78,.84)*(.9+.16*vn(vWP.xz*1.3)+.05*vn(vWP.xz*31.));diffuseColor.rgb=mix(diffuseColor.rgb,sn,cv);gE*=1.-cv;gM*=1.-cv;gW*=1.-cv;gR=mix(gR,.82,cv);gN=mix(gN,vec3(vn(vWP.xz*1.9)-.5,0.,vn(vWP.zx*1.9+5.)-.5)*.22,cv);}}
 #endif
 `;
-export function patch(m,key,o){const wx=!/^(water|moon|dglass|led|ph|vg|mg|cape|coat|elastic|el|ped|th)/.test(key);m.customProgramCacheKey=()=>key;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,o.uniforms||{});
+export function patch(m,key,o){const wx=!/^(water|moon|dglass|led|ph|vg|mg|cape|coat|elastic|el|bn|ped|th)/.test(key);m.customProgramCacheKey=()=>key;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,o.uniforms||{});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP,vWN;\n'+(o.vd||'')).replace('#include <begin_vertex>',`#include <begin_vertex>
    {vec4 wp=vec4(transformed,1.);vec3 wn=objectNormal;
    #ifdef USE_INSTANCING
