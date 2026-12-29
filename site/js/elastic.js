@@ -1,9 +1,9 @@
 // Elastic Man's one power: his own body, longer, bigger or in another shape. Draws the arms while they stretch, the shapes his hands take
-// (fist, sword, hammer, whip, shield), and lengthens the legs and body when he grows tall or springs.
+// (fist, sword, hammer, whip, shield), lengthens the legs and body when he grows tall, and winds his legs into springs for a long jump.
 import * as T from 'three';
 import {clamp,lerp} from './util.js';
 import {patch} from './shaders.js';
-import {pl,fig} from './player.js';
+import {pl,fig,groundAt,solidsAt} from './player.js';
 import {joints,act} from './figure.js';
 import {st} from './heroes.js';
 import {geo,un} from './powerhero.js';
@@ -28,10 +28,10 @@ function shapes(){const m=material(),G=(...L)=>{const g=new T.Group();for(const 
  /* a six-sided shield, bulging towards the danger */const P=[],U=[],E=[],I=[],N=48,R=14;for(let r=0;r<=R;r++)for(let j=0;j<=N;j++){const t=j/N*Math.PI*2,k=r/R,w=((t%(Math.PI/3))+Math.PI/3)%(Math.PI/3)-Math.PI/6,h=Math.min(1,.93/Math.cos(w)),x=Math.cos(t)*k*h,z=Math.sin(t)*k*h;P.push(x,-.26*(1-k*k)+(k>.97?-.02:0),z);U.push(x/.15,z/.15);E.push(r===R?2:0,1);if(r&&j){const q=r*(N+1)+j;I.push(q-N-2,q-1,q-N-1,q-N-1,q-1,q)}}const shield=G(geom(P,U,E,I));return{blade,hammer,shield}}
 /* the big fist is sculpted (herobake/fist_stretch.py) and arrives a moment later */
 const fists=[];(async()=>{const g=await geo(FIST),p=g.attributes.position,n=p.count,e=await un(FIST.e,Uint8Array),U=new Float32Array(n*2),E=new Float32Array(n*2);for(let i=0;i<n;i++){U[i*2]=p.getZ(i)/.017;U[i*2+1]=p.getY(i)/.017;E[i*2]=e[i]/100;E[i*2+1]=.85}g.setAttribute('aU',new T.BufferAttribute(U,2));g.setAttribute('aE',new T.BufferAttribute(E,2));for(const m of fists){m.geometry=g}fists.done=g})();
-const OPEN=[0,0,0],SU=41,SV=13,SI=[];for(let i=1;i<SU;i++)for(let j=1;j<SV;j++){const k=i*SV+j;SI.push(k-SV-1,k-1,k-SV,k-SV,k-1,k)}
+const CR=150,CW=9,OPEN=[0,0,0],SU=41,SV=13,SI=[];for(let i=1;i<SU;i++)for(let j=1;j<SV;j++){const k=i*SV+j;SI.push(k-SV-1,k-1,k-SV,k-SV,k-1,k)}
 class Arm{constructor(s){this.s=s;this.on=false;this.e=new V3();this.d=new V3(0,-1,0);this.z=new V3(1,0,0);this.k=1;this.thin=1;this.bend=new V3();this.shot=null;this.morph={blade:0,hammer:0};const I=[],w=NS+1;for(let i=1;i<NR;i++)for(let j=1;j<w;j++){const k=i*w+j;I.push(k-w-1,k-1,k-w,k-w,k-1,k)}const z=n=>new Float32Array(n);this.g=new T.BufferGeometry();this.g.setAttribute('position',new T.BufferAttribute(z(NR*w*3),3));this.g.setAttribute('normal',new T.BufferAttribute(z(NR*w*3),3));this.g.setAttribute('aU',new T.BufferAttribute(z(NR*w*2),2));this.g.setAttribute('aE',new T.BufferAttribute(z(NR*w*2),2));this.g.setIndex(I)}}
 const v=Array.from({length:14},()=>new V3()),m4=new T.Matrix4(),q4=new T.Quaternion(),NY=new V3();
-class Elastic{constructor(){this.mesh=new T.Group();this.reset=true;this.arms=null;this.want=0;this.tall=0;this.t=0;this.legs=1;this.spring=0;this.y0=0;this.len=0;/* 1 while he glides, as flat as a kite */this.flat=0}
+class Elastic{constructor(){this.mesh=new T.Group();this.reset=true;this.arms=null;this.want=0;this.tall=0;this.t=0;this.legs=1;this.spring=0;this.sq=0;this.co=0;this.L=1;this.ph='';this.pt=0;this.len=0;/* 1 while he glides, as flat as a kite */this.flat=0}
  make(){this.S=shapes();this.arms=[new Arm(1),new Arm(-1)];for(const a of this.arms){a.tube=new T.Mesh(a.g,material());a.tube.frustumCulled=false;a.tube.castShadow=a.tube.receiveShadow=true;a.tip=new T.Group();a.big=new T.Mesh(new T.BufferGeometry(),material());a.big.frustumCulled=false;a.big.castShadow=true;if(fists.done)a.big.geometry=fists.done;fists.push(a.big);a.tip.add(a.big);this.mesh.add(a.tube,a.tip)}this.arms[0].tip.add(this.S.blade,this.S.hammer);this.mesh.add(this.S.shield);this.sh=0}
  /** how much higher the eyes are than at rest */
  lift(){return this.dh+(this.B-1)*.62}
@@ -41,7 +41,7 @@ class Elastic{constructor(){this.mesh=new T.Group();this.reset=true;this.arms=nu
  /** where a hand is now, or null while the arm is its own length */
  hand(side,o){const a=this.arms?.[side>0?0:1];return a&&a.on?o.copy(a.e):null}
  step(dt,glide){if(dt<1e-4)return;this.flat=lerp(this.flat,glide&&st.glide?1:0,1-Math.exp(-dt*(glide?9:14)));if(this.flat<.004)this.flat=0;if(!this.arms)this.make();const J=joints();this.t+=dt;if(this.J!==J){this.J=J;for(const a of this.arms){if(a.fist)a.tip.remove(a.fist);a.fist=J.fist?J.fist[a.s>0?0:1]:null;if(a.fist)a.tip.add(a.fist);a.on=false;a.shot=null}}
-  this.size(dt,J);fig.updateMatrixWorld(true);this.sail(J);if(this.reset){for(const a of this.arms){a.on=false;a.shot=null}this.reset=false}
+  this.size(dt,J);fig.updateMatrixWorld(true);this.sail(J);this.coils(J,fig.position);if(this.reset){for(const a of this.arms){a.on=false;a.shot=null}this.reset=false}
   const O=fig.position,W=this.W,fw=v[0].set(Math.sin(pl.face),0,-Math.cos(pl.face)),rt=v[1].set(Math.cos(pl.face),0,Math.sin(pl.face)),m=act.m,z=st.zip,hold=st.hold;let most=0;this.mesh.position.copy(O);
   this.sh=lerp(this.sh,st.shield?1:0,1-Math.exp(-dt*(st.shield?20:26)));const C=v[2].set(pl.x+fw.x*1.0*W,pl.y+this.lift()+1.12,pl.z+fw.z*1.0*W);this.S.shield.visible=this.sh>.03;if(this.S.shield.visible){this.S.shield.position.subVectors(C,O);this.S.shield.quaternion.copy(this.aim(fw,rt));this.S.shield.scale.set(this.sh*.92*W,W*Math.max(.05,this.sh),this.sh*.92*W)}
   for(const a of this.arms){const u=a.s>0?J.ar:J.al,sh=v[3].setFromMatrixPosition(u.matrixWorld),nat=J.wl?v[4].copy(J.wl[a.s>0?0:1]):v[4].set(0,-.25,0);nat.applyMatrix4(u.fore.matrixWorld);let go=null,soft=30,k=1,thin=1,grip=1,kind='';const D=v[5].copy(fw),Z=v[6].copy(rt).multiplyScalar(a.s),B=v[7].set(0,0,0),E=v[8];
@@ -82,6 +82,26 @@ class Elastic{constructor(){this.mesh=new T.Group();this.reset=true;this.arms=nu
   for(let i=0;i<SU;i++)for(let j=0;j<SV;j++){const u=i/(SU-1)*2-1,k=j/(SV-1),[x,y,z]=put(u,k),e=(i*SV+j)*3,q=(i*SV+j)*2;P[e]=o.x-O.x+X.x*x+U.x*y+N.x*z;P[e+1]=o.y-O.y+X.y*x+U.y*y+N.y*z;P[e+2]=o.z-O.z+X.z*x+U.z*y+N.z*z;A[q]=x/.105;A[q+1]=y/.105;E[q]=j===0||j===SV-1||i===0||i===SU-1?1:0;E[q+1]=.25+.6*Math.abs(u)}
   for(const s of[1,-1]){const [x,y,z]=put(s*.985,.4);this.tips[s>0?0:1].copy(o).addScaledVector(X,x).addScaledVector(U,y).addScaledVector(N,z)}
   g.position.needsUpdate=g.aU.needsUpdate=g.aE.needsUpdate=true;this.wing.geometry.computeVertexNormals()}
+ /** the long jump. His feet stay where he pushed off while the coils pull out, then they let go, snap up after him and swing; coming down they reach for the ground and squash */
+ wind(dt,J,t){const free=!!J.coil&&t<.1&&!st.climb&&!st.zip&&!st.glide&&!st.hoist&&!pl.swim&&!pl.ride&&!pl.fly&&!act.m;
+  if(this.spring>0){this.spring=0;if(free){this.ph='push';this.pt=0;this.L=.6;this.Lv=0;this.ang=0;this.from=[pl.x,pl.y,pl.z]}}
+  if(this.ph&&!free)this.ph='';const n=Math.max(1,Math.ceil(dt/.009)),h=dt/n,to=(x,w,z)=>{for(let i=0;i<n;i++){this.Lv+=((x-this.L)*w*w-2*z*w*this.Lv)*h;this.L+=this.Lv*h}};this.pt+=dt;this.sq=0;let aim=0;
+  if(this.ph==='push'){const [x,y,z]=this.from,dx=pl.x-x,dz=pl.z-z,f=dx*Math.sin(pl.face)-dz*Math.cos(pl.face),u=pl.y-y+.86,D=Math.hypot(f,u)/.86;aim=Math.atan2(f,u);this.L=lerp(this.L,D,1-Math.exp(-dt*60));this.ang=aim;if(D>3.4||this.pt>.32||pl.vy<4){this.ph='air';this.Lv=-14;this.pt=0}else if(pl.ground&&this.pt>.06)this.ph=''}
+  else if(this.ph==='air'){const down=sm(2,12,-pl.vy);to(lerp(.92,1.30,down),19,.17);aim=lerp(.18,-.22,down);this.ang=lerp(this.ang,aim,1-Math.exp(-dt*7));/* never into the ground */const g=down?groundAt(pl.x,pl.z,pl.y+.1,solidsAt(pl.x,pl.z)):-99;this.L=Math.min(this.L,Math.max(.9,(pl.y-g+.84)/.86));if(pl.ground){this.ph='land';this.pt=0;this.L=Math.min(this.L,1);this.Lv=-9}}
+  else if(this.ph==='land'){to(1,21,.34);this.ang=lerp(this.ang,0,1-Math.exp(-dt*18));this.sq=1;if(this.pt>(pl.speed>3?.26:.5))this.ph=''}
+  else{this.L=lerp(this.L??1,1,1-Math.exp(-dt*22))}
+  this.L=clamp(this.L,.5,5.2);this.co=lerp(this.co||0,this.ph?1:0,1-Math.exp(-dt*(this.ph?45:16)));if(this.co<.01&&!this.ph){this.co=0;this.L=1}/* on the ground the springs alone say how high he is, not his bent knees */if(this.sq)this.sq=(.86*(this.L-1)-this.feet.h)*this.co;this.up=Math.max(0,this.L-1)*this.co;return(this.L-1)*this.co}
+ /** both springs hang straight from the hips, one a little ahead of the other */
+ swing(J){const u=sm(0,.7,this.co),g=this.ph==='air'?1:0;this.ap=lerp(this.ap||0,g,.15);for(const i of[0,1]){const l=i?J.lr:J.ll,s=i?1:-1,x=this.feet.l-this.ang+s*.20*this.ap;l.rotation.x=lerp(l.rotation.x,x,u);l.rotation.y*=1-u;l.rotation.z=lerp(l.rotation.z,s*.12,u);l.shin.rotation.x=lerp(l.shin.rotation.x,-.02,u);const f=l.shin.foot;if(f)f.rotation.set(lerp(f.rotation.x,this.ph==='push'||this.ph==='land'?clamp(-l.rotation.x,-.8,.8):-.45*this.ap,u),0,0)}}
+ /** the two coils, from the end of the thigh to the top of the boot */
+ coils(J,O){const on=this.co>.02&&!!J.coil;if(!this.coil){if(!on)return;const N=2*CR*CW,z=n=>new Float32Array(N*n),I=[];for(let q=0;q<2;q++)for(let i=1;i<CR;i++)for(let j=1;j<CW;j++){const k=(q*CR+i)*CW+j;I.push(k-CW-1,k-1,k-CW,k-CW,k-1,k)}const g=new T.BufferGeometry();for(const [n,w]of[['position',3],['normal',3],['aU',2],['aE',2]])g.setAttribute(n,new T.BufferAttribute(z(w),w));g.setIndex(I);const m=this.coil=new T.Mesh(g,material());m.frustumCulled=false;m.castShadow=true;this.mesh.add(m)}
+  this.coil.visible=on;if(J.coil)J.coil.value.set(-1,-1);if(!on)return;const c=this.co,S=J.ll.scale.y,hy=this.feet.leg[0]?.H[1]??.965,hi=hy-.17/S,lo=.175+.05/S,mid=.5,open=sm(0,.6,c);J.coil.value.set(lerp(mid,hi,open),lerp(mid,lo,open));
+  const g=this.coil.geometry.attributes,P=g.position.array,N=g.normal.array,U=g.aU.array,E=g.aE.array,X=v[9],Y=v[10],A=v[11],B=v[12],p0=v[13],p1=v[8],R=.078*Math.pow(clamp(S,.6,5),-.22)*sm(.1,.8,c),turns=6,r0=.027;
+  for(const q of[0,1]){const l=q?J.lr:J.ll,k=this.feet.leg[q]?.k||[0,-.4,0],f=l.shin.foot||l.shin;p0.set(k[0]*.4,-(hy-J.coil.value.x),k[2]*.4).applyMatrix4(l.matrixWorld);p1.setFromMatrixPosition(f.matrixWorld);Y.setFromMatrixColumn(l.shin.matrixWorld,1).normalize();p1.addScaledVector(Y,(J.coil.value.y-.11)*S);Y.subVectors(p0,p1);const H=Y.length();Y.normalize();X.setFromMatrixColumn(l.matrixWorld,0).normalize();X.addScaledVector(Y,-X.dot(Y)).normalize();A.crossVectors(X,Y);
+   const at=(t,o)=>{const e=sm(0,.10,t)*(1-sm(.90,1,t)),a=t*turns*Math.PI*2*(q?1:-1),x=Math.cos(a)*R*e,z=Math.sin(a)*R*e,y=t*H;return o.set(p1.x-O.x+Y.x*y+X.x*x+A.x*z,p1.y-O.y+Y.y*y+X.y*x+A.y*z,p1.z-O.z+Y.z*y+X.z*x+A.z*z)},C=v[6],D=v[7];
+   for(let i=0;i<CR;i++){const t=i/(CR-1);at(t,C);at(Math.min(1,t+.004),D);at(Math.max(0,t-.004),B);D.sub(B).normalize();B.copy(Y).addScaledVector(D,-Y.dot(D));if(B.lengthSq()<.02)B.copy(X).addScaledVector(D,-X.dot(D));B.normalize();const nx=B.y*D.z-B.z*D.y,ny=B.z*D.x-B.x*D.z,nz=B.x*D.y-B.y*D.x,en=Math.max(1-sm(0,.05,t),sm(.94,1,t)),r=lerp(r0,t<.5?.052:.074,en)*lerp(1.6,1,sm(.1,.8,c));
+    for(let j=0;j<CW;j++){const w=j/(CW-1)*Math.PI*2,a=Math.cos(w),b=Math.sin(w),e=((q*CR+i)*CW+j),o=e*3,x=B.x*a+nx*b,y=B.y*a+ny*b,z=B.z*a+nz*b;P[o]=C.x+x*r;P[o+1]=C.y+y*r;P[o+2]=C.z+z*r;N[o]=x;N[o+1]=y;N[o+2]=z;U[e*2]=j/(CW-1)*3;U[e*2+1]=t*60;/* black rubber with a line of light */E[e*2]=Math.abs(b)>.9?1:2;E[e*2+1]=1}}}
+  for(const n in g)g[n].needsUpdate=true}
  /** tall: long legs, longer body, bigger all round. A jump leaves the feet behind on the ground for a moment, he walks with long, slow strides */
  feet={on:false,l:0,h:0,y:[0,0],z:[0,0],p:[0,0],leg:[]};
  /** the feet stand where the step puts them, whatever length the legs have: hip and knee follow from that. */
@@ -90,9 +110,8 @@ class Elastic{constructor(){this.mesh=new T.Group();this.reset=true;this.arms=nu
  /** a joint below a stretched one would be pulled askew; this turns it first and stretches it afterwards */
  joint(o,c){o.matrixAutoUpdate=false;o.matrix.compose(v[12].copy(o.position).multiply(c),o.quaternion,c).premultiply(m4.makeScale(1/c.x,1/c.y,1/c.z))}
  size(dt,J){this.tall=lerp(this.tall,this.want,1-Math.exp(-dt*(this.want?4.2:6.5)));if(Math.abs(this.tall-this.want)<.002)this.tall=this.want;const t=this.tall,W=this.W=1+1.15*t,B=this.B=1+1.45*t;
-  if(pl.ground)this.y0=pl.y;let up=0;if(this.spring>0){this.spring-=dt;if(pl.ground&&this.spring<.75||pl.vy<2)this.spring=0;else up=clamp((pl.y-this.y0)/.8,0,3.6)}this.up=lerp(this.up||0,up,1-Math.exp(-dt*(up?40:14)));
-  const S=this.long=1+t*5.4+this.up;this.dh=.80*(S-1-this.up)+.175*(W-1)+(this.feet.on?this.feet.h*(S-1):0);for(const l of[J.ll,J.lr]){l.scale.set(W,S,W);if(t>.02||this.up>.05){l.shin.rotation.x*=lerp(1,.45,Math.max(t,Math.min(1,this.up)));l.rotation.x*=lerp(1,.40,t)}}
-  this.gw=lerp(this.gw||0,this.feet.on?1:0,1-Math.exp(-dt*16));if(S>1.005&&this.feet.on&&this.feet.leg[1])this.plant(J,S,W,this.gw);
-  for(const l of[J.ll,J.lr]){const n=l.shin,f=n.foot;if(S<=1.005){n.matrixAutoUpdate=true;if(f)f.matrixAutoUpdate=true;continue}if(f&&!this.feet.on)f.quaternion.slerp(f.userData.rest||=f.quaternion.clone().identity(),clamp((S-1)*2.2,0,1));this.joint(n,l.scale);if(f)this.joint(f,l.scale)}
+  const K=this.wind(dt,J,t),S=(this.long=1+t*5.4)+K;this.dh=.80*(S-1-K)+this.sq+.175*(W-1)+(this.feet.on?this.feet.h*(S-1):0);for(const l of[J.ll,J.lr]){l.scale.set(W,S,W);if(t>.02){l.shin.rotation.x*=lerp(1,.45,t);l.rotation.x*=lerp(1,.40,t)}}
+  this.gw=lerp(this.gw||0,this.feet.on?1:0,1-Math.exp(-dt*16));if(this.long>1.005&&this.feet.on&&this.feet.leg[1])this.plant(J,this.long,W,this.gw);if(this.co>.01)this.swing(J);
+  for(const l of[J.ll,J.lr]){const n=l.shin,f=n.foot;if(Math.abs(S-1)<=.005){n.matrixAutoUpdate=true;if(f)f.matrixAutoUpdate=true;continue}if(f&&!this.feet.on&&this.co<.01)f.quaternion.slerp(f.userData.rest||=f.quaternion.clone().identity(),clamp((S-1)*2.2,0,1));this.joint(n,l.scale);if(f)this.joint(f,l.scale)}
   if(J.long)J.long.value.set(S,W/S,0,0);const fl=this.flat,X=W*(1+.45*fl),Z=W*(1-.60*fl);J.body.scale.set(X,B,Z);{const q=1+.75*t;J.head.scale.set(q*(1+.10*fl)/X,q/B,q*(1-.30*fl)/Z)}for(const l of[J.ll,J.lr])if(fl){l.scale.x*=1+.35*fl;l.scale.z*=1-.50*fl}fig.children[0].position.y=this.dh}}
 export const elastic=new Elastic();

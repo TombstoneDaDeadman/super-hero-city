@@ -135,7 +135,7 @@ const h_=q=>q[0].hz!==0;
 const fr={},E3=[0,0,0],E4=[0,0,0,0],qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion(),eu=new T.Euler(),V0=new T.Vector3();
 const near0=(v,w,dt)=>v*Math.exp(-w*dt);
 /** st: name of the current state; k: extra numbers {aim: camera pitch, foe: somebody dangerous is near} */
-export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1);lastDt=dt;clock_+=dt;const t=k.t||clock_,root=fig.children[0],Z=root.scale.y||1;if(!legsOf)measure();const now=look.now,S=STAND[now]||STAND.power,{ll,lr,al,ar,body,head}=L,big=now==='stretch'&&(elastic.tall>.02||elastic.up>.05);
+export function pose(dt,st,k={}){if(act.story)act.m=act.story;dt=Math.min(dt,.1);lastDt=dt;clock_+=dt;const t=k.t||clock_,root=fig.children[0],Z=root.scale.y||1;if(!legsOf)measure();const now=look.now,S=STAND[now]||STAND.power,{ll,lr,al,ar,body,head}=L,big=now==='stretch'&&elastic.tall>.02;
  // ---- where he is and which way he faces ----
  /* steps, kerbs and stairs lift him softly */if(pl.ground&&wasG&&!pl.ride){const d=pl.y-py;if(Math.abs(d)>.05&&Math.abs(d)<.62)yo=clamp(yo-d,-.62,.62)}py=pl.y;yo=near0(yo,15,dt);
  fig.position.set(pl.x,pl.y+yo,pl.z);fig.rotation.order='YZX';const sp=spS.to(pl.speed,dt),mv=sp>.35&&pl.speed>.2,/* while the eyes burn, the body turns far enough for the neck to do the rest */fa=k.beam?pl.yaw+clamp(wrap(pl.face-pl.yaw),-1.15,1.15):pl.face,d=wrap(-fa-fig.rotation.y);{const w=k.beam?85:st==='aim'||act.m||k.guns?30:st==='fly'||st==='glide'?13:lerp(15,20,clamp(sp/12,0,1)),e=Math.exp(-w*dt);let x=-d,j=yawV+w*x;const n=(x+j*dt)*e;yawV=(yawV-w*j*dt)*e;fig.rotation.y=wrap(-fa+n)}
