@@ -39,11 +39,11 @@ export {wrap};
 export function ankle(L,x,y,z,b,o){const {k,a,H}=L,c=Math.cos(b),s=Math.sin(b);let X=k[0]+a[0],Y=k[1]+a[1]*c-a[2]*s,Z=k[2]+a[1]*s+a[2]*c,q;const cz=Math.cos(z),sz=Math.sin(z);q=X*cz-Y*sz;Y=X*sz+Y*cz;X=q;const cx=Math.cos(x),sx=Math.sin(x);q=Y*cx-Z*sx;Z=Y*sx+Z*cx;Y=q;const cy=Math.cos(y),sy=Math.sin(y);q=X*cy+Z*sy;Z=-X*sy+Z*cy;X=q;const ch=Math.cos(L.hz),sh=Math.sin(L.hz);o[0]=H[0]+X*ch-Y*sh;o[1]=H[1]+X*sh+Y*ch;o[2]=H[2]+Z;return o}
 /** longest reach of a leg that still bends a little */
 export const reach=L=>L.max||(L.max=.996*(Math.hypot(L.k[1],L.k[2])+Math.hypot(L.a[1],L.a[2])));
-/** the angles that put the ankle at t: out = [x, y, z, knee] */
-export function solve(L,t,y,out){const {k,a,H}=L,ch=Math.cos(L.hz),sh=Math.sin(L.hz),dx=t[0]-H[0],dy=t[1]-H[1],dz=t[2]-H[2],cy=Math.cos(y),sy=Math.sin(y);const X1=dx*ch+dy*sh,Y=-dx*sh+dy*ch;const X=X1*cy-dz*sy,Z=X1*sy+dz*cy;
+/** the angles that put the ankle at t: out = [x, y, z, knee]. step: while walking a folded leg stays in line, instead of throwing the knee out to the side for a few centimetres at the foot */
+export function solve(L,t,y,out,step){const {k,a,H}=L,ch=Math.cos(L.hz),sh=Math.sin(L.hz),dx=t[0]-H[0],dy=t[1]-H[1],dz=t[2]-H[2],cy=Math.cos(y),sy=Math.sin(y);const X1=dx*ch+dy*sh,Y=-dx*sh+dy*ch;const X=X1*cy-dz*sy,Z=X1*sy+dz*cy;
  const x0=k[0]+a[0],lk=Math.hypot(k[1],k[2]),la=Math.hypot(a[1],a[2]),d=clamp(Math.sqrt(Math.max(.01,X*X+Y*Y+Z*Z-x0*x0)),Math.abs(lk-la)+.12,reach(L));
  const b=wrap(ang(k[1],k[2])-ang(a[1],a[2]))-Math.acos(clamp((d*d-lk*lk-la*la)/(2*lk*la),-1,1)),c=Math.cos(b),s=Math.sin(b),vy=k[1]+a[1]*c-a[2]*s,vz=k[2]+a[1]*s+a[2]*c,r=Math.hypot(x0,vy);
- const z=clamp(Math.asin(clamp(X/r,-.98,.98))-Math.atan2(x0,-vy),-1.2,1.2),yy=x0*Math.sin(z)+vy*Math.cos(z);out[0]=wrap(ang(Y,Z)-ang(yy,vz));out[1]=y;out[2]=z;out[3]=b;return out}
+ const zm=step?.05+.5*sm(.45,.85,r):1.2,z=clamp(Math.asin(clamp(X/r,-.98,.98))-Math.atan2(x0,-vy),-zm,zm),yy=x0*Math.sin(z)+vy*Math.cos(z);out[0]=wrap(ang(Y,Z)-ang(yy,vz));out[1]=y;out[2]=z;out[3]=b;return out}
 
 // ---- standing still ----
 // names of the numbers a pose is made of

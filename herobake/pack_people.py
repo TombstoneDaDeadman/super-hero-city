@@ -1,20 +1,8 @@
 # Everything sculpt_people.py made into one module: the pieces for people close by, and whole light figures for the crowd behind them.
 import numpy as np,json,base64,gzip,os
-import fast_simplification as fs
-from scipy.spatial import cKDTree
-from sculpt_people import OUT,P,ARM,M,F,coarse
+from sculpt_people import OUT,P
+from people_light import light,join
 L=lambda n:dict(np.load(f'{OUT}/{n}.npz'))
-def light(d,target):
-    """a coarse copy: every part of a piece keeps its share of the triangles, its material and its bones"""
-    out=[];tot=len(d['t'])
-    for r in np.unique(d['r']):
-        m=d['r'][d['t'][:,0]]==r;t=d['t'][m];n=int(target*len(t)/tot)
-        if n<8:continue
-        u,i=np.unique(t,return_inverse=True);v=d['v'][u];t=i.reshape(-1,3);v2,t2=coarse(v.astype(np.float32),t.astype(np.int32),max(n,8),.03);k=cKDTree(v).query(v2)[1];w=d['w'][u][k].copy()
-        out.append(dict(v=v2,n=d['n'][u][k],t=t2,ao=d['ao'][u][k],r=np.full(len(v2),r),w=w))
-    return join(out)
-def join(L_):
-    c=np.cumsum([0]+[len(o['v']) for o in L_]);return dict(v=np.concatenate([o['v'] for o in L_]),n=np.concatenate([o['n'] for o in L_]),t=np.concatenate([o['t']+c[i] for i,o in enumerate(L_)]),**{k:np.concatenate([o[k] for o in L_]) for k in('ao','r','w')})
 m=lambda *a:dict(zip(a[::2],a[1::2]))
 FAR=dict(
  fm_tee=m('head_m',150,'h_short',110,'m_tee',300,'arm_m',150,'m_jeans',200,'s_sneak',80),

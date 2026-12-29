@@ -9,7 +9,7 @@ import * as Sp from './space.js';
 import {cur,spacer,st} from './heroes.js';
 const {pl}=K,GOLD=[4.2,2.2,.5],DEEP=[2.4,1.05,.18],W=1.4,H=1.75,MID=1.8,OUT=2.4,IDLE=300;
 /** what is seen through it from the other side */
-export const REALM={earth:2,moon:0,sun:1,asgard:3,space:4};
+export const REALM={earth:2,moon:0,sun:1,asgard:3,space:4,jotunheim:5};
 export const group=new T.Group();
 let hooks={toast:()=>{},rumble:()=>{},drop:()=>{},busy:()=>false,moved:()=>{}},clock=0,wait=0,idle=0,was=null;
 export function init(h){hooks=h}
@@ -34,10 +34,15 @@ vec3 hall(vec3 d){float x=d.x/max(.2,-d.z),y=d.y/max(.2,-d.z);vec3 c=mix(vec3(1.
  for(int i=0;i<3;i++){float f=float(i),w=6.-f*1.5,X=x*w+f*5.3+9.,k=floor(X),u=abs(fract(X)-.5),t=.08+.20*h(vec2(k,f+2.))+(i==0?.42*exp(-abs(x)*9.):0.);t+=(.5-u)*(.16+.1*h(vec2(k,f)));if(y<t&&u<.46){float v=step(.55,fract(y*w*4.))*step(.5,fract(X*4.));c=mix(vec3(.60,.42,.24),vec3(.20,.14,.10),f*.42)+vec3(1.,.6,.22)*v*.35+vec3(1.1,.7,.2)*smoothstep(.02,.0,t-y)*.7;}}
  if(y<.02){float z=clamp((.02-y)*3.,0.,1.),q=abs(abs(x)-.02-z*.55);c=mix(vec3(.55,.40,.26),vec3(.24,.18,.13),z)*(.8+.4*n(vec2(x*20.,9./(z+.12))))+vec3(.1,.9,1.)*smoothstep(.012+.02*z,.0,q)*.8;}return c;}
 vec3 space(vec3 d){vec2 s=d.xy*60.,g=floor(s);vec3 c=vec3(.004,.005,.012)+vec3(1.3)*step(.95,h(g))*smoothstep(.34,.0,length(fract(s)-.5));c+=vec3(.10,.06,.22)*smoothstep(.45,.8,fb(d.xy*2.4+4.));vec2 e=(d.xy-vec2(.26,-.10))/.34;float l=length(e);if(l<1.){float z=sqrt(max(0.,1.-l*l)),lit=clamp(dot(vec3(e,z),normalize(vec3(-.7,.5,.45))),0.,1.);vec3 k=mix(vec3(.02,.09,.32),vec3(.10,.17,.06),smoothstep(.50,.60,fb(e*2.2+3.)));k=mix(k,vec3(.8),smoothstep(.52,.75,fb(e*3.1+uT*.01+9.)));c=k*lit*1.6+vec3(.1,.3,.8)*(1.-z)*lit;}else c+=vec3(.08,.25,.7)*exp(-(l-1.)*9.);return c;}
+vec3 frost(vec3 d){float x=d.x/max(.2,-d.z),y=d.y/max(.2,-d.z);vec3 c=mix(vec3(.42,.52,.62),vec3(.045,.065,.10),smoothstep(0.,.8,y+.35*fb(vec2(x*2.+uT*.03,y*5.))));/* peaks, then dark towers of basalt with fires in them */
+ float pk=.10+.26*fb(vec2(x*2.6+3.,1.))+.05*abs(fract(x*3.)-.5);if(y<pk)c=mix(vec3(.62,.72,.82),vec3(.20,.29,.40),smoothstep(.0,.16,pk-y+.06*fb(vec2(x*14.,y*9.))));
+ for(int i=0;i<3;i++){float f=float(i),w=9.-f*2.4,X=x*w+f*4.1+13.,g=floor(X),u=fract(X),s=abs(x)+f*.05,t=(.02+.30*smoothstep(.08,.95,s)+.13*h(vec2(g,f+5.)))*(1.15-.18*f);if(y<t&&u>.02){vec2 q=vec2(u*3.,y*w*2.2);float on=step(.84,h(floor(q)+g*5.+f*17.))*step(.3,fract(q.x))*step(fract(q.x),.7)*step(.3,fract(q.y))*step(fract(q.y),.75);c=mix(vec3(.10,.135,.18),vec3(.022,.028,.042),f*.5)*(.75+.5*u)+vec3(.55,.62,.7)*smoothstep(.014,.0,t-y)*.5+vec3(1.5,.55,.12)*on;}}
+ float ic=smoothstep(.16,.05,abs(x+.03*fb(vec2(y*6.,2.))))*step(y,.12);c=mix(c,vec3(.10,.62,.72)*(.6+.8*n(vec2(x*46.,y*7.))),ic*.9);if(y<.02){float z=clamp((.02-y)*3.,0.,1.);c=mix(c,mix(vec3(.42,.50,.58),vec3(.24,.28,.34),z)*(.7+.5*n(vec2(x*16.,8./(z+.12)))),smoothstep(.02,-.04,y));}
+ vec2 q=mat2(.8,.6,-.6,.8)*d.xy*21.+vec2(uT*1.2,uT*3.1),g=floor(q),j=.7*vec2(h(g)-.5,h(g+7.)-.5);return c+vec3(.65)*smoothstep(.05+.10*h(g+5.),.02,length(fract(q)-.5+j))*step(.45,h(g+3.));}
 void main(){float o=max(uO,.001);vec2 p=vQ/(vec2(${W.toFixed(2)},${H.toFixed(2)})*o);float r=length(p);float a=r>.05?atan(p.y,p.x):0.;
  float wob=n(vec2(a*2.5+uT*1.3,uT*.9+uS))*.5+n(vec2(a*6.-uT*2.1,uT*1.7+uS))*.5;float ed=1.+(wob-.5)*.10;if(r>1.42)discard;
  vec3 d=normalize(vD);if(d.z>0.)d.z=-d.z;/* a wide view, so that a whole landscape fits */d=normalize(vec3(d.xy*2.5,d.z-.05));/* ripples run out from the middle */float rp=sin(r*17.-uT*4.2)*.012*smoothstep(1.,.2,r);d=normalize(d+vec3(p*rp+(p*.10)*smoothstep(.7,1.,r),0.)+vec3(0.,.16,0.));
- vec3 c=uL<.5?moon(d)*.42:uL<1.5?sun(d)*vec3(.34,.20,.14):uL<2.5?city(d):uL<3.5?hall(d):space(d);c=mix(c,vec3(2.2,1.05,.22),smoothstep(.74,1.02,r)*.55);c=mix(vec3(3.4,2.1,.8),c,smoothstep(.55,1.,uO));
+ vec3 c=uL<.5?moon(d)*.42:uL<1.5?sun(d)*vec3(.34,.20,.14):uL<2.5?city(d):uL<3.5?hall(d):uL<4.5?space(d):frost(d);c=mix(c,vec3(2.2,1.05,.22),smoothstep(.74,1.02,r)*.55);c=mix(vec3(3.4,2.1,.8),c,smoothstep(.55,1.,uO));
  float in_=smoothstep(ed+.01,ed-.03,r),ring=exp(-abs(r-ed)*26.),halo=exp(-max(r-ed,0.)*11.)*step(ed,r)*smoothstep(1.42,1.1,r);float st=smoothstep(.62,.95,n(vec2(a*9.+uT*3.2,r*7.-uT*2.)));
  vec3 g=vec3(3.6,2.0,.55)*ring*(.8+.9*st)+vec3(1.5,.62,.10)*halo*.75;float al=max(in_,clamp(ring,0.,1.))*smoothstep(0.,.15,uO);gl_FragColor=vec4(c*in_*smoothstep(0.,.15,uO)+g*smoothstep(0.,.3,uO),al);
  #include <tonemapping_fragment>
@@ -67,7 +72,7 @@ let veil=null;function flash(){if(!veil){veil=document.createElement('div');veil
 function out(e){if(e.realm==='space'){const [x,z]=fwd(e.yaw);Sp.drift(e.p.x-x*OUT,e.p.y+.8,e.p.z-z*OUT,e.yaw+Math.PI);float(e);return}const [x,z]=fwd(e.yaw),X=e.x-x*OUT,Z=e.z-z*OUT;hooks.drop(X,Z,e.y+(e.air?.8:.02),e.yaw+Math.PI,e.realm);/* a door high in the air: fliers fly on */if(e.air&&cur().fly){pl.fly=true;pl.ground=false}}
 function travel(i){const from=ends[i],to=ends[1-i];if(!from.home&&to.known&&to.realm==='space'&&!spacer()){wait=2;hooks.toast('Open space lies behind it. Only Atlas, Thor and Odin can go there.');return}if(st.hold)hooks.letGo?.();flash();if(from.home){Sfx.cue('magic',.4,.9);Sfx.cue('air',.4,.6);hooks.rumble(.8,.6,300);from.home();pl.vx=pl.vy=pl.vz=0;wait=.6;was=null;hooks.moved();return}Sfx.cue('magic',.4,.9);Sfx.cue('air',.4,.6);hooks.rumble(.8,.6,300);
  /* on Earth the far end stays where it is. On the Moon and the Sun, and the first time anywhere, it is made where you come out */
- if(to.known&&['earth','asgard','space'].includes(to.realm))out(to);else{const look=to.known?to.look:REALM[from.realm];to.known?Sp.land(to.realm):from.to.go();const y=pl.yaw,s=spot(y+Math.PI,[OUT,3.4])||{x:pl.x-Math.sin(y)*OUT,y:pl.y,z:pl.z+Math.cos(y)*OUT,yaw:y+Math.PI};pl.yaw=pl.face=s.yaw+Math.PI;set(to,s,here(),look);to.o=1}
+ if(to.known&&['earth','asgard','jotunheim','space'].includes(to.realm))out(to);else{const look=to.known?to.look:REALM[from.realm];to.known?Sp.land(to.realm):from.to.go();const y=pl.yaw,s=spot(y+Math.PI,[OUT,3.4])||{x:pl.x-Math.sin(y)*OUT,y:pl.y,z:pl.z+Math.cos(y)*OUT,yaw:y+Math.PI};pl.yaw=pl.face=s.yaw+Math.PI;set(to,s,here(),look);to.o=1}
  to.known=true;pl.pitch=0;pl.vx=pl.vy=pl.vz=0;wait=.6;was=null;idle=0;hooks.moved();const [x,z]=fwd(to.yaw);F.puff(pl.x+x,pl.y+1.1,pl.z+z,{n:30,v:4,dir:[-x*4,1,-z*4],life:.8,size:.1,c:GOLD,a:1,add:1,drag:1.6,shape:2})}
 /** one frame: the picture, the sparks, and whether you have just gone through */
 export function step(dt){clock+=dt;wait=Math.max(0,wait-dt);const w=here();if(open()&&(hooks.busy()||(idle+=dt)>IDLE))close();
