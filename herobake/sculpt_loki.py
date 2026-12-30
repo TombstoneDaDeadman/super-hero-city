@@ -152,11 +152,25 @@ def body(p):
     for f in(belt,sash,plate,buckle,stud,star,knee,tasset):d=np.minimum(d,f(p))
     return np.minimum(d,greave(p,l))
 # ---- cloth in front: two long panels, a darker, longer one behind them ----
+_front=None
+def front(y,o):
+    """how far out the leather plate under the sash stands: the cloth hangs in front of it, not through it"""
+    global _front
+    if _front is None:
+        from scipy.interpolate import RegularGridInterpolator as RG
+        Y=np.linspace(340,376,37);O=np.linspace(0,48,25);Z=np.linspace(850,925,301);g=np.stack(np.meshgrid(Y,O,Z,indexing='ij')).reshape(3,-1);x0=px(np.zeros((3,1)));x1=px(np.eye(3)*k)
+        # px is linear: solve for the point that lies at sheet place (179-o, y, z)
+        A=np.stack([np.array([q[i] for q in x1])-np.array([q[0] for q in x0]) for i in range(3)],1)/k;b=np.array([q[0] for q in x0]);T=np.stack([179-g[1],g[0],g[2]]);P=np.linalg.solve(A,T-b[:,None]);d=plate(P).reshape(37,25,301);ins=d<0;last=np.where(ins.any(2),Z[300-np.argmax(ins[:,:,::-1],2)],0.)
+        for j in range(37):last[j]=np.where(last[j]>0,last[j],-99)
+        _front=RG((Y,O),last,bounds_error=False,fill_value=-99.)
+    a,b=np.broadcast_arrays(y,o);v=_front(np.stack([a.ravel(),b.ravel()],1)).reshape(a.shape)
+    # below its hem the cloth falls back gently
+    return np.where(v>0,v,-99.)
 def tabard(p):
     x,y,z=px(p);o=np.abs(p[0])/k;zf=np.interp(y,[348,372,400,440,500,560,640],[902,906,908,908.5,908,907,905]);sag=.018*np.clip((o/34),0,1.3)**2*34
-    fo=(1.7*np.sin(o*.42+.5*np.sin(y*.013))+.8*np.sin(o*1.05+y*.01))*np.clip((y-372)/60,.15,1);c=zf-sag+fo;top=350-y
-    h1=np.interp(o,[0,1.5,3.5,14,33,36],[548,566,586,574,556,556]);w=np.interp(y,[350,372,420,560,600],[30,31,32.5,34,34.5]);a=np.maximum(np.maximum(np.abs(z-c)*k-.0030,(y-h1)*k*.8),np.maximum(o-w,top)*k);a=np.maximum(a,-(np.interp(y,[470,520,590],[-1,.4,2.6])-o)*k*-1*-1) if 0 else a
-    h2=np.interp(o,[0,20,36,42],[629,611,592,588]);w2=np.interp(y,[350,420,600],[31,36,41]);c2=zf-sag-5+1.4*np.sin(o*.30+1);b=np.maximum(np.maximum(np.abs(z-c2)*k-.0028,(y-h2)*k*.8),np.maximum(o-w2,top)*k);return np.minimum(a,b)
+    fo=(1.7*np.sin(o*.42+.5*np.sin(y*.013))+.8*np.sin(o*1.05+y*.01))*np.clip((y-372)/60,.15,1);c=np.maximum(zf-sag+fo,front(y,o)+2.6+.5*fo);top=345.4-y
+    h1=np.interp(o,[0,1.5,3.5,14,33,36],[548,566,586,574,556,556]);w=np.interp(y,[345,372,420,560,600],[29,31,32.5,34,34.5]);a=np.maximum(np.maximum(np.abs(z-c)*k-.0030,(y-h1)*k*.8),np.maximum(o-w,top)*k);a=np.maximum(a,-(np.interp(y,[470,520,590],[-1,.4,2.6])-o)*k*-1*-1) if 0 else a
+    h2=np.interp(o,[0,20,36,42],[629,611,592,588]);w2=np.interp(y,[350,420,600],[31,36,41]);c2=np.maximum(zf-sag-5+1.4*np.sin(o*.30+1),front(y,o)-1.2);b=np.maximum(np.maximum(np.abs(z-c2)*k-.0028,(y-h2)*k*.8),np.maximum(o-w2,top)*k);return np.minimum(a,b)
 rng=np.random.default_rng(11)
 class Bag:
     def __init__(b):b.v=[];b.n=[];b.u=[];b.t=[];b.c=0
