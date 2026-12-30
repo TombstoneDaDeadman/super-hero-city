@@ -21,11 +21,11 @@ export const TOP=[36,54,78,22];
 /** on: he rides it, out: it stands or rolls somewhere in the world, call: it is on its way to him, indoor: it may ride where it is not a street (the hideout) */
 export const S={on:false,out:false,indoor:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,air:false,call:null};
 /** the list of buttons in the corner while he rides */
-export const KEYS=[['drive','Gas, brake and steer'],['boost','Faster'],['a3','Hold for turbo'],['dodge','Hold to slide round a corner'],['jump','Hop. Again in the air: leap off and glide'],['fire','Pistols, they find the target'],['aim','Aim'],['melee','Kick to the side'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
+export const KEYS=[['drive','Gas',['W','R2']],['aim','Brake, then reverse',['S','L2']],['boost','Steer',['A D','Left stick']],['a3','Hold for turbo'],['dodge','Hold to slide round a corner'],['jump','Hop. Again in the air: leap off and glide'],['melee','Pistols, they find the target. A kick when someone is beside him'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
 export const group=new T.Group();
 let hooks={rumble:()=>{},toast:()=>{}},M=null,marks=null,sol=null;
 /* what is seen: height and pitch follow the road softly */
-let hy=0,pitch=0,lean=0,slip=0,steer=0,wheel=0,spin=[0,0],turnV=0,free=0,since=0,rise=0,k=0,from=null,kick=null,cool=0,smokeT=0,scareT=0,seat=0,acc=0,wall=0,now=0;const rammed=new WeakMap();
+let bars=0,hy=0,pitch=0,lean=0,slip=0,steer=0,wheel=0,spin=[0,0],turnV=0,free=0,since=0,rise=0,k=0,from=null,kick=null,cool=0,smokeT=0,scareT=0,seat=0,acc=0,wall=0,now=0;const rammed=new WeakMap();
 export function init(h){hooks=h;if(M)return;M=make();M.g.rotation.order='YXZ';M.g.visible=false;group.add(M.g);
  const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);marks=new T.InstancedMesh(g,pool,3);[[3.2,3.5,4.4],[1.9,.10,.10],[-.62,-.62,-.60]].forEach((c,i)=>marks.setColorAt(i,new T.Color(...c)));marks.frustumCulled=false;marks.renderOrder=3;marks.visible=false;group.add(marks)}
 const fwd=(a=S.yaw)=>[Math.sin(a),-Math.cos(a)];
@@ -44,7 +44,7 @@ export function hide(){if(S.on)off(true);unstand();S.out=false;S.v=0;S.call=null
 /** close enough to get on? */
 export const near=()=>hero==='vigil'&&S.out&&!S.on&&Math.abs(S.v)<4&&!pl.up&&!pl.ride&&!pl.swim&&!pl.indoor&&!Sp.S.mode&&!st.climb&&!st.zip&&!st.hoist&&!st.still&&Math.hypot(pl.x-S.x,pl.z-S.z)<2.5&&Math.abs(pl.y-S.y)<1.5;
 /** get on; with a place given, the bike is put there first */
-export function mount(x,y,z,yaw){if(hero!=='vigil')return false;if(x!=null)place(x,y,z,yaw);if(!S.out||S.on)return false;unstand();from=x==null?[pl.x,pl.y,pl.z]:null;S.on=true;S.call=null;S.v=Math.max(0,S.v);S.air=false;k=from?0:1;kick=null;free=0;st.climb=st.zip=st.hoist=null;st.glide=false;
+export function mount(x,y,z,yaw){if(hero!=='vigil')return false;if(x!=null)place(x,y,z,yaw);if(!S.out||S.on)return false;unstand();from=x==null?[pl.x,pl.y,pl.z]:null;S.on=true;S.call=null;S.v=Math.max(0,S.v);S.air=false;k=from?0:1;kick=null;bars=turnV=0;free=0;st.climb=st.zip=st.hoist=null;st.glide=false;
  pl.bike=true;pl.fly=pl.swim=false;pl.x=S.x;pl.y=S.y;pl.z=S.z;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.face=S.yaw;if(x!=null){pl.yaw=S.yaw;pl.pitch=-.1}behind();Sfx.cue('moto_on',.4,1);Sfx.cue('metal',.12,1.5);hooks.rumble(.3,.5,220);return true}
 /** get off. quiet: something else is about to move him, just let go */
 export function off(quiet){if(!S.on)return;S.on=false;pl.bike=false;from=null;pl.anchor=null;pl.step=.5;st.roll=0;kick=null;tail.length=0;S.x=pl.x;S.y=pl.y;S.z=pl.z;S.air=!pl.ground;S.vy=S.air?pl.vy:0;if(quiet){S.v=0;stand();return}
@@ -54,22 +54,24 @@ export function off(quiet){if(!S.on)return;S.on=false;pl.bike=false;from=null;pl
 export function jump(){if(pl.ground){if(pl.under)pl.vy=5;else pl.vy=10.4+clamp(S.v*.03,0,1.6);pl.ground=false;S.air=true;since=0;Sfx.cue('air',.3,.9);hooks.rumble(.35,.3,120);F.dust(pl.x,pl.y,pl.z,.5);return 0}
  if(since<.12||pl.under)return 0;const v=Math.abs(S.v),[fx,fz]=fwd(),s=clamp(v+4,14,44);off(true);unstand();S.v=v*.8;S.air=true;S.vy=Math.min(S.vy,2);pl.y+=.5;pl.vx=fx*s;pl.vz=fz*s;pl.vy=13;pl.ground=false;pl.face=S.yaw;Sfx.cue('air',.4,1.2);hooks.rumble(.5,.4,160);F.ring(pl.x,pl.y+.2,pl.z,2.6,{c:[.25,.6,1.8],life:.3});return s}
 /** a button while riding. true: it was meant for the bike */
-export function press(b){if(b==='tri'){if(Math.abs(S.v)>14){hooks.toast('Slow down to get off, or hop and leap off with X.');return true}off();return true}if(b==='melee'){boot();return true}return b==='a3'||b==='aim'}
+export function press(b){if(b==='tri'){if(Math.abs(S.v)>14){hooks.toast('Slow down to get off, or hop and leap off with X.');return true}off();return true}if(b==='melee'){if(close())boot();return true}return b==='a3'||b==='aim'||b==='fire'}
+/** an enemy within reach of his boot? Then Square kicks, else it fires the pistols */
+export const close=()=>foes.some(f=>!f.dead&&!f.quiet&&f.dist(pl.x,pl.y+.8,pl.z)<1.9);
 /** a kick at whoever is beside him */
 function boot(){if(cool>0||k<1)return;cool=.42;let s=Math.sin(pl.yaw-S.yaw)<-.15?-1:1,b=4;const [fx,fz]=fwd();for(const f of foes){if(f.dead||f.quiet)continue;const d=f.dist(pl.x,pl.y+.8,pl.z);if(d<b){b=d;s=(f.p.x-pl.x)*-fz+(f.p.z-pl.z)*fx<0?-1:1}}kick={s,t:0,done:false};Sfx.cue('air',.3,1.5)}
 /** the side his gun is on, for a target in this direction */
 export const gunSide=a=>{const d=ang(a-S.yaw);gun.s=Math.abs(d)<.12?gun.s:d<0?-1:1;return gun.s};const gun={s:1};
 // ---- one frame in the saddle ----
-export function ride(dt,I){const v0=S.v,f=clamp(I.f,-1,1),s=clamp(I.s,-1,1);k=Math.min(1,k+dt/.32);cool=Math.max(0,cool-dt);since+=dt;now+=dt;wall=Math.max(0,wall-dt);
- const turbo=I.travel&&f>-.2&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run?TOP[1]:TOP[0],/* a stick pushed forwards and to the side is still full gas, and one held fully to the side keeps the speed */push=Math.min(1,Math.hypot(f,s)),gas=turbo?1:f>.12?push:0,slide=I.dn&&Math.abs(S.v)>7&&pl.ground;
+export function ride(dt,I){const v0=S.v,{gas:pull,brake,steer:want_,full}=I.reins,/* a light touch is a slight turn, and the bars take a moment to go over, more so for a key than for a stick */aim_=Math.sign(want_)*Math.pow(Math.abs(want_),1.25),s=bars=bars+clamp(aim_-bars,-dt*(Math.abs(aim_)<Math.abs(bars)?7:3.6),dt*(Math.abs(aim_)<Math.abs(bars)?7:3.6));if(I.melee&&close())boot();k=Math.min(1,k+dt/.32);cool=Math.max(0,cool-dt);since+=dt;now+=dt;wall=Math.max(0,wall-dt);
+ const turbo=I.travel&&brake<.1&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run||full?TOP[1]:TOP[0],gas=turbo?1:brake>.05?0:pull,slide=I.dn&&Math.abs(S.v)>7&&pl.ground;
  if(pl.ground){/* gas, brake, reverse */
   if(gas>.05&&S.v>-.5){const want=top*gas;if(S.v<want)S.v=Math.min(want,S.v+dt*(turbo?34:24)*(1-.72*clamp(S.v/top,0,1)));else S.v=lerp(S.v,want,ease(1.1,dt))}
-  else if(gas>.05)S.v=Math.min(0,S.v+42*dt);else if(f<-.1){if(S.v>.4)S.v=Math.max(0,S.v-46*dt*-f);else S.v=Math.max(-6*-f,S.v-14*dt)}
-  else if(Math.abs(s)>.5&&f>-.1&&S.v>3&&S.v<=top){}else{S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
+  else if(gas>.05)S.v=Math.min(0,S.v+42*dt);else if(brake>.05){if(S.v>.4)S.v=Math.max(0,S.v-46*dt*brake);else S.v=Math.max(-6*brake,S.v-14*dt)}
+  else{S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
   if(slide)S.v=Math.max(6,S.v-(gas>.05?15:26)*dt);
   const wade=W.isLake(pl.x,pl.z)&&pl.y<-.35?1:0;if(wade)S.v=clamp(S.v,-4,9)}
  else if(turbo)S.v=Math.min(top,S.v+9*dt);
- /* the nose goes round: quick when slow, wide when fast */const av=Math.abs(S.v),grip=pl.ground?1:.38,w=s*2.6/(1+Math.pow(av/34,1.3))*(slide?1.75:1)*grip*(av<3?lerp(.55,1,av/3):1)*(S.v<-.3?-1:1);
+ /* the nose goes round: quick when slow, wide when fast */const av=Math.abs(S.v),grip=pl.ground?1:.38,w=s*2.5/(1+Math.pow(av/15,1.2))*(slide?1.75:1)*grip*(av<3?lerp(.55,1,av/3):1)*(S.v<-.3?-1:1);
  turnV=lerp(turnV,w,ease(slide?9:7.5,dt));let dy=turnV*dt;{const y=S.yaw+dy,[a,b]=fwd(y);if(av<2&&Math.abs(dy)>1e-4&&asBike(()=>!canBe(pl.x+a*.9,pl.y,pl.z+b*.9)&&!canBe(pl.x-a*.85,pl.y,pl.z-b*.85)))dy=turnV=0}S.yaw=ang(S.yaw+dy);
  let [fx,fz]=fwd();const rx=-fz,rz=fx;let side=0;if(av>9&&pl.ground&&!pl.under)side=dodge(fx,fz,rx,rz,av);smash(dt,fx,fz,av);
  // move, with the same care for walls as on foot
@@ -142,9 +144,9 @@ const m4=new T.Matrix4(),q0=new T.Quaternion(),v0=new V3(),v1=new V3();
 function show(dt,I){const [fx,fz]=fwd(),v=S.v,a=Math.abs(v),e=(r)=>dt?ease(r,dt):1;M.g.visible=true;
  /* height and pitch from the two wheels */const F_=S.air?null:asBike(()=>[floor(S.x+fx*-AT.front,S.z+fz*-AT.front,S.y+.5),floor(S.x-fx*AT.rear,S.z-fz*AT.rear,S.y+.5)]);let py=S.y,pt=0;if(F_){const ok=g=>Math.abs(g-S.y)<.9,g0=ok(F_[0])?F_[0]:S.y,g1=ok(F_[1])?F_[1]:S.y;pt=Math.atan2(g0-g1,AT.rear-AT.front);py=Math.max(S.y-.12,(g0*AT.rear-g1*AT.front)/(AT.rear-AT.front))}else pt=clamp(Math.atan2(S.vy,Math.max(12,a))*.6,-.5,.35);
  if(Math.abs(hy-py)>1.2)hy=py;hy=S.air?S.y:lerp(hy,py,e(24));seat=lerp(seat,0,e(9));wheel=lerp(wheel,S.on&&!S.air?clamp(acc*.0045,-.05,.13):0,e(6));pitch=lerp(pitch,pt,e(S.air?4:16));
- const turn=S.on?turnV:0;if(S.on){const still=clamp(1-a/2.5,0,1);lean=lerp(lean,clamp(Math.atan(turn*v/9.8)*.9,-.92,.92)*(S.air?.4:1)-.07*still,e(8));steer=lerp(steer,clamp(turn*.5,-.5,.5)/(1+a/7)-slip*.7,e(9))}else if(S.v){lean=lerp(lean,0,e(6));steer=lerp(steer,0,e(6))}
+ const turn=S.on?turnV:0;if(S.on){const still=clamp(1-a/2.5,0,1);lean=lerp(lean,clamp(turn*v/9.8*.29,-.74,.74)*(S.air?.4:1)-.07*still,e(8));steer=lerp(steer,clamp(turn*.5,-.5,.5)/(1+a/7)-slip*.7,e(9))}else if(S.v){lean=lerp(lean,0,e(6));steer=lerp(steer,0,e(6))}
  M.g.position.set(S.x,hy+Math.max(0,wheel)*.62,S.z);M.g.rotation.set(pitch+wheel,-(S.yaw+slip),-lean);M.steer.rotation.y=-steer;spin[0]=(spin[0]-v*dt/AT.rf)%TAU;spin[1]=(spin[1]-v*dt/AT.rr*(I?.dn&&a>7?.4:1))%TAU;M.front.rotation.x=spin[0];M.rear.rotation.x=spin[1];M.g.updateMatrixWorld(true);
- const set=(u,x,r)=>{u.value=lerp(u.value,x,e(r))};set(U.uPow,S.on||S.call?1:.45,4);set(U.uJet,S.on&&I?.travel?1:0,7);set(U.uBrk,S.on&&(I?.f<-.1&&v>.5||I?.dn)||S.call&&acc<0?1:0,16);U.uFast.value=clamp((a-12)/30,0,1);
+ const set=(u,x,r)=>{u.value=lerp(u.value,x,e(r))};set(U.uPow,S.on||S.call?1:.45,4);set(U.uJet,S.on&&I?.travel?1:0,7);set(U.uBrk,S.on&&(I?.reins.brake>.05&&v>.5||I?.dn)||S.call&&acc<0?1:0,16);U.uFast.value=clamp((a-12)/30,0,1);
  /* light on the road ahead, red behind, and its shadow */marks.visible=true;const y=hy+.05;const mark=(i,d,w,l)=>{const x=S.x+fx*d,z=S.z+fz*d,g=S.air?y:asBike(()=>floor(x,z,S.y+.8));q0.setFromAxisAngle(v0.set(0,1,0),-S.yaw);m4.compose(v1.set(x,Math.abs(g-S.y)<2.5?g+.05:y,z),q0,v0.set(w,1,l));marks.setMatrixAt(i,m4)};mark(0,9.5,5.2,16);mark(1,-2.4,2.2,3);mark(2,0,S.air?.01:1.05,S.air?.01:2.5);marks.instanceMatrix.needsUpdate=true;
  if(S.on&&U.uJet.value>.15){/* two flames, thinner and paler towards the end */const j=U.uJet.value,r=.75+.5*Math.random();for(const q of[-.192,.192])for(let i=0;i<15;i++){const u=i/15;v0.set(q,.562,.92+u*.95*r*j).applyMatrix4(M.g.matrixWorld);F.puff(v0.x,v0.y,v0.z,{once:1,n:1,v:0,r:0,size:lerp(.17,.035,u),c:[lerp(.8,.12,u),lerp(1.7,.5,u),lerp(5,3,u)],a:lerp(.42,.30,u)*j,add:1})}}
  if(a>17){const s=M.g.matrixWorld;for(const q of[-.10,.10]){v0.set(q,.80,1.02).applyMatrix4(s);const p=trail[q<0?0:1],n=[v0.x,v0.y,v0.z];if(p&&Math.hypot(p[0]-n[0],p[1]-n[1],p[2]-n[2])<6)F.streak(p,n,{w:.03,c:[2.6,.09,.08],life:.16,a:clamp((a-17)/60,0,.24)});trail[q<0?0:1]=n}}else trail[0]=trail[1]=null}
