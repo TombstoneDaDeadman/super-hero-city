@@ -3,7 +3,7 @@
 A browser-based superhero game, played with keyboard and mouse or a PlayStation 4 controller. Everything is made in code with three.js r180, which is included in `site/lib`.
 
 - **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and four times of day.
-- **Eight playable characters:** Atlas, Afterburn (the speedster, `speed` in the code), Blackline (`vigil` in the code), Sigil (the magic wielder, `magic` in the code), Elastic Man, Thor, Freya and Odin, each with their own powers.
+- **Nine playable characters:** Atlas, Afterburn (the speedster, `speed` in the code), Blackline (`vigil` in the code), Sigil (the magic wielder, `magic` in the code), Elastic Man, Thor, Freya, Odin and Hela, each with their own powers.
 - **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas, Thor and Odin can also fly to the Moon and the Sun.
 - **The trailer:** `trailer/` holds the sets, shots and edit of "The Fall of Asgard".
 
@@ -26,7 +26,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/post.js`: contact shadows, wet reflections, film look, city-wide sun shadow
 - `site/js/player.js`: movement, collisions, camera
 - `site/js/shore.js`: sea wall, promenade, paths and rocks. `site/js/harbor.js`: Lantern Pier, halls, stalls, marina, boats, gulls. `site/js/rides.js`: the rides. `site/js/fireworks.js`: the fireworks
-- `site/js/heroes.js`: the eight characters and their powers
+- `site/js/heroes.js`: the nine characters and their powers
 - `site/js/figure.js`: hero bodies, capes and poses. `pose()` runs every frame: each state (idle, run, fly, glide, stand, a blow ...) only writes target numbers into `P`; changes between states are smoothed by `Blend`, planted feet are places on the ground that the legs reach for, and breathing, landing, blows received and follow-through are springs added at the end
 - `site/js/motion.js`: the tools for that, without any game state: `Blend`, `Spring`, step length and foot path for any speed (`cadence`, `foot`), legs that reach a point (`solve`), how each hero stands (`STAND`) and the small habits they have while idle (`DO`, `HABITS`). `node anim.mjs OUTDIR 320x400 hero:scene ...` films them on a plain floor (`STILL=1` for contact sheets only; scenes in `V`, `do-NAME` for a habit); `node film.mjs OUT.mp4 960x540 4 street|park|asgard` films the people
 - `site/js/vigilhero.js`, `vigilhero-data.js`, `coat.js`: Blackline in his comic suit and the cloth of his long coat; made by `herobake/` from `design-vigilante.png` (`sculpt_vigilante.py body|coat|head`, `paint_vigilante.py`, `pack_vigilante.py`)
@@ -45,6 +45,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 - `site/js/sigil.js`: Sigil's five spells: binding roots, gravity well, mirror selves, lotus bloom, spirit form. The table `SPELLS` holds their names, buttons and rest times; the keyboard, controller and power list read it. Enemies that take a copy or her empty body for her go through `decoy` (missions.js). `sigillook.js`: how it all looks, and `Twin`, a second picture of a figure. Test: `sigiltest.js`
 - `site/js/burn.js`: Afterburn's powers: Flashpoint, Ring of Fire, Afterimage, Sonic Boom, Phase (by himself whenever he runs, and at will) and Slipstream. His kicks are in `melee.js` and `figure.js`, his look in `burnhero.js` (made by `herobake/*_burn.py`). Test: `node shot.mjs index.html 160x90 @burntest.js`.
 - `site/js/odin.js`: Odin's powers: Gungnir (throw, line of enemies, return), the Word, the ravens, his flock, portals, the four runes (`RUNES`), and what the Ut-Gar take from him (`S.power`, `utgar`, `might`). A story mission locks him with `HERO.odin.locked`. `runes.js`: the rune drawings, rings, dome and ice. `wildhunt.js`, `hunt-data.js`: the Wild Hunt (`herobake/sculpt_hunt.py`). `spear.js`, `spear-data.js`: Gungnir (`herobake/paint_spear.py`). `ravens.js`: ravens. `odinhero.js`, `odinhero-data.js`: his look from Triune's sheet (`herobake/*_odin.py`). Test: `odintest.js`, three parts.
+- `site/js/hela.js`: Hela's powers: death bolts that bring her life (`S.life`), shadow step, the dead (`army`, at most 36; whoever fell nearby rises as a draugr), phasing, the wind, and the reaper's time. `decoy` and `struck` let enemies go for the dead instead of her. `risen.js`: the skeletons, one instanced mesh per bone, so the whole army costs a dozen draws. `reaper.js`: the giant form. `risen-data.js`: the sculpted bones and weapons, made by `herobake/sculpt_risen.py`
 - `site/js/portal.js`: Freya's and Odin's portals. They lead to realms only, never to another place in the city; Midgard leads back to where the last one was opened on the ground. Freya needs firm ground, Odin opens them in the air and in space too (`airSpot`; an end out there keeps its place in `p`). Two ends that stay open until the opener presses the button again (`shut`), a picture of the other side in the shader, and walking through for every hero. Where they lead is the list `GATES` in `main.js`; a new realm needs a line there, one in `REALM` and a picture. Test: `portaltest.js` at 160x90 and `airportaltest.js`.
 - `site/js/worldtree.js`: the World Tree, where they choose the realm: Triune's picture (`site/img/yggdrasil.webp`) with the places in `NODES`, moved through with either stick, the D-pad, the arrow keys or the mouse. A realm is dimmed until `GATES` has a line for it; several lines with one realm are versions (Triangle, E)
 - `site/js/hammer.js`, `hammer-data.js`: Thor's hammer from `herobake/design-hammer.png` (`paint_hammer.py`). `Thor.hammer(true or false)` in `thor.js` gives or takes it; a mission can call it too
@@ -109,6 +110,7 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 - `node roam.mjs 45 1`: three robot walkers roam the city and report any place they stick, sink or get thrown (seconds, seed)
 - `node shot.mjs index.html 160x90 @isletest.js`: Brickhaven: rooms, doors, steps, bridge ramp, cars and people; `node roam.mjs 45 1 0 isle` keeps the robot walkers there
 - `node shot.mjs index.html 160x90 @blacktest.js`: Blackwater Island: rooms, doors, cell block stairs, dry dock, gangway, a ride on the ferry, people; `node roam.mjs 45 1 0 black` keeps the robot walkers there
+- `node shot.mjs index.html 160x90 "::self.__part=0" @helatest.js`: Hela, every power; parts 0 to 2 can run side by side
 - `node shot.mjs index.html 160x90 @audit.js`: lists visible things at body height with nothing solid behind them
 - `node intcheck.mjs`: every interior
 - `./views.sh shots/a [names]`: fixed camera spots for before and after pictures

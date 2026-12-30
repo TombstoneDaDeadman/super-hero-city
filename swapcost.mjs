@@ -9,5 +9,5 @@ await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitFo
 console.log(await p.evaluate(async()=>{self.__stop=1;const S=n=>new Promise(r=>setTimeout(r,n)),gl=G.R.getContext(),px=new Uint8Array(4),fin=()=>{G.R.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};G.begin();await G.Fi.load();if(G.ready)for(const k of G.H.ORDER)await G.ready(k);await S(2500);
  const step=()=>{const g={...gl_},t0=performance.now();G.sim(1/60);const t1=performance.now();G.draw();const t2=performance.now();fin();const t3=performance.now();return `${t1-t0|0}+${t2-t1|0}+${t3-t2|0}ms/${gl_.prog-g.prog}p/${(gl_.mb-g.mb).toFixed(1)}MB`};
  for(let i=0;i<12;i++)step();let out='frame = sim + draw + graphics\nusual '+step()+' '+step()+' '+step()+'\n';
- for(const k of['vigil','speed','magic','stretch','thor','freya','odin','power','vigil']){const c=performance.now();G.pickHero(k);out+=k.padEnd(8)+(G.H.hero===k?'':'NOT CHANGED ')+'pick '+(performance.now()-c|0)+'ms  '+[0,1,2,3,4].map(step).join('  ')+'\n'}return out}));
+ for(const k of['vigil','speed','magic','stretch','thor','freya','odin','hela','power','vigil']){const c=performance.now();G.pickHero(k);out+=k.padEnd(8)+(G.H.hero===k?'':'NOT CHANGED ')+'pick '+(performance.now()-c|0)+'ms  '+[0,1,2,3,4].map(step).join('  ')+'\n'}return out}));
 await b.close();srv.close();process.exit(bad?1:0);
