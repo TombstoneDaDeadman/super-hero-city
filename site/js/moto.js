@@ -121,6 +121,8 @@ export function call(){if(S.on)return;if(hero!=='vigil'||st.still)return;if(Sp.S
  const r=asBike(route);if(!r){hooks.toast('It cannot get here. Call it from nearer to a street.');return}
  unstand();const [a,b]=r;if(!r.own){Object.assign(S,{x:a[0],y:a[1],z:a[2]});hy=a[1]}S.out=true;S.air=false;S.vy=0;S.yaw=Math.atan2(b[0]-S.x,-(b[2]-S.z));S.v=r.own?4:Math.min(30,Math.sqrt(2*17*r.len)*.9);S.call={to:b,t:0,wait:0};lean=slip=pitch=0;Sfx.cue('moto_on',.22,1.25);hooks.rumble(.15,.3,120);show(0);
  if(Math.abs(b[1]-pl.y)>5)hooks.toast('It waits down on the street, the blue mark on the map.')}
+/** he was set down somewhere else on the map: it comes along, and he stays in the saddle if he was in it */
+export function bring(riding){if(hero!=='vigil'||!S.out||S.on||Sp.S.mode||pl.up||pl.indoor||pl.under||pl.ride)return false;S.out=false;unstand();const r=asBike(route);S.out=true;if(!r){stand();return false}const b=r[1],yaw=pl.yaw;place(b[0],b[1],b[2],yaw);if(riding)mount(b[0],b[1],b[2],yaw);return true}
 /** straight and clear from a to b? Then how high the ground is at b, else null */
 function clearWay(ax,ay,az,bx,bz){const D=Math.hypot(bx-ax,bz-az),n=Math.ceil(D/.9),ux=(bx-ax)/D,uz=(bz-az)/D;let y=ay;way.d=0;way.y=ay;for(let i=0;i<=n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n);if(K.wet(x,z)||!K.inland(x,z)&&K.terrain(x,z)<1)return null;const g=floor(x,z,y+.5);if(g<-20||Math.abs(g-y)>.62)return null;y=g;if(!canBe(x,y+.02,z)||i%2===0&&(!canBe(x-uz*.35,y+.1,z+ux*.35)||!canBe(x+uz*.35,y+.1,z-ux*.35)))return null;way.d=D*i/n;way.y=y}return y}
 const way={d:0,y:0};/* how far it was clear, when it was not */
