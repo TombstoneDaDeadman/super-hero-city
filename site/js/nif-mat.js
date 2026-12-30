@@ -41,7 +41,7 @@ const FC=/*glsl*/`
   }else if(m==1){c=mix(white*.86,rc*vec3(.95,1.,1.08),st);}
   else{c=rc;snow=1.;}
  }else if(m==2||m==3||m==14){ // 2: hewn stone, 3: walls of long blocks, 14: flagstones of the hall
-  if(m==2){float n=fbm(q*1.1+N.xz),r=vn(q*4.7);c=vec3(.112,.120,.146)*(.55+.62*n+.36*(r-.5));hh=nr*r*.02+mi*n*.05;gR=.8;}
+  if(m==2){float n=fbm(q*1.1+N.xz),r=vn(q*4.7);c=(e>.5?vec3(.30,.29,.27):vec3(.112,.120,.146))*(.55+.62*n+.36*(r-.5));hh=nr*r*.02+mi*n*.05;gR=.8;}
   else{float ch=m==14?2.3:1.15,w0=m==14?2.9:2.3;float r=floor(q.y/ch),w=w0*(.75+.65*h11(r*1.7));vec2 b=vec2(q.x/w+h11(r)*5.,q.y/ch),i=floor(b),f=fract(b);float a=1.-smoothstep(.10,.50,fw),t=h21(i+2.),rg=vn(q*4.3+t*9.)*.06,ed=min(min(f.x,1.-f.x)*w,min(f.y,1.-f.y)*ch);
    c=(m==14?vec3(.105,.114,.146):vec3(.088,.096,.120))*mix(1.,.70+.58*t,a)*(.64+.62*fbm(q*.8+t*5.));c*=1.-.72*a*(1.-smoothstep(.012,.06+fw,ed-rg*.4));hh=a*smoothstep(0.,.10+rg,ed)*.06+nr*(vn(q*7.)*.016+vn(q*21.)*.004+a*t*.02);gR=.8;/* rime that has run down the walls */if(m==3&&!ins)c=mix(c,vec3(.34,.40,.48),.42*smoothstep(.55,.82,vn(vec2(q.x*.7,q.y*.06))*.6+fbm(q*.25)*.55)*mi);
    if(m==14){wet=(.55+.40*smoothstep(.40,.62,fbm(q*.35+3.)))*(1.-.6*a*(1.-smoothstep(.02,.07,ed)));gR=.26;hh*=.6;}}
@@ -49,8 +49,10 @@ const FC=/*glsl*/`
  }else if(m==4){ // timber of the doors
   vec3 aP=abs(N);vec2 w=aP.y>.6?P.xz:aP.x>aP.z?P.zy:vec2(u,v);if(e>.5)w=w.yx;float k=floor(w.y/.42),a=1.-smoothstep(.06,.24,fw),f=fract(w.y/.42);float g1=vn(vec2(w.x*1.1+h11(k)*30.,w.y*19.))*.6+vn(vec2(w.x*4.,w.y*55.))*.4;c*=1.2*mix(1.,.66+.60*h11(k*3.1),a)*(.60+.72*g1*nr+.36*(1.-nr));hh=a*(smoothstep(0.,.10,min(f,1.-f))*.02+g1*.008*nr);c*=1.-.6*a*(1.-smoothstep(.02,.07+fw*3.,min(f,1.-f)));gR=.82;snow=.4;
  }else if(m==5){float g1=vn(q*vec2(9.,1.1)+e*17.)*.5+vn(q*vec2(1.3,13.)+e*9.)*.5;c*=.7+.9*g1;hh=nr*g1*.014;gR=.8;snow=.4;
+ }else if(m==6){ // carving: two strands that cross, between raised edges. colour: along, across
+  float a=c.r*3.1416,b2=c.g,d1=abs(b2-.52*sin(a)),d2=abs(b2+.52*sin(a)),ov=step(0.,cos(a*1.));float s1a=smoothstep(.27,.13,d1),s2a=smoothstep(.27,.13,d2),r=max(ov>.5?s1a:s1a*(1.-.8*s2a),ov>.5?s2a*(1.-.8*s1a):s2a),ed=smoothstep(.80,.88,abs(b2));r=max(r,ed);float n=fbm(q*3.+7.);c=mix(vec3(.10,.10,.105),vec3(.33,.32,.30),r)*(.65+.6*n);hh=r*.018*mi;gR=.7;snow=.3;
  }else if(m==22){ // bone, old and yellow in its hollows. colour red: how open the spot is
-  float ao=c.r,n=fbm(q*.45+N.xz*2.),r=vn(q*3.1+N.zx*3.),l=vn(vec2(u*2.6,v*.38)+N.xz*5.);vec3 hi=vec3(.60,.575,.525),lo=vec3(.27,.205,.135);c=mix(lo,hi,clamp(ao*1.05+.25*(n-.5),0.,1.))*(.70+.35*n+.16*(l-.5)+.10*(r-.5));c=mix(c,vec3(.33,.27,.19),.40*smoothstep(.55,.8,fbm(q*.21+11.)));
+  float ao=c.r,n=fbm(q*.45+N.xz*2.),r=vn(q*3.1+N.zx*3.),l=vn(vec2(u*2.6,v*.38)+N.xz*5.);vec3 hi=vec3(.60,.575,.525),lo=vec3(.27,.205,.135);c=mix(lo,hi,clamp(ao*1.05+.25*(n-.5)+.15*e,0.,1.))*(.70+.35*n+.16*(l-.5)+.10*(r-.5));c=mix(c,vec3(.33,.27,.19),.40*smoothstep(.55,.8,fbm(q*.21+11.)));
   /* hair cracks */float cr=abs(vn(q*vec2(.40,.33)+N.xz*3.)+.22*vn(q*1.7)-.62);c*=1.-.62*mi*(1.-smoothstep(.0,.012+fw*.25,cr));c*=mix(.10,1.,smoothstep(.02,.62,ao));hh=nr*(r*.02+l*.02)+mi*(n*.06+smoothstep(0.,.03,cr)*.02);gR=.62;gE+=c*uHor*.06;snow=ins?0.:.55*smoothstep(.5,.9,ao);
  }else if(m==23){float g;vec4 b=blue(q*2.2,V,N,mi,nr,g);c=b.rgb;hh=b.a*.3;gR=.14;gE+=vec3(.02,.22,.28)*g*(.4+.5*uDay)*e+envN(reflect(V,N))*(.06+.7*pow(clamp(1.-abs(dot(V,N)),0.,1.),4.))*.6;snow=.5;
  }else if(m==24){float F=.05+.9*pow(clamp(1.-abs(dot(V,N)),0.,1.),3.),n=vn(q*.9+N.xz*7.);c=mix(vec3(.02,.20,.30),vec3(.35,.74,.86),n*.6);gE+=vec3(.03,.36,.52)*(.22+.55*n)*max(e,.25)*(.8+.35*uNight)+envN(reflect(V,normalize(N+vec3(n-.5,.2,.5-n)*.2)))*F*.7;gR=.08;wet=.15;
