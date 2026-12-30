@@ -22,10 +22,12 @@ function wave(){for(let j=1;j<N-1;j++){let k=j*N+1;for(let i=1;i<N-1;i++,k++){if
 export function disturb(x,z,r,amt){if(!mode)return;const cx=x/CS-ox,cz=z/CS-oz,R=Math.max(1.3,r/CS),n=Math.ceil(R*2);for(let j=Math.max(1,Math.floor(cz-n));j<=Math.min(N-2,cz+n);j++)for(let i=Math.max(1,Math.floor(cx-n));i<=Math.min(N-2,cx+n);i++){const k=j*N+i;if(land[k])continue;const d=((i-cx)**2+(j-cz)**2)/(R*R);if(d<4)vel[k]-=amt*(1-d*.62)*Math.exp(-d*1.25)}busy=4}
 function ripple(x,z){if(!mode)return 0;const a=x/CS-ox-.0,b=z/CS-oz,i=Math.floor(a),j=Math.floor(b);if(i<0||j<0||i>=N-1||j>=N-1)return 0;const f=a-i,g=b-j,k=j*N+i;return lerp(lerp(h[k],h[k+1],f),lerp(h[k+N],h[k+N+1],f),g)}
 /** surface height at a spot over the harbour or the lake */
-export function waterY(x,z){if(inLake(x,z))return LAKEY+ripple(x,z);const t=U.uTime.value;let y=0;for(const [a,b,A,w] of W)y+=A*Math.sin(a*x+b*z-w*t);return y+ripple(x,z)}
+/** another realm's own water: whether it is deep at a point, and how high it stands (see vanaheim.js) */
+export const other={wet:null,y:null};
+export function waterY(x,z){if(other.y)return other.y(x,z);if(inLake(x,z))return LAKEY+ripple(x,z);const t=U.uTime.value;let y=0;for(const [a,b,A,w] of W)y+=A*Math.sin(a*x+b*z-w*t);return y+ripple(x,z)}
 /** something hits the water */
 export function splash(x,z,speed,size=1){Sfx.at('splash',x,waterY(x,z),z,Math.min(.4,Math.abs(speed)/28),55,1,.25);const k=clamp(speed/9,.25,2.6)*clamp(size,.5,2.4)*.8;disturb(x,z,.7*size+.4,clamp(speed*.035,.05,.55));spray(x,waterY(x,z)+.1,z,k)}
-export function stepWater(dt,x,y,z){const lake=Math.hypot((x-P.LAKE.x)/(P.LAKE.rx+34),(z-P.LAKE.z)/(P.LAKE.rz+34))<1,sea=x>P.isle.MID?!P.isle.on(x,z,40):x<P.black.MID?!P.black.on(x,z,40):x<P.westX(z)+40||x>P.eastX(z)-40||z<P.LZ0+40||z>P.LZ1-40,m=y>90?0:lake?2:sea?1:0;
+export function stepWater(dt,x,y,z){const lake=Math.hypot((x-P.LAKE.x)/(P.LAKE.rx+34),(z-P.LAKE.z)/(P.LAKE.rz+34))<1,sea=x>P.isle.MID?!P.isle.on(x,z,40):x<P.black.MID?!P.black.on(x,z,40):x<P.westX(z)+40||x>P.eastX(z)-40||z<P.LZ0+40||z>P.LZ1-40,m=y>90||other.y?0:lake?2:sea?1:0;
   sheet.position.x=x;sheet.position.z=z;if(m!==mode){mode=m;h.fill(0);vel.fill(0);ox=oz=1e9;busy=0;tex.needsUpdate=true;rip.value.z=0}if(!mode)return;centre(x,z);rip.value.z=SPAN;rip.value.w=mode===2?1:0;
   if(busy<=0)return;acc=Math.min(acc+dt,.05);let n=0,top=0;while(acc>=1/60&&n++<3){acc-=1/60;top=wave()}if(n){busy=top>.0015?4:busy-1;if(busy<=0){h.fill(0);vel.fill(0)}tex.needsUpdate=true}}
 // ---- drawing ----
