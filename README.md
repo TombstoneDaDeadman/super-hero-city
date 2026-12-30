@@ -14,7 +14,7 @@ Serve the `site` folder with any web server and open it, for example `npx serve 
 ## Where things are
 
 - `site/js/plan.js`: streets, blocks and lots
-- `site/js/build.js`: land, buildings, bridge
+- `site/js/build.js`: land, buildings, bridge (`viaduct` the piers and walls at both ends, `bridgeRoad` walkways and lamps, `under` the steel under the deck; piers must stay out of the avenues, and each has its solid)
 - `site/js/interiors.js`: rooms and furniture
 - `site/js/transit.js`: subway and sky rail
 - `site/js/shaders.js`: materials and time of day
