@@ -36,6 +36,7 @@ export function next(p,away){if(away)p.flee=away;else if(p.fear>0)away=p.flee;p.
  // cut across the grass to a path
  for(let k=0;k<8;k++){n=nodeNear(p.x,p.z,k<4?55:22,far,away);if(n&&n!==p.node&&way(p.x,p.z,n.x,n.z)){p.from=p.node=n;p.to=[n.x+R.r(-.8,.8),n.z+R.r(-.8,.8)];if(!clear(...p.to))p.to=[n.x,n.z];p.off=R.r(-1.5,1.5);return}}
  for(let k=0;k<12;k++){const s=spot(p.x,p.z,12);if(s&&far({x:s[0],z:s[1]})&&way(p.x,p.z,...s)){p.to=s;p.node=null;return}}
+ /* at the edge of the water, or against a trunk: back to the nearest path, whatever it takes */if(!clear(p.x,p.z,.05)){n=N.reduce((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)<Math.hypot(a.x-p.x,a.z-p.z)?b:a);p.from=p.node=n;p.to=[n.x,n.z];p.idle=0;return}
  p.to=[p.x,p.z];p.idle=away?0:R.r(4,9)}
 /** the bench under a sitter can be picked up and thrown */
 export const benchGone=b=>b.lost||(b.lost=!near(b.x,b.z).includes(b.sol));
