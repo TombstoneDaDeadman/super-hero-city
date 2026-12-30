@@ -14,7 +14,7 @@ let comp,shot,bloom,level=touch?2:0,fov0=62;
 function size(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,[1.75,1.1,1,.72][level]);R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=fov0=w<h?74:62;cam.updateProjectionMatrix();if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}}
 function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false});comp=new EffectComposer(R,rt);comp.addPass(shot=new ScenePass(scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.26,.6,1.1);comp.addPass(bloom);comp.addPass(new FilmPass())}
   if(shot)shot.mx.uniforms.uSSR.value=level<1?1:0;
-  sun.castShadow=level<3;M.U.uPool.value=level<2?1:.2;M.U.uDetail.value=level<3?1:.5;Pe.setCrowd([300,240,150,80][level]);Pe.setReach([15,13,10,7][level]);size()}
+  sun.castShadow=level<3;M.U.uPool.value=level<2?1:.2;M.U.uMir.value=level<2?1:0;M.U.uDetail.value=level<3?1:.5;Pe.setCrowd([300,240,150,80][level]);Pe.setReach([15,13,10,7][level]);size()}
 addEventListener('resize',size);
 
 // ---- time of day ----
