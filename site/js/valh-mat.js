@@ -45,7 +45,7 @@ const mats=/*glsl*/` }else if(m==22||m==23){ // the plain: golden grass, slabs a
   vec2 k=vec2(c.r,c.g);float s=c.b,a=1.-smoothstep(.10,.5,fwidth(k.x)),h=knot(k)*a,g1=vn(vec2(k.x*3.,k.y*14.));vec3 wd=vec3(.135,.062,.030)*(.7+.6*g1);c=mix(wd*.55,wd*1.25,mix(.6,h,a));c=mix(c,vec3(.52,.32,.10),e*smoothstep(.55,.95,h)*.65);c*=s;hh=h*.035;gR=mix(.70,.42,e*h);gM=e*h*.5;`;
 const light=/*glsl*/`
  /* the great hall is lit by swords that hang in two rows, and by its long fires */if(ins>.5){vec3 wl=vec3(1.,.66,.33);bool hall=P.x>uHall.x&&P.x<uHall.z&&P.z>uHall.y&&P.z<uHall.w&&P.y>uHy-1.;if(hall){float s=0.;for(int k=-1;k<=1;k++)for(int j=0;j<2;j++){float zz=(floor((P.z-uHall.y)/16.)+float(k)+.5)*16.+uHall.y;vec3 l=vec3(j==0?-13.:13.,uHy+15.5,zz)-P;float d2=dot(l,l);s+=(.25+max(dot(N,l)/sqrt(d2),0.))/(1.+d2*.016);}
-   float gf=exp(-max(P.y-uHy,0.)*.10);gE+=base*(1.-gM*.35)*(wl*s*mix(.95,1.35,uNight)+vec3(1.,.42,.13)*(.10+.32*gf*uNight)+uHor*uDay*.55*smoothstep(20.,46.,abs(P.x)));if(gM>.4)gE+=base*wl*(.30+.5*pow(1.-abs(dot(V,N)),2.));}
+   float gf=exp(-max(P.y-uHy,0.)*.10);gE+=base*(1.-gM*.35)*(wl*s*mix(.66,.70,uNight)+vec3(1.,.42,.13)*(.10+.32*gf*uNight)+uHor*uDay*.55*smoothstep(20.,46.,abs(P.x)));if(gM>.4)gE+=base*wl*(.30+.5*pow(1.-abs(dot(V,N)),2.));}
   else gE+=base*(vec3(1.,.55,.24)*(.16+.12*uNight)+uHor*uDay*.10);}
  {vec2 lu=(P.xz-uBox.xy)/uBox.zw;if(ins<.5&&lu.x>0.&&lu.x<1.&&lu.y>0.&&lu.y<1.){float gd=texture2D(uLitM,lu).r;gE+=base*gd*3.6*vec3(1.,.58,.25)*(.10+1.15*uNight)*(.55+.45*abs(N.y));}}`;
 export const solidMat=madeFor('vhSolid',A,{ox:OX,mats,light,env:'envW',fd,far:'||m==23',room:1,boxes:2});

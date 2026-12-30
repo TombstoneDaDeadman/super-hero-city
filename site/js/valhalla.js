@@ -17,7 +17,8 @@ import {pl} from './player.js';
 import {other} from './water.js';
 import * as Folk from './valh-folk.js';
 import {slices,warm} from './realm.js';
-import {light,thin,sorted,lodK} from './lod.js';
+import {light,thin,sorted,lodK,twin,twinned} from './lod.js';
+import {warmth} from './wardrobe.js';
 const {OX,A}=X,{LAND,FIELD,HALL,MOUND,TREE,COURT,COOK,POOL,STAIR,BRIDGES,LODGES,rivZ,rivW,level}=Q;export {OX,X};
 export const STATES=['The day of battle','The night of the feast'];
 const FIRST=M.PRESETS.length,dir=(az,el)=>{const a=az*PI/180,e=el*PI/180;return new V3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
@@ -236,7 +237,7 @@ function* make(say){const st=[land,water,hall,stair,bridges,homes,court,cook,tre
  yield* many(K.bannerGeo(0),sm,L_.banner.filter((_,i)=>i%3===0),{cell:120,thin:1.4});yield* many(K.bannerGeo(1),sm,L_.banner.filter((_,i)=>i%3===1),{cell:120,thin:1.4});yield* many(K.bannerGeo(2),sm,L_.banner.filter((_,i)=>i%3===2),{cell:120,thin:1.4});
  yield* many(K.stuckSpear(),sm,L_.spear,{cell:60,thin:1.1});yield* many(K.stuckSword(),sm,L_.sword,{cell:60,thin:1.1});yield* many(K.axeGeo(),sm,L_.axe,{cell:80,thin:1.1});yield* many(K.brazierGeo(),sm,L_.brazier,{cell:110,thin:1.6});yield* many(K.swordGeo(5.4),sm,L_.glowS,{cell:60,cast:false});
  for(const k of[0,1,2]){const RR=RNG(k+50),ge=K.kit(b=>{b.table(0,0,0,1.3,12,.84);b.feast(0,.84,0,11.6,RR);for(const s of[-1,1]){b.bench(s*1.25,0,0,.44,11.6,.48);for(let i=0;i<2;i++)b.mail(s*1.25,.48,-4+RR()*8,.5,.44,.34)}});yield;yield* many(ge,sm,L_.table.filter(t=>t.kind===k),{cell:46,thin:1,cast:false})}
- for(const k of['warrior','valkyrie']){const L=L_[k==='warrior'?k:'valk'],big=L.filter(l=>l[3]>4),small=L.filter(l=>l[3]<=4);yield* many(yield* statue(k,0),sm,big,{cell:60,thin:5});yield* many(yield* statue(k,1),sm,small,{cell:70,thin:3})}
+ for(const k of['warrior','valkyrie']){const L=L_[k==='warrior'?k:'valk'],big=L.filter(l=>l[3]>4),small=L.filter(l=>l[3]<=4);yield* many(twin(yield* statue(k,0),yield* statue(k,2)),sm,big,{cell:60,each:twinned});yield* many(twin(yield* statue(k,1),yield* statue(k,2)),sm,small,{cell:70,each:twinned})}
  for(const [k,x,y,z,s,a] of beasts){const o=add(light(new T.Mesh(sorted(K.beast(k)),sm)));o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(s);const bs=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere);o.boundingSphere=new T.Sphere(new V3(x,y+bs.center.y*s,z),bs.radius*s);thins.push([o,s]);yield}
  // trees
  for(const v of[0,1]){const L=glasir.filter((_,i)=>i%2===v),[w,lf]=roseTree(v*5+11,440),kp=[46,1.3,.16,1e6];yield;yield* many(K.ours(w),sm,L,{cell:60,thin:1.6});yield* many(K.recolour(lf,K.GOLD,v+3),M.leafOf(kp),L,{cell:44,each:crowns(6,keepOf(kp))})}
@@ -254,13 +255,14 @@ export const HOME={x:OX+LAND.x,y:5.3,z:LAND.z+12,yaw:PI,s:2.6};
 // ---- coming and going ----
 /** 0 the day of battle, 1 the night of the feast */
 export function set(i,now=false){i=((i%2)+2)%2;if(i===S.state&&!now)return;S.from=S.state;S.state=i;S.k=now?1:0;Folk.state(i,now);if(S.ready){half=!now;if(S.on)hooks.shadow?.()}}
-let half=false,late=0,tick=0,safe=null;const near8=[];
+let inHall=0;const WARM=new T.Color(1,.72,.44);let half=false,late=0,tick=0,safe=null;const near8=[];
 export function enter(L){S.on=true;group.visible=true;safe=null;other.wet=wet;other.y=waterY;M.applyPreset(FIRST+S.state,FIRST+S.state,1,L);S.from=S.state;S.k=1;hooks.shadow?.();Folk.enter()}
-export function leave(){S.on=false;group.visible=false;other.wet=other.y=null;Folk.leave()}
+export function leave(){warmth.box.value.set(0,0,0,0);inHall=0;S.on=false;group.visible=false;other.wet=other.y=null;Folk.leave()}
 const roomAt=(x,y,z)=>{for(const r of rooms){const F=r.F,dx=x-F.x,dz=z-F.z,co=Math.cos(F.a),si=Math.sin(F.a),u=dx*co-dz*si,v=dx*si+dz*co;if(u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1&&y>F.y-.8&&y<F.y+r.y1)return r}return null};
 /** one frame of the realm; returns how bright the picture should be */
 export function step(dt,cam,L,time){S.k=Math.min(1,S.k+dt/2.4);hooks.lights?.(S.k<1);if(half&&S.k>=1){half=false;late=1}const k=S.k*S.k*(3-2*S.k),e=M.applyPreset(FIRST+S.from,FIRST+S.state,k,L);
  const cx=cam.position.x-OX,cy=cam.position.y,cz=cam.position.z;X.turfC.value.set(cx,cz);X.moteMat.uniforms.uC.value.set(cx,cy,cz);X.moteMat.uniforms.uPx.value=innerHeight*1.1;
+ {/* in the hall its own light falls on the heroes and on those who sit there */const n=lerp(S.from,S.state,k),r=roomAt(pl.x-OX,pl.y,pl.z),q=r?(r.kind==='hall'?1:.45):0;inHall+=(q-inHall)*Math.min(1,dt*3);L.hemi.intensity+=inHall*lerp(.55,1.15,n);L.hemi.color.lerp(WARM,inHall*.8);L.hemi.groundColor.lerp(WARM,inHall*.6);warmth.box.value.set(OX-HALL.w,HALL.z-HALL.d,OX+HALL.w,HALL.z);warmth.col.value.set(1.0,.70,.40,HALL.y).multiplyScalar(1);const w=lerp(.8,1.15,n);warmth.col.value.x*=w;warmth.col.value.y*=w;warmth.col.value.z*=w}
  const x=pl.x-OX,z=pl.z;if(pl.ground&&!pl.fly&&!pl.swim)safe=[pl.x,pl.y,pl.z,pl.yaw];if(pl.y<level(x,z)-3&&!pl.swim){const s=safe||[OX+spots.landing[0],spots.landing[1],spots.landing[2],0];hooks.drop(s[0],s[2],s[1]+.05,s[3],'valhalla')}
  if(pl.y>620){pl.y=620;pl.vy=Math.min(0,pl.vy)}{const X0=OX-286,X1=OX+286;if(pl.x<X0||pl.x>X1||pl.z<-366||pl.z>246){pl.x=clamp(pl.x,X0,X1);pl.z=clamp(pl.z,-366,246)}}
  if(tick++%3===0)look(cx,cy,cz,4+pl.speed*.12);if(tick%10===1){near8.length=0;for(const l of lamps){const d=(l[0]-cx)**2+(l[1]-cy)**2+(l[2]-cz)**2;if(d<4900)near8.push([d,l])}near8.sort((a,b)=>a[0]-b[0]);for(let i=0;i<10;i++){const q=near8[i],u=A.uLp.value[i];q?u.set(q[1][0],q[1][1],q[1][2],q[1][3]):u.set(0,0,0,0);u.b=u.w}}
@@ -275,4 +277,4 @@ export const waterNear=(x,y,z)=>Math.max(0,1-Math.max(0,Q.shore(x-OX,z))/46)*Mat
 export function map(q){const s=3;for(let z=Q.GZ;z<Q.Z1;z+=s)for(let x=Q.GX;x<Q.X1;x+=s){const X_=x+s/2,Z=z+s/2,y=level(X_,Z),sh=clamp((level(X_-2,Z-2)-level(X_+2,Z+2))*-3,-16,16),st=Q.steep(X_,Z);q.fillStyle=y<0?`hsl(205 45% ${clamp(44+y*3,28,46)}%)`:Q.slabs(X_,Z)<.3?'#d8c7a4':Q.paved(X_,Z)<.3?'#a88a5e':Q.field(X_,Z)>.4?`hsl(30 30% ${46+sh}%)`:litter(X_,Z)>.4?`hsl(28 66% ${46+sh}%)`:st>.8?`hsl(38 14% ${clamp(44+sh,24,62)}%)`:`hsl(44 46% ${clamp(44+y*.3+sh,28,66)}%)`;q.fillRect(x,z,s+.4,s+.4)}
  q.fillStyle='#4f9ec0';q.beginPath();q.arc(POOL.x,POOL.z,POOL.r,0,7);q.fill();q.fillStyle='#c98f34';for(const r of rooms){q.beginPath();[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]].forEach((p,i)=>{const a=r.F.pt(...p);i?q.lineTo(...a):q.moveTo(...a)});q.fill()}q.strokeStyle='#7a4f16';q.lineWidth=2;for(const u of[0,-22,22]){q.beginPath();q.moveTo(u,HALL.z);q.lineTo(u,HALL.z-HALL.d);q.stroke()}q.strokeStyle='#e6d8b6';for(const b of BRIDGES){q.lineWidth=b.w*2;q.beginPath();q.moveTo(b.x,rivZ(b.x)-rivW(b.x)-6);q.lineTo(b.x,rivZ(b.x)+rivW(b.x)+6);q.stroke()}q.fillStyle='#e6d8b6';q.fillRect(-STAIR.w,STAIR.z1,STAIR.w*2,STAIR.z0-STAIR.z1);q.fillStyle='rgba(120,130,40,.75)';q.beginPath();q.arc(TREE.x,TREE.z,34,0,7);q.fill();q.fillStyle='#b4591c';for(const t of glasir){q.beginPath();q.arc(t[0],t[2],2.6*t[3]*.8,0,7);q.fill()}q.strokeStyle='#e8dcc0';q.lineWidth=2;q.beginPath();q.arc(COURT.x,COURT.z,COURT.r-2,0,7);q.stroke();q.fillStyle='#ff9e3d';q.beginPath();q.arc(HOME.x-OX,HOME.z,5,0,7);q.fill()}
 export const PLACES=[['Valgrind, the way home','landing'],['The bridge over Thund','bridge'],['The field of the Einherjar','field'],['The golden grove Glasir','grove'],['Before the doors','doors'],['In the hall','hall'],['Odin\'s high seat','seat'],['The court of the Valkyries','court'],['The cookhouse','cook'],['The spring Hvergelmir','pool'],['Under the tree L\u00e6ra\u00f0r','tree'],['A lodge of the Einherjar','lodge']];
-self.ValDbg={look,X,A,Q,rooms,fires,lamps,glows,solids,S,floorAt,spots,L_,group,thins,roomAt,lodK,floors,Folk,beasts};
+self.ValDbg={look,jobs,seats,PATCHES:{smokes,falls},X,A,Q,rooms,fires,lamps,glows,solids,S,floorAt,spots,L_,group,thins,roomAt,lodK,floors,Folk,beasts};
