@@ -252,15 +252,17 @@ const leafTex=()=>{const c=document.createElement('canvas');c.width=c.height=256
  const one=(x,y,a,l,k)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=`rgb(${l*.96|0},${l|0},${l*.82|0})`;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(k*.42,-k*.5,0,-k);g.quadraticCurveTo(-k*.42,-k*.5,0,0);g.fill();g.strokeStyle=`rgba(255,255,220,.25)`;g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-k*.85);g.stroke();g.restore()};
  for(let t=0;t<7;t++){const a0=t/7*6.283+r()*.5;let x=128,y=128,a=a0;g.strokeStyle='rgb(70,56,40)';g.lineWidth=2;for(let i=0;i<9;i++){const X=x+Math.sin(a)*12,Y=y-Math.cos(a)*12;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();x=X;y=Y;a+=(r()-.5)*.5;for(const s of[-1,1])one(x,y,a+s*(.7+r()*.6),95+r()*120,20+r()*13)}one(x,y,a,200,26)}
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
-let LM;export const leaf=()=>LM||=patch(new T.MeshStandardMaterial({map:leafTex(),vertexColors:true,alphaTest:.36,side:T.DoubleSide}),'leaf',{vd:'attribute vec4 aC;uniform float uTime;uniform vec4 uWx;uniform vec2 uWd;',vc:`
+/** leaves. kp: how a crown gets lighter with distance: [full up to, how fast, the share that always stays, gone at]; without it as in the city */
+const leafs=kp=>patch(new T.MeshStandardMaterial({map:leafTex(),vertexColors:true,alphaTest:.36,side:T.DoubleSide}),kp?'leafv':'leaf',{uniforms:kp?{uKp:{value:new T.Vector4(...kp)}}:{},vd:(kp?'uniform vec4 uKp;':'')+'attribute vec4 aC;uniform float uTime;uniform vec4 uWx;uniform vec2 uWd;',vc:`
  {/* far crowns: fewer cards, each of them bigger; see crown in lod.js */
   #ifdef USE_INSTANCING
   vec3 q0=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz;
   #else
   vec3 q0=modelMatrix[3].xyz;
   #endif
-  float kp=clamp(56./max(distance(q0,cameraPosition),1.),.1,1.2);transformed=aC.xyz+(transformed-aC.xyz)*(1.-smoothstep(kp*.86,kp,aC.w))*pow(1./min(kp,1.),.46);}
+  ${kp?'float dq=distance(q0,cameraPosition),kp=clamp(pow(uKp.x/max(dq,uKp.x),uKp.y),uKp.z,1.),ks=pow(1./kp,.5);kp*=1.-smoothstep(uKp.w*.72,uKp.w,dq);transformed=aC.xyz+(transformed-aC.xyz)*(1.-smoothstep(kp*.80,kp+1e-4,aC.w+.002))*ks;':`float kp=clamp(56./max(distance(q0,cameraPosition),1.),.1,1.2);transformed=aC.xyz+(transformed-aC.xyz)*(1.-smoothstep(kp*.86,kp,aC.w))*pow(1./min(kp,1.),.46);`}}
  {float sw=sin(uTime*1.3+vWP.x*.35+vWP.z*.27)*.045+sin(uTime*3.7+vWP.x*1.7+position.y*2.)*.018;sw*=1.+3.*uWx.w;float lf=smoothstep(2.,8.,position.y);transformed.xz+=sw*lf;transformed.xz+=uWd*uWx.w*uWx.w*lf*(.75+.45*sin(uTime*2.1+vWP.x*.11+vWP.z*.09)+.12*sin(uTime*9.+vWP.x*2.+position.y*3.));}`,fc:`vec3 c=diffuseColor.rgb*2.9;gR=.75;vec3 V=normalize(vWP-cameraPosition);gE+=c*uMid*.16*(.25+uDay);gE+=c*vec3(1.,1.05,.5)*uGlow*(.10*uDay+.3*pow(max(dot(V,uSun),0.),3.))*(1.-uNight*.7);gE+=c*vec3(1.,.62,.3)*.14*uNight*exp(-max(vWP.y-24.,0.)*.03);diffuseColor.rgb=c;`});
+let LM;export const leaf=()=>LM||=leafs();export const leafOf=kp=>leafs(kp);
 // light falling on a surface: multiplies what is already drawn, so pavement texture shows through
 export const pool=new T.ShaderMaterial({uniforms:{...U},transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,blendEquation:T.AddEquation,
  vertexShader:'varying vec2 vQ;varying vec3 vK;varying float vD;void main(){vQ=position.xz*2.;vK=instanceColor;vec4 w=instanceMatrix*vec4(position,1.);vD=distance(w.xyz,cameraPosition);/* a little nearer than the road, never so much that it covers the car standing on it */vec4 e=viewMatrix*w;e.xyz*=1.-min(.05+.0025*vD,.6)/max(vD,1.);gl_Position=projectionMatrix*e;}',
