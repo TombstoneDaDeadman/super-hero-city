@@ -2,7 +2,7 @@
 // place: it builds the rooms (denrooms.js, denkit.js) in small portions, shows the city on the screens and on the table, and lets the player
 // take over any camera in the city. main.js calls prepare(), step() and render(); while S.view is set the player looks through a camera.
 import * as T from 'three';
-import * as P from './plan.js';import * as I from './interiors.js';import * as K from './player.js';import * as Tr from './transit.js';import * as Sfx from './sound.js';import * as Mi from './missions.js';import * as H from './heroes.js';import * as Ev from './events.js';import * as Mo from './moto.js';
+import * as P from './plan.js';import * as I from './interiors.js';import * as K from './player.js';import * as Tr from './transit.js';import * as Sfx from './sound.js';import * as Mi from './missions.js';import * as H from './heroes.js';import * as Ev from './events.js';import * as Mo from './moto.js';import * as Me from './melee.js';import * as F_ from './fx.js';
 import {U} from './shaders.js';import {clamp,lerp,RNG} from './util.js';
 import {bake,meshes,shared} from './denkit.js';import * as Rm from './denrooms.js';import {slices,warm} from './realm.js';
 const {pl}=K,$=q=>document.querySelector(q);
@@ -32,7 +32,7 @@ export function prepare(){return job||=(async()=>{const k=await slices(Rm.baseme
   /* the bake knows places in the room; the lamps of the shader want them in the world */const u=g.userData.mat.uniforms;for(const a of[u.uLP.value,u.uPP.value])for(const q of a)q.add(g.position);
   const col=k.col.map(o=>({x0:o.x0+X,x1:o.x1+X,z0:o.z0+Z,z1:o.z1+Z,y0:o.y0+Y,y1:o.y1+Y})),W=(x0,z0,x1,z1)=>col.push({x0:X+x0,x1:X+x1,z0:Z+z0,z1:Z+z1,y0:Y-1,y1:Y+Rm.BH});W(-1,-1,0,Rm.BD+1);W(Rm.BW,-1,Rm.BW+1,Rm.BD+1);W(-1,-1,Rm.BW+1,0);W(-1,Rm.BD,7.8,Rm.BD+1);W(10.2,Rm.BD,Rm.BW+1,Rm.BD+1);col.push({x0:X-1,x1:X+Rm.BW+1,z0:Z-1,z1:Z+Rm.BD+2,y0:Y+Rm.BH-.5,y1:Y+Rm.BH+1});
   den={g,col,lift:[X+Rm.AT.lift[0],Z+Rm.AT.lift[1]],b,floor:-1,x0:X,x1:X+Rm.BW,z0:Z,z1:Z+Rm.BD,y:Y,W:Rm.BW,D:Rm.BD,H:Rm.BH,kind:'den',keep:true,say:['The hideout','Under Foundry House'],X,Z};
-  if(!self.__shots){g.visible=true;await warm(c.R,c.scene,c.cam,g,c.rt()).catch(()=>{})}S.ready=true;dress().catch(e=>console.warn('hideout',e.message));return den})()}
+  await ready(g);S.ready=true;S.dressed=dress().catch(e=>console.warn('hideout',e.message));return den})()}
 // ---- the rooms above ground: the loft under the roof and the closed workshop in the street ----
 const flats={};
 /** where a room of the house stands and what it needs to know about the front of the house */
@@ -42,17 +42,21 @@ function* raise(name){const b=home(),q=PLACE[name](b),{W,D,H}=q.o,[X,Y,Z]=q.at,k
  flats[name]={g,b,col:k.col.map(o=>({x0:o.x0+X,x1:o.x1+X,z0:o.z0+Z,z1:o.z1+Z,y0:o.y0+Y,y1:o.y1+Y})),lift:[X+q.o.lift[0],Z+D-1.2],floor:q.floor||0,x0:X,x1:X+W,z0:Z,z1:Z+D,y:Y,W,D,H,kind:name,keep:true,X,Z,say:name==='loft'?['Blackline’s loft','Foundry House, top floor']:['Ace Cycle Repair','Closed for years']}}
 /** a room now, however long it takes; near() has usually made it before */
 const flat=name=>{if(!flats[name])for(const _ of raise(name));return flats[name]};
-let early=null;const nearby=()=>{if(early||self.__shots)return;const b=home();if(b&&Math.hypot(pl.x-b.door[0],pl.z-b.door[1])<260)early=(async()=>{for(const n of['workshop','loft'])if(!flats[n]){const g=raise(n);await slices((function*(){for(;;){if(flats[n])return;const r=g.next();if(r.done)return;yield}})())}for(const n in flats)await warm(c.R,c.scene,c.cam,flats[n].g,c.rt()).catch(()=>{})})()};
+let early=null;const nearby=()=>{if(early||self.__shots)return;const b=home();if(b&&Math.hypot(pl.x-b.door[0],pl.z-b.door[1])<260)early=(async()=>{for(const n of['workshop','loft'])if(!flats[n]){const g=raise(n);await slices((function*(){for(;;){if(flats[n])return;const r=g.next();if(r.done)return;yield}})())}for(const n in flats)if(!flats[n].g.parent)await ready(flats[n].g)})()};
 function sheets(){if(shared.tP.value)return;const t=new T.CanvasTexture(Rm.art());t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;shared.tP.value=t}
 /** daylight in the windows: the colour of the sky of this hour */
-function daylight(){for(const n in flats){const v=flats[n].g.userData.mat.uniforms.uSky.value,a=U.uMid.value,h=U.uHor.value;v.set(a.r+h.r,a.g+h.g,a.b+h.b).multiplyScalar(S.sky??4)}}
+function daylight(){for(const n in flats){if(!flats[n].g.visible&&used(flats[n].g))flats[n].g.visible=true;const v=flats[n].g.userData.mat.uniforms.uSky.value,a=U.uMid.value,h=U.uHor.value;v.set(a.r+h.r,a.g+h.g,a.b+h.b).multiplyScalar(S.sky??4)}}
 const at=(x,z)=>[den.X+x,den.Z+z];
 /** the bike on its turntable, and three of his suits on their stands */
 async function dress(){const mk=(await import('./bikemodel.js')).make(),q=S.bike=mk.g;q.position.set(4,.016,18.5);q.rotation.y=Math.PI/2;den.g.add(q);const a=at(4,18.5);S.bikeCol={x0:a[0]-1.15,x1:a[0]+1.15,z0:a[1]-.42,z1:a[1]+.42,y0:den.y,y1:den.y+1.1};den.col.push(S.bikeCol);
- const {loadComic}=await import('./figure.js');await loadComic();const {hero}=await import('./vigilhero.js'),{gun}=await import('./figure.js');suits=[];
- for(let i=0;i<3;i++){const f=await hero(gun),{root,J}=f,n=new T.Group();n.position.set(Rm.BW-.55,.19,1.45+i*1.75);n.rotation.y=Math.PI/2;n.add(root,f.coat.mesh);den.g.add(n);const L=(j,x,y=0,z=0)=>j.rotation.set(x,y,z);L(J.al,.05,0,-.13);L(J.ar,.05,0,.13);L(J.al.fore,.16);L(J.ar.fore,.16);root.traverse(m=>{if(m.isMesh)m.castShadow=false});
-  root.traverse(m=>{if(m.material)tint(m.material,i)});{const m=f.coat.mesh.material,q=f.coat.mesh.material=m.clone();q.onBeforeCompile=m.onBeforeCompile;q.customProgramCacheKey=m.customProgramCacheKey;tint(q,i)}
-  /* let the coat fall once; after that it hangs still */n.updateWorldMatrix(true,true);const was=[pl.vx,pl.vy,pl.vz,pl.ground,pl.y];pl.vx=pl.vy=pl.vz=0;pl.ground=false;f.coat.reset=true;for(let s=0;s<50;s++){f.coat.step(1/40,0);if(s%25===24)await new Promise(r=>setTimeout(r))}[pl.vx,pl.vy,pl.vz,pl.ground,pl.y]=was;const m=f.coat.mesh,W=m.position.clone();m.removeFromParent();m.position.copy(W).sub(den.g.position);m.visible=true;den.g.add(m);suits.push(f)}}
+ const {loadComic}=await import('./figure.js');await loadComic();const {hero}=await import('./vigilhero.js'),{gun}=await import('./figure.js');suits=[];const wear=new T.Group();wear.visible=false;den.g.add(wear);
+ for(let i=0;i<3;i++){const f=await hero(gun),{root,J}=f,n=new T.Group();n.position.set(Rm.BW-.55,.19,1.45+i*1.75);n.rotation.y=Math.PI/2;n.add(root,f.coat.mesh);wear.add(n);const L=(j,x,y=0,z=0)=>j.rotation.set(x,y,z);L(J.al,.05,0,-.13);L(J.ar,.05,0,.13);L(J.al.fore,.16);L(J.ar.fore,.16);root.traverse(m=>{if(m.isMesh)m.castShadow=false});
+  /* only what belongs to this suit: the gun wears the paint of the whole city */root.traverse(m=>{if(/^vg/.test(m.material?.customProgramCacheKey()))tint(m.material,i)});{const m=f.coat.mesh.material,q=f.coat.mesh.material=m.clone();q.onBeforeCompile=m.onBeforeCompile;q.customProgramCacheKey=m.customProgramCacheKey;tint(q,i)}
+  /* let the coat fall once; after that it hangs still */n.updateWorldMatrix(true,true);const was=[pl.vx,pl.vy,pl.vz,pl.ground,pl.y];pl.vx=pl.vy=pl.vz=0;pl.ground=false;f.coat.reset=true;for(let s=0;s<50;s++){f.coat.step(1/40,0);if(s%25===24)await new Promise(r=>setTimeout(r))}[pl.vx,pl.vy,pl.vz,pl.ground,pl.y]=was;const m=f.coat.mesh,W=m.position.clone();m.removeFromParent();m.position.copy(W).sub(den.g.position);m.visible=true;wear.add(m);suits.push(f)}
+ await ready(wear);den.g.add(wear);wear.visible=true}
+/** shapes and shaders to the graphics card. It has to stand in the scene for that, unseen */
+const used=g=>pl.up?.g===g||[...K.active.values()].some(a=>a.g===g);
+async function ready(g){if(self.__shots)return;g.visible=used(g);c.scene.add(g);await warm(c.R,c.scene,c.cam,g,c.rt()).catch(()=>{});if(!used(g))c.scene.remove(g);g.visible=true}
 /** the same suit in another colour: 1 for the snow, 2 the old brown one */
 function tint(m,i){if(m.userData.tint!=null)return;m.userData.tint=i;const was=m.onBeforeCompile,key=m.customProgramCacheKey();const C=i===1?'vec3(.60,.63,.67)*(.30+2.6*tl_)+vec3(.05)*step(.09,tl_)':'vec3(.36,.20,.105)*(.10+2.9*tl_)';m.customProgramCacheKey=()=>key+'t'+i;m.onBeforeCompile=(sh,r)=>{was.call(m,sh,r);/* the strips of light in the case */sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight*=${i===1?2.2:i?2.2:1.4};\n#include <opaque_fragment>`);if(i)sh.fragmentShader=sh.fragmentShader.replace('float roughnessFactor=gR;',`{float tl_=dot(diffuseColor.rgb,vec3(.33));if(diffuseColor.b<diffuseColor.r*2.2)diffuseColor.rgb=${C};}\nfloat roughnessFactor=gR;`)};m.needsUpdate=true}
 // ---- what the screens show ----
@@ -82,7 +86,7 @@ function table(){const g=new T.Group(),s=2.42/2860,pos=[],hk=[],ix=[],r=RNG(9);c
 /** a short black cut: go() moves him while nothing can be seen */
 export async function cut(go,text=''){if(S.busy)return;S.busy=true;const e=$('#cut');e.querySelector('span').textContent=text;e.hidden=false;e.getBoundingClientRect();e.classList.add('on');try{await new Promise(r=>setTimeout(r,self.__shots?0:260));await go()}finally{e.classList.remove('on');setTimeout(()=>{e.hidden=true;S.busy=false},self.__shots?0:320)}}
 /** down to the basement; where: 'lift', 'bike' or 'desk' */
-export const down=(where='lift')=>cut(async()=>{Sfx.cue('hum',.3,.7);await prepare();/* wherever he left it, the bike finds its own way home */if(Mo.S.on)Mo.off(true);if(Mo.S.out){Mo.hide();if(where!=='bike')where==='desk'||c.toast('The motorcycle has come home by itself.')}c.enter(den);S.on=true;S.at=0;const [x,z]=where==='bike'?at(6.1,18.5):where==='desk'?at(9,4.35):den.lift;pl.x=x;pl.z=z;pl.y=den.y+(where==='desk'?.45:0);pl.yaw=pl.face=where==='bike'?-Math.PI/2:0;pl.pitch=-.04;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.fly=false;Sfx.cue('metal',.2,.6)},where==='bike'?'Through the shutter':'Going down');
+export const down=(where='lift')=>cut(async()=>{Sfx.cue('hum',.3,.7);await prepare();/* wherever he left it, the bike finds its own way home */if(Mo.S.on)Mo.off(true);if(Mo.S.out){Mo.hide();if(where!=='bike')where==='desk'||c.toast('The motorcycle has come home by itself.')}c.enter(den);S.on=true;S.at=0;const first=rehearse();const [x,z]=where==='bike'?at(6.1,18.5):where==='desk'?at(9,4.35):den.lift;pl.x=x;pl.z=z;pl.y=den.y+(where==='desk'?.45:0);pl.yaw=pl.face=where==='bike'?-Math.PI/2:0;pl.pitch=-.04;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.fly=false;await first;Sfx.cue('metal',.2,.6)},where==='bike'?'Through the shutter':'Going down');
 // ---- the motorcycle in and out through the shutter of the workshop ----
 /** the shutter seen from the street: its middle, and the way out */
 const gate=()=>{const b=home(),r=(b.fr||P.front(b)).roll;return[b.x1-(r[0]+r[2])/2,b.z0]};
@@ -90,8 +94,25 @@ const gate=()=>{const b=home(),r=(b.fr||P.front(b)).roll;return[b.x1-(r[0]+r[2])
 export const rideOut=()=>cut(()=>{const [x,z]=gate();let q=z-2.6;pl.vx=pl.vy=pl.vz=0;c.exit();S.on=false;pl.x=x;pl.z=q;pl.y=K.groundAt(x,q,K.terrain(x,q)+1,K.solidsAt(x,q));pl.ground=true;pl.fly=false;pl.yaw=pl.face=0;Mo.mount(x,pl.y,q,0);Mo.S.v=7.5;Sfx.cue('metal',.25,.5)},'Up the ramp');
 /** in front of the shutter: only he knows that it opens. main.js asks after its own prompts */
 export function street(){if(!mine()||pl.up||pl.ride||pl.swim||pl.fly||pl.under||S.busy||Mi.M.cine)return null;const [x,z]=gate(),d=Math.abs(pl.x-x),o=z-pl.z;if(Mo.S.on)return d<5&&o>-.5&&o<11&&Math.abs(Mo.S.v)<14?{text:'Ride into the hideout',go:()=>down('bike')}:null;return d<2.6&&o>0&&o<2.4&&!pl.indoor?{text:'Open the shutter: the hideout',go:()=>down()}:null}
+/** the first time down, behind the black picture: every shader is made for the screens and for the room, every camera has drawn once and the
+    room has been seen all round. Otherwise the game would stop for each of them while he looks about */
+async function rehearse(){if(S.seen||self.__shots)return;S.seen=true;const {R,scene}=c,wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);await wait(S.dressed,6000);
+ for(const rt of new Set([feed.rt,c.rt()])){const was=R.getRenderTarget();let j;try{R.setRenderTarget(rt);j=R.compileAsync(scene,c.cam)}finally{R.setRenderTarget(was)}await wait(j.catch(()=>{}),6000)}
+ const yaw=pl.yaw;S.fill=CAMS.length+1;const t=performance.now();while(S.fill>0&&S.on&&performance.now()-t<5000){pl.yaw=yaw+S.fill/(CAMS.length+1)*Math.PI*2;await new Promise(r=>requestAnimationFrame(r))}S.fill=0;pl.yaw=yaw}
 /** called by main.js whenever he is somewhere else */
-export function left(){if(S.view)leave();S.on=false}
+export function left(){training(false);if(S.view)leave();S.on=false}
+// ---- the punching bag ----
+/* two hinges, the chain on the ceiling and the bag on the chain: how far each hangs over in x and z, how fast that changes, and a twist */
+const bag={a:[0,0],va:[0,0],b:[0,0],vb:[0,0],w:0,vw:0,told:false,n:0};
+const BAG={p:{x:0,y:0,z:0},eye:1.32,kind:'bag',dist(x,y,z){const t=den.y+1.35;return Math.max(0,Math.hypot(x-this.p.x,z-this.p.z,Math.max(0,Math.abs(y-t)-.6))-.19)},
+ hit(d,k,o){const f=clamp(o.f*.055+(o.fin?.35:.12),.3,2.1),s=(Math.random()-.5)*.5;for(const i of[0,1]){const q=o.dir[i*2];bag.va[i]+=q*f*.30;bag.vb[i]+=q*f*2.3+(i?s:-s)*f*.35}bag.vw+=s*f*7;bag.n++;Sfx.cue('metal',o.fin?.13:.06,1.7+Math.random()*.3);F_.puff(this.p.x-o.dir[0]*.2,den.y+1.4,this.p.z-o.dir[2]*.2,{n:o.fin?9:4,v:1.1,life:.8,size:.09,grow:1.6,c:[.34,.31,.27],a:.22,drag:3})}};
+function swing(dt){const L=den.g.userData.loose;if(!L?.bag)return;for(let n=Math.ceil(dt/.012),h=dt/n;n--;){for(const i of[0,1]){bag.va[i]+=(-6.2*bag.a[i]-.62*bag.va[i])*h;bag.a[i]=clamp(bag.a[i]+bag.va[i]*h,-.34,.34);bag.vb[i]+=(-46*(bag.b[i]-bag.a[i])-2.3*bag.vb[i])*h;bag.b[i]=clamp(bag.b[i]+bag.vb[i]*h,-.8,.8)}bag.vw+=(-9*bag.w-1.1*bag.vw)*h;bag.w+=bag.vw*h}
+ /* leaning over towards +x is a turn about z the other way for something that hangs */const h=L.chain,b=L.bag,l=h.position.y-b.userData.y0||(b.userData.y0=b.position.y,b.userData.x=b.position.x,b.userData.z=b.position.z,h.position.y-b.position.y);h.rotation.set(-bag.a[1],0,bag.a[0]);b.rotation.set(-bag.b[1],bag.w,bag.b[0],'XZY');b.position.set(b.userData.x+Math.sin(bag.a[0])*l,h.position.y-l*Math.cos(bag.a[0])*Math.cos(bag.a[1]),b.userData.z+Math.sin(bag.a[1])*l);
+ BAG.p.x=den.X+b.position.x+Math.sin(bag.b[0])*1.15;BAG.p.z=den.Z+b.position.z+Math.sin(bag.b[1])*1.15;BAG.p.y=den.y;
+ if(!bag.told&&Math.hypot(pl.x-BAG.p.x,pl.z-BAG.p.z)<2){bag.told=true;c.toast('Hit the bag with Square, or Q on the keyboard.')}}
+/** the bag can be hit only while he is down here */
+const training=on=>{const i=Me.targets.indexOf(BAG);if(on&&i<0)Me.targets.push(BAG);else if(!on&&i>=0)Me.targets.splice(i,1)};
+export const theBag=()=>({...bag,x:BAG.p.x,z:BAG.p.z});
 // ---- the computer ----
 export function look(){if(pl.up?.kind==='loft'&&mine()&&near(pl.x-pl.up.X,pl.z-pl.up.Z,[.9,10.5],1.1))return{text:'Pull the odd book: the hidden way down',go:()=>down()};if(!S.on)return null;const X=pl.x-den.X,Z=pl.z-den.Z,A=Rm.AT;if(S.view)return{text:'Leave the cameras',go:leave,quiet:true};if(near(X,Z,A.desk,1.7))return{text:'Use the computer',go:()=>watch(Mi.M.ev?.site?CAMS.length:S.big)};if(near(X,Z,[6.4,4.6],.9))return{text:'Listen to the police radio',go:radio};if(S.bike&&near(X,Z,[4,18.5],2.7))return{text:'Ride out',go:rideOut};return null}
 /** look through camera n */
@@ -112,7 +133,7 @@ const eye={x:0,y:0,z:0};
 export function body(){if(!S.on)return null;const q=(S.view?S.view.q:place(CAMS[S.big])),d=26,x=q.p.x+Math.sin(q.yaw)*d,z=q.p.z-Math.cos(q.yaw)*d,o=S.body||=Object.create(pl);const y=K.terrain(x,z),under=q.p.y<K.terrain(q.p.x,q.p.z)-1;for(const [k,v]of[['x',x],['z',z],['y',under?q.p.y-3:y+26],['vx',0],['vy',0],['vz',0],['speed',0],['under',under],['up',null],['ride',null],['ghost',false]])Object.defineProperty(o,k,{value:v,writable:true,configurable:true});return o}
 export const eyeCam=()=>S.view?c.cam:feed?.cam||c.cam;
 export function step(dt,keys,pad){if(S.tip&&!pl.up&&!pl.indoor&&!pl.ride&&!pl.under&&(S.tip-=dt)<=0){S.tip=Ev.call()?0:1.5}
- nearby();daylight();if(!S.on)return;if(pl.up!==den){left();return}S.at+=dt;const v=S.view;
+ nearby();daylight();if(!S.on)return;if(pl.up!==den){left();return}S.at+=dt;const v=S.view;training(!v);swing(dt);
  if(v){v.t+=dt;const z=(keys.fire||pad.fire?1:0)-(keys.aim||pad.aim?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(pad.move?.[0]||0),u=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-(pad.move?.[1]||0);if(z)v.fov=clamp(v.fov*Math.exp(-z*dt*1.5),7,78);if(s||u)turn(s*dt*1.1,-u*dt*.8);const e=$('#cctv');if((v.lt=(v.lt||0)-dt)<=0){v.lt=.25;e.querySelector('time').textContent=clock();e.querySelector('u').textContent='x'+(v.q.fov/v.fov).toFixed(1);const h=!!alert();e.querySelector('.al').hidden=!h||v.n===CAMS.length}if(v.n===CAMS.length&&!alert())watch(S.big)}
  else{/* the big screen goes round the city by itself, and to where there is trouble */feed.t-=dt;if(feed.t<0){feed.t=11;S.big=(S.big+1)%CAMS.length}}
  if((uiT-=dt)<0){uiT=.45;uiN++;paper([0,1,2,1,3,2][uiN%6])}
@@ -124,8 +145,8 @@ const seen=[];
 function shoot(q,rt,x,y,w,h,far){const f=feed.cam;place(q.i<CAMS.length?q:q);f.position.copy(q.p);f.fov=q.fov;f.aspect=w/h;const sway=q.i===20?0:Math.sin(U.uTime.value*.12+q.i*2)*.10,a=q.yaw+sway,ch=Math.cos(q.pitch);f.lookAt(q.p.x+Math.sin(a)*ch,q.p.y+Math.sin(q.pitch),q.p.z-Math.cos(a)*ch);f.updateProjectionMatrix();f.updateMatrixWorld();c.lod(f,h,far);rt.viewport.set(x,y,w,h);rt.scissor.set(x,y,w,h);rt.scissorTest=true;/* his other rooms show these pictures too: not while they are drawn */const tF=shared.tF.value,tB=shared.tB.value;shared.tF.value=shared.tB.value=null;c.R.setRenderTarget(rt);c.R.render(c.scene,f);shared.tF.value=tF;shared.tB.value=tB;S.cost=[c.R.info.render.calls,c.R.info.render.triangles]}
 /** while he is in the basement: first a camera picture, then the room */
 export function render(){const {R,scene,world,hemi,sun}=c,xp=R.toneMappingExposure;shared.uXp.value=xp;const a=alert(),big=a||CAMS[S.big];
- /* the city, without him */const kids=scene.children,vis=kids.map(o=>o.visible);den.g.visible=false;K.fig.visible=c.cloth.visible=false;feed.n++;const turnBig=feed.n%2===1;if(feed.fill==null){feed.fill=0;R.setRenderTarget(feed.rt);R.clear()}
- if(turnBig)shoot(big,feed.big,0,0,1024,576,1.7);else{const i=feed.k++%20;shoot(CAMS[i],feed.rt,(i%5)*320,(i/5|0)*180,320,180,3)}R.setRenderTarget(null);
+ /* the city, without him */const kids=scene.children,vis=kids.map(o=>o.visible);den.g.visible=false;K.fig.visible=c.cloth.visible=false;feed.n++;const turnBig=S.fill?S.fill===CAMS.length+1:feed.n%2===1;if(S.fill>0)S.fill--;if(feed.fill==null){feed.fill=0;R.setRenderTarget(feed.rt);R.clear()}
+ if(turnBig)shoot(big,feed.big,0,0,1024,576,1.7);else{const i=feed.k++%(S.fill?CAMS.length:20);shoot(CAMS[i],feed.rt,(i%5)*320,(i/5|0)*180,320,180,3)}R.setRenderTarget(null);
  /* the room, without the city; its lamps do not care what time it is */for(const o of kids)if(o!==K.fig&&o!==c.cloth&&o!==den.g&&!o.isLight&&o!==c.fx&&o!==c.extra)o.visible=false;kids.forEach((o,i)=>{if(o===K.fig||o===c.cloth||o===c.fx||o===c.extra)o.visible=vis[i]});den.g.visible=true;
  const keep={si:sun.intensity,hi:hemi.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),n:U.uNight.value,d:U.uDay.value,fog:U.uFog.value,fp:U.uFlP.value.clone(),fc:U.uFlC.value.clone(),nu:R.shadowMap.needsUpdate},sky=['uZen','uMid','uHor','uGlow'].map(k=>U[k].value.clone());
  sun.intensity=0;const X=pl.x-den.X,Z=pl.z-den.Z,cold=clamp(1.2-Math.hypot(X-9,Z-3)/9,0,1);hemi.intensity=1.15;hemi.color.setRGB(lerp(.95,.55,cold),lerp(.86,.74,cold),lerp(.72,1.05,cold));hemi.groundColor.setRGB(.20,.18,.17);U.uNight.value=.35;U.uDay.value=0;U.uFog.value=0;U.uZen.value.setRGB(.05,.06,.08);U.uMid.value.setRGB(.13,.14,.17);U.uHor.value.setRGB(.16,.15,.14);U.uGlow.value.setRGB(.1,.08,.05);U.uFlP.value.set(pl.x+2.2,pl.y+7,pl.z-1.5);U.uFlC.value.setRGB(lerp(.75,.45,cold),lerp(.66,.58,cold),lerp(.52,.80,cold));R.shadowMap.needsUpdate=false;R.toneMappingExposure=1.25;
