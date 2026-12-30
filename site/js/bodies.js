@@ -5,7 +5,8 @@ import {clamp} from './util.js';
 import * as P from './plan.js';
 import {near,solid,unsolid,world} from './build.js';
 import * as F from './fx.js';
-const KIND={car0:['car',1300],car1:['SUV',1900],car2:['van',2600],tree:['tree',700],hydrant:['hydrant',110],bin:['bin',30],mailbox:['mailbox',120],kiosk:['kiosk',900],bench:['bench',70],meter:['parking meter',25],bags:['rubbish bags',25],planter:['planter',160],cafe:['cafe table',35],cooler:['cooling unit',800],duct:['duct',300],dish:['satellite dish',60],papers:['newspaper boxes',90],cabinet:['cabinet',150],bikes:['bike rack',80],shelter:['bus shelter',900],solar:['solar panels',250]};
+/** what is driving about: car, SUV, van, motorcycle */const NAME=['car','SUV','van','motorcycle'],MASS=[1300,1900,2600,210];
+const KIND={car3:['motorcycle',210],car0:['car',1300],car1:['SUV',1900],car2:['van',2600],tree:['tree',700],hydrant:['hydrant',110],bin:['bin',30],mailbox:['mailbox',120],kiosk:['kiosk',900],bench:['bench',70],meter:['parking meter',25],bags:['rubbish bags',25],planter:['planter',160],cafe:['cafe table',35],cooler:['cooling unit',800],duct:['duct',300],dish:['satellite dish',60],papers:['newspaper boxes',90],cabinet:['cabinet',150],bikes:['bike rack',80],shelter:['bus shelter',900],solar:['solar panels',250]};
 const CELL=32,grid=new Map(),K=(x,z)=>Math.floor(x/CELL)*4096+Math.floor(z/CELL);
 export const items=[],bodies=[];
 export function loose(kind,list){const [name,mass]=KIND[kind];for(const o of list){if(!o.inst||!o.sol)continue;const it={kind,name,mass,o,x:o.x,z:o.z,y:o.y??P.G(o.x,o.z)+.15};o.sol.item=it;items.push(it);const k=K(o.x,o.z);(grid.get(k)||grid.set(k,[]).get(k)).push(it)}}
@@ -21,10 +22,10 @@ export function wake(it){if(it.body){const b=it.body;if(b.sleep){b.sleep=false;b
   const o=it.o,seen=new Set(),parts=[];for(const [I,i] of o.inst){if(!I.userData.far&&!seen.has(I)){parts.push([I.geometry,I.material,I.castShadow]);seen.add(I)}I.setMatrixAt(i,Z0);I.instanceMatrix.needsUpdate=true}
   if(o.ao){o.ao[0].setMatrixAt(o.ao[1],Z0);o.ao[0].instanceMatrix.needsUpdate=true}unsolid(o.sol);const k=grid.get(K(it.x,it.z)),n=k.indexOf(it);if(n>=0)k.splice(n,1);items.splice(items.indexOf(it),1);
   const b=make(parts,it.mass,it.name,it.kind,o.x,o.y??P.G(o.x,o.z)+.15,o.z,o.r||0,o.s||1,(o.h||1)*(o.s||1),o.c?new T.Color(...o.c):null);if(it.kind==='hydrant')jets.push({x:o.x,y:b.p.y-b.h.y,z:o.z,t:25});return b}
-export function wakeCar(c){const t=env.take(c);if(!t)return null;const b=make([[t.geo,t.mat,true]],[1300,1900,2600][t.k],['car','SUV','van'][t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);b.v.set(t.vx,0,t.vz);return b}
+export function wakeCar(c){const t=env.take(c);if(!t)return null;const b=make([[t.geo,t.mat,true]],MASS[t.k],NAME[t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);b.v.set(t.vx,0,t.vz);return b}
 const jets=[];
 /** a car that did not come out of the traffic: t as from takeCar */
-export const spareCar=t=>make([[t.geo,t.mat,true]],[1300,1900,2600][t.k],['car','SUV','van'][t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);
+export const spareCar=t=>make([[t.geo,t.mat,true]],MASS[t.k],NAME[t.k],'car'+t.k,t.x,t.y,t.z,t.r,1,1,t.col);
 /** any other heavy thing a mission brings along */
 export const spare=(geo,mat,mass,name,kind,x,y,z,yaw)=>make([[geo,mat,true]],mass,name,kind,x,y,z,yaw,1,1,null);
 export const place=pose;
@@ -32,12 +33,12 @@ export const place=pose;
 export function pick(x,y,z,R,maxMass=1e9,dir,cone=0){let best=null,bd=1e9;const test=(X,Y,Z,size,name,mass,f)=>{if(mass>maxMass)return;const dx=X-x,dy=Y-y,dz=Z-z,d=Math.max(0,Math.hypot(dx,dy,dz)-size);if(d>R)return;let s=d;if(dir){const l=Math.hypot(dx,dy,dz)||1,a=(dx*dir[0]+dy*dir[1]+dz*dir[2])/l;if(a<cone)return;s=cone>.5?(1-a)*60+d*.25:d+(1-a)*1.2}if(s<bd){bd=s;best={d,name,mass,x:X,y:Y,z:Z,wake:f}}};
   const n=Math.ceil((R+3)/CELL);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const it of grid.get(K(x+i*CELL,z+j*CELL))||[])test(it.x,it.y+(it.kind==='tree'?1.2:.6),it.z,it.kind.startsWith('car')||it.kind==='shelter'||it.kind==='kiosk'?1.5:.4,it.name,it.mass,()=>wake(it));
   for(const b of bodies)if(!b.held&&!b.gone)test(b.p.x,b.p.y,b.p.z,Math.min(b.h.x,b.h.z)+.4,b.name,b.mass,()=>wake({body:b}));
-  for(const c of env.traffic)test(c.pos[0],c.pos[1]+.7,c.pos[2],1.5,['car','SUV','van'][c.k],[1300,1900,2600][c.k],()=>wakeCar(c));return best}
+  for(const c of env.traffic)test(c.pos[0],c.pos[1]+.7,c.pos[2],1.5,NAME[c.k],MASS[c.k],()=>wakeCar(c));return best}
 /** push everything loose away from a point; force in m/s for a one-tonne object */
 /** who wants to know where the hero strikes, shoots and sets off explosions. Each gets {kind,...} and answers how many it hit */
 export const ears=[];export const heard=q=>ears.reduce((n,f)=>n+(f(q)||0),0);
 export function blast(x,y,z,R,force,o={}){const hit=[],n=Math.ceil((R+3)/CELL);const near1=(X,Y,Z,m,f)=>{const d=Math.hypot(X-x,Y-y,Z-z);if(d>R+1||m>(o.max??1e9))return;if(o.dir){const a=((X-x)*o.dir[0]+(Z-z)*o.dir[2])/(Math.hypot(X-x,Z-z)||1);if(a<.55)return}hit.push([d,f])};
-  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const it of grid.get(K(x+i*CELL,z+j*CELL))||[])near1(it.x,it.y+.7,it.z,it.mass,()=>wake(it));for(const b of bodies)if(!b.held&&!b.gone&&b!==o.not)near1(b.p.x,b.p.y,b.p.z,b.mass,()=>wake({body:b}));for(const c of env.traffic)near1(c.pos[0],c.pos[1]+.8,c.pos[2],1300,()=>wakeCar(c));
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const it of grid.get(K(x+i*CELL,z+j*CELL))||[])near1(it.x,it.y+.7,it.z,it.mass,()=>wake(it));for(const b of bodies)if(!b.held&&!b.gone&&b!==o.not)near1(b.p.x,b.p.y,b.p.z,b.mass,()=>wake({body:b}));for(const c of env.traffic)near1(c.pos[0],c.pos[1]+.8,c.pos[2],MASS[c.k],()=>wakeCar(c));
   hit.sort((a,b)=>a[0]-b[0]);let k=0;for(const [d,f] of hit.slice(0,14)){const b=f();if(!b)continue;k++;const s=force*(1-.65*clamp(d/R,0,1))*clamp(Math.pow(1000/b.mass,.45),.6,1.9);v.set(b.p.x-x,0,b.p.z-z);if(v.lengthSq()<.01)v.set(Math.random()-.5,0,Math.random()-.5);v.normalize();if(o.dir)v.lerp(w.set(...o.dir).setY(0),.6).normalize();b.v.addScaledVector(v,s);b.v.y+=s*(o.up??.55);b.w.set((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3).addScaledVector(w.crossVectors(new T.Vector3(0,1,0),v),s*.22)}return k}
 const G=17,HARD=[];
 function floorAt(x,z){return env.wet(x,z)?-60:env.floor(x,z)}

@@ -1,9 +1,9 @@
 // The drivers. Each has a pace, a gap they like, quick or slow reactions, and changes lanes to get past a slower car.
 import {RNG,clamp} from './util.js';
 import {G} from './plan.js';
-const R=RNG(5150),half=c=>c.k===2?3.2:2.4,mod=(a,n)=>((a%n)+n)%n,TC=2.8;
+const R=RNG(5150),half=c=>c.k===3?1.15:c.k===2?3.2:2.4,mod=(a,n)=>((a%n)+n)%n,TC=2.8;
 /** give a new car its driver */
-export function driver(c){const calm=c.k===2?.88:c.taxi?1.1:1;c.want=clamp(calm*(1+(R()+R()+R()-1.5)*.36),.68,1.32);c.acc=(c.k===2?1.5:2.1)*R.r(.75,1.45);c.head=R.r(.7,1.7);c.room=R.r(1.4,3.2);c.slow=R.r(.15,1.7);c.wait=0;c.lat=0;c.lat0=0;c.lt=1;c.from=null;c.cool=R.r(0,14);c.ph=R()*6.28;c.turn=0}
+export function driver(c){const calm=c.k===3?1.12:c.k===2?.88:c.taxi?1.1:1;c.want=clamp(calm*(1+(R()+R()+R()-1.5)*.36),.68,1.32);c.acc=(c.k===3?3:c.k===2?1.5:2.1)*R.r(.75,1.45);c.head=R.r(.7,1.7);c.room=R.r(1.4,3.2);c.slow=R.r(.15,1.7);c.wait=0;c.lat=0;c.lat0=0;c.lt=1;c.from=null;c.cool=R.r(0,14);c.ph=R()*6.28;c.turn=0}
 /** scatter the cars of a lane with uneven gaps, none closer than a car and a half */
 export function spread(l){const len=l.hi-l.lo,n=l.cars.length;let w=l.cars.map(()=>.25-Math.log(1-R()*.95)),s=w.reduce((a,b)=>a+b,0),q=R()*len;const free=Math.max(0,len-n*11);l.cars.forEach((c,i)=>{c.s=l.lo+mod(q,len);q-=l.dir*(11+w[i]/s*free)})}
 /** lanes next to each other, going the same way */
