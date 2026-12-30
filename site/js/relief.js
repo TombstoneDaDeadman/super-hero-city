@@ -46,7 +46,7 @@ function wall(b,t,s,eye){const S=P.STY[b.style],st=b.style;const [xa,za,xb,zb]=[
   // brackets under the cornice
   if(b.tiers[0]===t&&(st===0||st===4||st===7)){const y=t.y1+.2-.7,g0=grow(clamp(A,0,L),y);if(g0>0&&s===b.dir||g0>0&&hid<t.y1-6){const m=Math.round(L/.62);for(let i=Math.max(0,Math.floor((A-reach)/L*m));i<=Math.min(m,Math.ceil((A+reach)/L*m));i++){const a=clamp(i*L/m,.1,L-.1);put('box',w0,a,y-.2,.13,.34,.3*g0,i%4===0?lite:dim)}}}
   // drainpipes and cables
-  if((st===0||st===7)&&t===b.tiers[0]&&hid<b.y+2&&L>5){const a=b.id%2?.35:L-.35,g=grow(a,b.y+4);if(g>0){put('pipe',w0,a,b.y,1,t.y1-b.y-.5,1,b.id%3?DARK:dim);for(let y=b.y+2;y<t.y1-1;y+=3)put('metal',w0,a,y,.18,.06,.15,DARK)}}
+  if((st===0||st===7)&&t===b.tiers[0]&&hid<b.y+2&&L>5){const a=(b.id%2===0)===!!b.bay?.35:L-.35,g=grow(a,b.y+4),foot=b.y-(b.raise||0)-.12;if(g>0){put('pipe',w0,a,foot,1,t.y1-foot-.5,1,b.id%3?DARK:dim);for(let y=b.y+2;y<t.y1-1;y+=3)put('metal',w0,a,y,.18,.06,.15,DARK)}}
 }
 let lx=1e9,ly=0,lz=0;
 export function stepRelief(eye,on){group.visible=on;if(!on)return;if(Math.abs(eye.x-lx)+Math.abs(eye.y-ly)+Math.abs(eye.z-lz)<2.5)return;lx=eye.x;ly=eye.y;lz=eye.z;for(const k in kit)kit[k].count=0;

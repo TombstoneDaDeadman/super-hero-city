@@ -45,7 +45,7 @@ const SHOPS=new Set(['diner','cafe','books','grocery','bar','clothes','laundry',
 const OUT=[[0,1],[0,-1],[1,0],[-1,0]];let shops=null;
 const outside=b=>{const d=OUT[b.dir];return[b.door[0]+d[0]*2.6,b.door[1]+d[1]*2.6]};
 /** the avenue or street next to a spot */
-function street(x,z){if(x>P.isle.MID){const [i,j]=P.isle.corner(x,z);return Math.abs(P.isle.BX[i]-x)<Math.abs(P.isle.S[j].z-z)?P.isle.AVE[i]:P.isle.streetName(j)}let i=0,j=0;for(let k=0;k<P.NA;k++)if(Math.abs(P.ax(k)-x)<Math.abs(P.ax(i)-x))i=k;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-z)<Math.abs(P.S[j].z-z))j=k;return Math.abs(P.ax(i)-x)<Math.abs(P.S[j].z-z)?P.AVE[i]:P.streetName(j)}
+function street(x,z){if(x<P.black.MID)return P.black.roadAt(x,z,14)?.n||P.DNAME[P.districtAt(x,z)];if(x>P.isle.MID){const [i,j]=P.isle.corner(x,z);return Math.abs(P.isle.BX[i]-x)<Math.abs(P.isle.S[j].z-z)?P.isle.AVE[i]:P.isle.streetName(j)}let i=0,j=0;for(let k=0;k<P.NA;k++)if(Math.abs(P.ax(k)-x)<Math.abs(P.ax(i)-x))i=k;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-z)<Math.abs(P.S[j].z-z))j=k;return Math.abs(P.ax(i)-x)<Math.abs(P.S[j].z-z)?P.AVE[i]:P.streetName(j)}
 const inPark=(x,z)=>x>P.PARK.x0&&x<P.PARK.x1&&z>P.PARK.z0&&z<P.PARK.z1;
 const placeName=(x,z)=>P.onPier(x,z)||P.inFest(x,z)?'at Lantern Pier':inPark(x,z)?'in Sentinel Park':'on '+street(x,z);
 
