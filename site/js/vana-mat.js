@@ -111,14 +111,16 @@ export const cropMat=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.
 
 // ---- water ----
 /** river and lake. aW: along the stream in metres, across it, 1 in the river and 0 in the lake, foam */
-export const waterMat=patch(new T.MeshStandardMaterial({color:'#ffffff',transparent:true,depthWrite:false}),'vaWater',{uniforms:{uHgt:A.uHgt,uHB:A.uHB},vd:'attribute vec4 aW;varying vec4 vW;',vc:'\nvW=aW;',fd:`varying vec4 vW;uniform sampler2D uHgt;uniform vec4 uHB;vec3 envV(vec3 R){vec3 s=skyCol(vec3(R.x,abs(R.y)+.03,R.z));float t=.13+.09*vn(vec2(ang(R.z,R.x)*5.,1.));return mix(vec3(.030,.060,.022)*(.35+uDay),s,smoothstep(t-.06,t+.06,R.y));}
+/** ox: where the realm stands; A_: its ground */
+export const waterOf=(ox,A_,key='vaWater')=>patch(new T.MeshStandardMaterial({color:'#ffffff',transparent:true,depthWrite:false}),key,{uniforms:{uHgt:A_.uHgt,uHB:A_.uHB},vd:'attribute vec4 aW;varying vec4 vW;',vc:'\nvW=aW;',fd:`varying vec4 vW;uniform sampler2D uHgt;uniform vec4 uHB;vec3 envV(vec3 R){vec3 s=skyCol(vec3(R.x,abs(R.y)+.03,R.z));float t=.13+.09*vn(vec2(ang(R.z,R.x)*5.,1.));return mix(vec3(.030,.060,.022)*(.35+uDay),s,smoothstep(t-.06,t+.06,R.y));}
  float rip(vec2 p,vec2 s,float k){float t=uTime;float l=vn(p*.55+vec2(t*.32,t*.21))*.5+vn(p*1.5+vec2(-t*.5,t*.34))*.30+vn(p*4.1+vec2(t*.8,-t*.6))*.13;float r=vn(vec2(s.y*1.1,s.x*.38-t*1.35))*.5+vn(vec2(s.y*2.7+3.,s.x*.9-t*2.6))*.32+vn(vec2(s.y*6.,s.x*2.2-t*4.4))*.16;return mix(l,r,k);}`,fc:/*glsl*/`
- vec3 P=vWP-vec3(${OX}.,0.,0.);float D=distance(cameraPosition,vWP),k=clamp(vW.z,0.,1.);vec2 s=vW.xy;float g=texture2D(uHgt,(P.xz-uHB.xy)/uHB.zw).r,dp=max(P.y-g,0.),e=.07;float a=rip(P.xz,s,k),b=rip(P.xz+vec2(e,0.),s+vec2(0.,e),k),d=rip(P.xz+vec2(0.,e),s+vec2(e,0.),k);
+ vec3 P=vWP-vec3(${ox}.,0.,0.);float D=distance(cameraPosition,vWP),k=clamp(vW.z,0.,1.);vec2 s=vW.xy;float g=texture2D(uHgt,(P.xz-uHB.xy)/uHB.zw).r,dp=max(P.y-g,0.),e=.07;float a=rip(P.xz,s,k),b=rip(P.xz+vec2(e,0.),s+vec2(0.,e),k),d=rip(P.xz+vec2(0.,e),s+vec2(e,0.),k);
  float fa=1./(1.+D*.022),fo=vW.w;vec2 sl=vec2(a-b,a-d)/e*mix(.055,.12+.25*fo,k)*fa;vec3 N=normalize(vec3(sl.x,1.,sl.y)),V=normalize(vWP-cameraPosition);if(vWN.y<.97)N=normalize(N+vWN*.8);
  float F=.03+.97*pow(clamp(1.-max(dot(-V,N),0.),0.,1.),5.);vec3 deep=mix(vec3(.030,.200,.215),vec3(.006,.070,.120),smoothstep(.4,3.2,dp));vec3 c=deep*(.75+.5*a);
  /* white water: where it falls, round the stones, along the bank */
  float n1=vn(vec2(s.y*2.2,s.x*.8-uTime*3.)),n2=vn(vec2(s.y*5.5+7.,s.x*1.9-uTime*5.)),lp=vn(P.xz*1.3+uTime*.25)*.6+vn(P.xz*3.7-uTime*.4)*.4;float w=k*smoothstep(.93-.50*fo,1.12-.38*fo,n1*.62+n2*.48);float sh=smoothstep(.34,.0,dp)*smoothstep(.40,.70,lp+.18*sin(uTime*1.1+dp*9.));w=max(w,sh*.55);w=clamp(w,0.,1.);
  c=mix(c,vec3(.78,.86,.88),w);gE+=envV(reflect(V,N))*F*(1.-w)*.95;gN=N-vWN;gR=mix(.10,.8,w);diffuseColor=vec4(c,mix(smoothstep(0.,.10,dp)*mix(.50,.965,smoothstep(.05,1.5,dp)),1.,max(w*.95,F*.7)*smoothstep(0.,.05,dp)));`});
+export const waterMat=waterOf(OX,A);
 const TM='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** the twin falls: sheets of white water that break into strands. uv: across, down */
 export const fallMat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec2 vQ;varying vec3 vP;void main(){vQ=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:/*glsl*/`varying vec2 vQ;varying vec3 vP;${COMMON}
