@@ -13,7 +13,29 @@ const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
 const wx=(t,i,j)=>[t,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(${i});G.M.cloudy.fog=G.We.now.f;run(1.6);${j||''}`];
 const burn=(t,j)=>[t,`H.choose('speed');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('speed','fight');run(2.6);G.Mi.M.big=null;const F=H.foes.filter(f=>f.kind==='soldier');F.forEach((f,i)=>{f.hp=90;f.p.set(pl.x-3.4+i*2.4,pl.y,pl.z+11+(i%2)*2.6)});pl.yaw=pl.face=Math.PI;pl.pitch=-.06;for(const q in G.Bn.S.wait)G.Bn.S.wait[q]=0;const see=(x,y,z,X,Y,Z,f=60)=>{cam.position.set(x,y,z);cam.fov=f;cam.lookAt(X,Y,Z);cam.updateProjectionMatrix()},c=F[1].p.clone();${j}`];
 const gad=(t,j,n=4)=>[t,`H.choose('vigil');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);await G.Thg.load();G.Mi.start('vigil','fight');run(.4);G.Mi.M.big=null;for(const f of[...H.foes]){G.Mi.group.remove(f.m);H.foes.length=0}const F=[0,1,2,3,4,5].slice(0,${n}).map(i=>G.Mi.trooper(pl.x-2.4+(i%3)*2.2+(i>2?1:0),pl.z+11+(i>2?2.2:0)+(i%2)*.8,{hp:90,rate:99,speed:0,human:true,look:['hood','cap','ski','tee','beanie','terror'][i]}));pl.yaw=pl.face=Math.PI;pl.pitch=-.06;G.Gd.reset();const go=s=>{for(let i=0;i<s*60;i++)G.sim(1/60)},see=(x,y,z,X,Y,Z,f=60)=>{cam.position.set(x,y,z);cam.fov=f;cam.lookAt(X,Y,Z);cam.updateProjectionMatrix()};const rid=()=>{for(const f of[...H.foes])if(!F.includes(f)){G.Mi.group.remove(f.m);H.foes.splice(H.foes.indexOf(f),1)}};go(.1);const c=F[1].p.clone();${j}`];
+const lk=(t,j,n=3)=>[t,`H.choose('loki');await G.Lk.prepare();G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('vigil','fight');run(.4);G.Mi.M.big=null;for(const f of[...H.foes])G.Mi.group.remove(f.m);H.foes.length=0;const F=[0,1,2,3,4,5].slice(0,${n}).map(i=>G.Mi.trooper(pl.x-2.4+(i%3)*2.4,pl.z+11+(i>2?2.4:0)+(i%2)*.8,{hp:300,rate:99,speed:0,human:true,look:['hood','cap','ski','tee','beanie','terror'][i]}));pl.yaw=pl.face=Math.PI;pl.pitch=-.05;for(const q in G.Lk.S.wait)G.Lk.S.wait[q]=0;const go=(s,f)=>{for(let i=0;i<s*60;i++){f&&f();G.sim(1/60)}};${j}`];
 const S={
+/* Loki */
+ lk_stand:lk(1,`go(1);from(pl.face+.5,3.1,1.35,42,1.05)`,0),
+ lk_balls:lk(3,`k.fire=1;go(.42);from(pl.yaw+2.55,4.6,1.7,62,1.5)`),
+ lk_balls2:lk(1,`k.fire=1;go(.34);from(pl.yaw+.75,4.2,1.2,56,1.3)`),
+ lk_wolf:lk(1,`H.press('s1');k.KeyW=1;go(.5);k.KeyW=0;go(1.2);from(pl.face+.7,6.2,1.6,52,1.2)`,0),
+ lk_wolfrun:lk(2,`H.press('s1');k.KeyW=k.ShiftLeft=1;go(.9);from(pl.face+1.2,5.4,1.3,52,.9)`,0),
+ lk_wolfbite:lk(2,`H.press('s1');go(.4);F[1].p.set(pl.x,pl.y,pl.z+2.6);H.press('melee');go(.17);from(pl.face+1.2,6.6,1.6,52,1.2)`),
+ lk_troll:lk(1,`H.press('s2');go(1.4);from(pl.face+.5,6.6,2.2,56,2.0)`,0),
+ lk_trollhit:lk(2,`H.press('s2');go(1);H.press('fire');go(.62);from(pl.face+.9,10.5,3,54,1.8)`),
+ lk_hunter:lk(1,`H.press('a3');k.KeyW=1;go(1.6);from(pl.face+.8,9,2.0,54,1.4)`,0),
+ lk_dragon:lk(1,`H.press('s3');go(1.6);from(pl.face+.7,9.5,2.6,56,2.2)`,0),
+ lk_breath:lk(3,`H.press('s3');go(1);k.fire=1;go(.8);from(pl.face+1.25,15,4,58,1.6)`,6),
+ lk_dragonfly:lk(1,`H.press('s3');go(.4);H.jump();go(.2);H.jump();pl.pitch=.25;k.KeyW=k.ShiftLeft=1;go(2.4);pl.pitch=0;go(1);from(pl.face+.9,17,1,58,1)`,0),
+ lk_ballclose:lk(1,`k.fire=1;go(.34);const b=G.Lk.shots()[0].p;for(let i=0;i<0;i++);cam.position.set(b[0]+1.6,b[1]+.3,b[2]+.9);cam.lookAt(b[0],b[1],b[2]-1);cam.fov=60;cam.updateProjectionMatrix()`),
+ lk_hidden:lk(1,`k.aim=1;go(1.2);from(pl.face+.55,3.6,1.35,46,1.05)`),
+ lk_view:lk(1,`H.press('s1');go(1)`),lk_view2:lk(1,`H.press('s2');go(1)`),lk_view3:lk(1,`H.press('s3');go(1.5)`),lk_view4:lk(1,`H.press('a3');k.KeyW=1;go(1.2)`),lk_view5:lk(3,`k.aim=1;go(1)`),
+ lk_cop:lk(1,`G.Lk.guise();G.Lk.guise();go(1);from(pl.face+.5,3.4,1.35,44,1.05)`),
+ lk_dagger:lk(1,`F[1].p.set(pl.x,pl.y,pl.z+1.7);H.press('melee');go(.4);H.press('melee');go(.14);from(pl.face+1.0,3.3,1.25,46,1.1)`),
+ lk_dagger4:lk(1,`F[1].p.set(pl.x,pl.y,pl.z+1.7);for(let i=0;i<3;i++){H.press('melee');for(let q=0;q<60&&(G.Me.busy()||!q);q++)G.sim(1/60)}H.press('melee');go(.25);from(pl.face+1.0,4.4,1.4,50,1.1)`),
+ lk_gate:lk(1,`const s=G.Po.spot();G.Lk.gate([s.x,s.y+1.6,s.z],()=>G.Po.start(s,G.GATES.find(g=>g.realm==='niflheim')||G.GATES[1],true));go(.45);from(pl.yaw+2.5,5.2,1.6,60,1.5)`,0),
+ lk_portal:lk(1,`const s=G.Po.spot();G.Lk.gate([s.x,s.y+1.6,s.z],()=>G.Po.start(s,G.GATES.find(g=>g.realm==='jotunheim')||G.GATES[1],true));go(2.4);from(pl.yaw+2.5,5.2,1.6,60,1.5)`,0),
 /* Blackline's gadgets */
  gd_open:gad(0,`G.Gd.use('net');for(let i=0;i<120&&!(G.Gd.S.net.fly===0&&G.Gd.S.net.t>.2);i++)G.sim(1/60);rid();from(pl.yaw+2.7,4.6,1.5,62,1.9)`,5),
  gd_net:gad(0,`G.Gd.use('net');go(2.6);rid();see(c.x+4.2,c.y+2.3,c.z-5,c.x,c.y+.7,c.z+.6,50)`,5),

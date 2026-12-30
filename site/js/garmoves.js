@@ -68,7 +68,7 @@ export function pose(f,dt,mode,u,sp){if(!(dt>0))dt=1e-4;const J=f.m.userData.J,S
   if(!run&&f.since>plen+.2){f.idT=(f.idT??.6+Math.random()*1.4)-dt;if(f.idT<0&&!f.id){{const I=J.idle||IDLE;f.id=I[Math.floor(Math.random()*I.length)]};f.iu=0}if(f.id){f.iu+=dt/f.id[0];f.id[1](q,bell(f.iu)*(.45+.55*still),f.iu);if(f.iu>=1){f.id=null;f.idT=.8+Math.random()*2}}}else f.id=null;
   if(post&&f.since<plen){const k=1-clamp((f.since-plen*.55)/(plen*.45),0,1)*m,o=at(post,f.since);for(let i=0;i<n;i++)q[i]=lerp(q[i],o[i],k);hard=f.since<.3?2.1:1.1}}
  // the head keeps its eyes on him, whatever the chest does
- {const X0=pl.x-f.p.x,Z0=pl.z-f.p.z,D=Math.hypot(X0,Z0);if(mode!=='down'&&!f.air){const a=Math.atan2(X0,-Z0)-f.yaw,h=-Math.atan2(Math.sin(a),Math.cos(a));const el=clamp(Math.atan2(pl.y+1.6-f.p.y-f.H*.9,D),-.75,.6);const w=mode==='kneel'||mode==='roar'?.35:1;q[11]+=el*w+(q[9]*.6+q[6]*.75)*w;q[12]+=clamp(h,-.9,.9)*w-q[7]*.7*w}q[11]=clamp(q[11],-.9,1.1);q[12]=clamp(q[12],-1.15,1.15)}
+ {const E=f.eyes||pl,X0=E.x-f.p.x,Z0=E.z-f.p.z,D=Math.hypot(X0,Z0);if(mode!=='down'&&!f.air){const a=Math.atan2(X0,-Z0)-f.yaw,h=-Math.atan2(Math.sin(a),Math.cos(a));const el=clamp(Math.atan2(E.y+1.6-f.p.y-f.H*.9,D),-.75,.6);const w=mode==='kneel'||mode==='roar'?.35:1;q[11]+=el*w+(q[9]*.6+q[6]*.75)*w;q[12]+=clamp(h,-.9,.9)*w-q[7]*.7*w}q[11]=clamp(q[11],-.9,1.1);q[12]=clamp(q[12],-1.15,1.15)}
  // springs. A slow giant has slower ones
  {const big=J.quick||(f.boss?.80:1),N0=Math.ceil(dt/.011),h=dt/N0;for(let s=0;s<N0;s++)for(let i=0;i<n;i++){const w=Math.min(62,W[i]*hard*big);V[i]+=((q[i]-X[i])*w*w-2*Z[i]*w*V[i])*h;X[i]+=V[i]*h}}
  // joints

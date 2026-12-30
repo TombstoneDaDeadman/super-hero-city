@@ -16,6 +16,7 @@ import {body,act as arms} from './figure.js';
 import * as Ut from './utgar.js';
 import * as Sg from './sigil.js';import * as Bn from './burn.js';
 import * as Hl from './hela.js';
+import * as Lk from './loki.js';
 const {pl}=K,{foes}=H,V=T.Vector3,v1=new V(),v2=new V();
 export const group=new T.Group();
 export const M={on:null,title:'',goal:'',left:null,hp:100,hurt:0,mark:null,pips:null,boss:null,slow:1,big:null,/* a city event that is going on, see events.js */ev:null,/* story missions: what to do instead of losing, bars, words, the tilt of the world */knock:null,deck:null,talk:null,roll:0,/* how much light is left, 0 to 1 */dim:null};
@@ -108,8 +109,8 @@ const far=f=>f.site&&Math.hypot(pl.x-f.site.x,pl.z-f.site.z)>f.site.r;
 /** people who were knocked out stay down until nobody is looking */
 export const lying=[];export function stepLying(dt){for(let i=lying.length-1;i>=0;i--){const q=lying[i],p=q.m.position,x=p.x-pl.x,z=p.z-pl.z,d=Math.hypot(x,z);q.t+=dt;if(q.held)continue;if(d>90&&q.t>2||q.t>9&&d>6&&x*Math.sin(pl.yaw)-z*Math.cos(pl.yaw)<-2||q.t>60){away(q.m);lying.splice(i,1)}}}
 /** an enemy that takes a copy for Sigil moves and strikes as if she stood there */
-const WHERE=['x','y','z','vx','vy','vz'],was={};/** walls that are open to the hero (Hela as a ghost or as the reaper) stay shut for everyone else */function stepFoe(f,dt){const g=pl.phase,s=pl.step;if(H.hero!=='hela'||!g&&s===.5)return stepFoe_(f,dt);pl.phase=false;pl.step=.5;try{stepFoe_(f,dt)}finally{pl.phase=g;pl.step=s}}
-function stepFoe_(f,dt){const q=Sg.decoy(f)||Bn.decoy(f)||Hl.decoy(f);if(!q){act(f,dt);return}for(const k of WHERE){was[k]=pl[k];pl[k]=q[k]}was.fly=pl.fly;if(q.self)pl.fly=false;Sg.S.fooled=q;try{act(f,dt)}finally{Object.assign(pl,was);Sg.S.fooled=null}}
+const WHERE=['x','y','z','vx','vy','vz'],was={};/** walls that are open to the hero (Hela as a ghost or as the reaper) stay shut for everyone else */function stepFoe(f,dt){const g=pl.phase,s=pl.step;if(H.hero!=='hela'&&H.hero!=='loki'||!g&&s===.5)return stepFoe_(f,dt);pl.phase=false;pl.step=.5;try{stepFoe_(f,dt)}finally{pl.phase=g;pl.step=s}}
+function stepFoe_(f,dt){const q=Sg.decoy(f)||Bn.decoy(f)||Hl.decoy(f)||Lk.decoy(f);if(!q){act(f,dt);return}for(const k of WHERE){was[k]=pl[k];pl[k]=q[k]}was.fly=pl.fly;if(q.self)pl.fly=false;Sg.S.fooled=q;try{act(f,dt)}finally{Object.assign(pl,was);Sg.S.fooled=null}}
 function act(f,dt){f.t-=dt;f.ph+=dt;f.flash=Math.max(0,f.flash-dt*3);const p=f.p,dx=pl.x-p.x,dy=pl.y+1-p.y,dz=pl.z-p.z,D=Math.hypot(dx,dy,dz);f.m.userData.skin?.tick(f,dt,D);if(f.brain){f.brain(dt,dx,dy,dz,D);if(f.dead)return}else if(f.kind==='soldier'){march(f,dt,dx,dz,D);if(f.dead)return}else
  if(f.kind==='drone'){const a=f.ph*.5,rr=f.orbit??5;v1.set(f.home.x+Math.cos(a)*rr,f.home.y+Math.sin(f.ph*1.3)*.8,f.home.z+Math.sin(a)*rr);if(f.hunt&&D>38&&!far(f)){f.home.x+=dx/D*dt*7;f.home.z+=dz/D*dt*7}
    v2.copy(p);p.lerp(v1,1-Math.exp(-dt*1.6));f.v.copy(p).sub(v2).divideScalar(Math.max(dt,.001));const y=Math.atan2(dx,-dz);f.yaw+=Math.atan2(Math.sin(y-f.yaw),Math.cos(y-f.yaw))*Math.min(1,dt*4);f.m.rotation.set(0,-f.yaw,f.v.x*.02);
