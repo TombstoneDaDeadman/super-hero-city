@@ -2,7 +2,7 @@
 import {clamp} from './util.js';import * as Yg from './worldtree.js';
 const $=q=>document.querySelector(q);
 export const X=0,CIRCLE=1,SQUARE=2,TRI=3,L1=4,R1=5,L2=6,R2=7,SHARE=8,OPTIONS=9,L3=10,R3=11,UP=12,DOWN=13,LEFT=14,RIGHT=15,TOUCH=17;
-export const pad={on:false,active:false,move:[0,0],look:[0,0],rise:false,sink:false,boost:false,fire:false,aim:false,b:new Array(18).fill(false)};
+export const pad={on:false,active:false,move:[0,0],look:[0,0],rise:false,sink:false,boost:false,fire:false,aim:false,/* how far R2 and L2 are pulled, 0 to 1: gas and brake on the motorcycle */gas:0,brake:0,b:new Array(18).fill(false)};
 export const opt={look:'1',flip:'0',rumble:'1'};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('pad')||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem('pad',JSON.stringify(opt))}catch{}};
@@ -10,11 +10,11 @@ const save=()=>{try{localStorage.setItem('pad',JSON.stringify(opt))}catch{}};
 let h,cur=-1,prev=new Array(18).fill(false),sel=null,open=null,rep=0,dir='',cx=.5,cy=.5,useCross=false,mod=0,modT=0,seen=new Map(),toastT=0,recentre=null;
 
 // Some browsers hand over a PS4 pad unsorted, so put its buttons in the standard order.
-function read(g){const v=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.4)},a=i=>g.axes[i]||0;
-  if(g.mapping==='standard'||!/054c|wireless controller|dualshock/i.test(g.id)){const b=[];for(let i=0;i<18;i++)b[i]=v(i);return{b,ax:[a(0),a(1),a(2),a(3)]}}
+function read(g){const t=i=>{const b=g.buttons[i];if(!b)return 0;const v=b.value||(b.pressed?1:0);return v<.06?0:Math.min(1,(v-.06)/.88)},gas=t(7),brake=t(6),v=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.4)},a=i=>g.axes[i]||0;
+  if(g.mapping==='standard'||!/054c|wireless controller|dualshock/i.test(g.id)){const b=[];for(let i=0;i<18;i++)b[i]=v(i);return{b,gas,brake,ax:[a(0),a(1),a(2),a(3)]}}
   const b=new Array(18).fill(false);[SQUARE,X,CIRCLE,TRI,L1,R1,L2,R2,SHARE,OPTIONS,L3,R3,16,TOUCH,UP,DOWN,LEFT,RIGHT].forEach((to,i)=>b[to]=v(i));
   if(g.axes.length>9&&g.axes[9]<=1.01){const k=Math.round((g.axes[9]+1)*3.5);b[UP]||=k===7||k===0||k===1;b[RIGHT]||=k>=1&&k<=3;b[DOWN]||=k>=3&&k<=5;b[LEFT]||=k>=5&&k<=7}
-  return{b,ax:[a(0),a(1),a(2),a(5)]}}
+  return{b,gas,brake,ax:[a(0),a(1),a(2),a(5)]}}
 function stick(x,y,dead,pow){const m=Math.hypot(x,y);if(m<dead)return[0,0];const k=Math.pow(Math.min(1,(m-dead)/(.95-dead)),pow)/m;return[x*k,y*k]}
 export function rumble(strong,weak,ms){if(!pad.active||opt.rumble!=='1')return;const g=navigator.getGamepads?.()[cur];g?.vibrationActuator?.playEffect?.('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:strong,weakMagnitude:weak})?.catch?.(()=>{})}
 export function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;toastT=5}
@@ -52,11 +52,11 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
   // with more than one pad, the last one touched is in charge
   let best=null;for(const g of list){const r=read(g),busy=r.b.some(Boolean)||r.ax.some(a=>Math.abs(a)>.35);if(busy)seen.set(g.index,performance.now());if(!best||(seen.get(g.index)||0)>(seen.get(best.g.index)||0))best={g,r,busy}}
   const was=pad.on;pad.on=!!best;
-  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
+  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.gas=pad.brake=0;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
   if(!was)toast('Controller connected. Press Options to see the buttons.');
   const {g,r,busy}=best;if(cur!==g.index||!was){cur=g.index;$('#padState').textContent='Controller connected. Press a button to see it light up.'}
   if(busy)use(true);pad.b=r.b;const hit=i=>pad.b[i]&&!prev[i],ax=r.ax;
-  pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=pad.gale=pad.travel=pad.slots=false;
+  pad.gas=pad.brake=0;pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=pad.gale=pad.travel=pad.slots=false;
   if(!h.playing()){if(hit(X)||hit(OPTIONS))$('#go').hidden||$('#go').click()}
   else if(!menus(dt,hit,ax)){$('#cross').hidden=true;
     pad.move=stick(ax[0],ax[1],.15,1.25);const l=stick(ax[2],ax[3],.12,1.9),k=[.6,1,1.5][+opt.look]??1;pad.look=[l[0]*3.1*k*dt,l[1]*2*k*dt*(opt.flip==='1'?-1:1)];
@@ -68,5 +68,5 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
     if(hit(L2))h.press('aim');if(hit(R2))h.press('fire');if(hit(R1))h.press('a3');
     if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(R3))h.first();if(hit(UP))h.call();if(hit(DOWN))h.self();if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);
     if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
-    pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.travel=pad.b[R1];pad.melee=down(SQUARE);pad.rise=down(X);pad.sink=down(CIRCLE)}
+    pad.gas=r.gas;pad.brake=r.brake;pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.travel=pad.b[R1];pad.melee=down(SQUARE);pad.rise=down(X);pad.sink=down(CIRCLE)}
   prev=pad.b.slice()}
