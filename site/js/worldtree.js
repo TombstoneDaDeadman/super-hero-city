@@ -39,7 +39,7 @@ export function close(quiet){if(!S.on)return;box.hidden=true;if(!quiet)now.close
 
 function mark(n){if(sel===n&&!ring.hidden)return;sel=n;for(const q of NODES)q.b.classList.toggle('on',q===n);tell();
  const p=at(n);ring.hidden=false;ring.style.width=ring.style.height=p.r*2+18+'px';ring.style.transform=`translate(${p.x-p.r-9}px,${p.y-p.r-9}px)`;ring.classList.toggle('no',!free(n))}
-function tell(){const n=sel,c=box.querySelector('.say'),L=gates(n),f=free(n);c.querySelector('h3').textContent=n.name;c.querySelector('p').textContent=n.say;c.querySelector('.st').textContent=n.id===now.here?'You are here.':L.length?'':'No way leads there yet.';
+function tell(){const n=sel,c=box.querySelector('.say'),L=gates(n),f=free(n);const g=L.length?gate(n):null,own=g?.node&&f;/* a place that hangs on this circle says its own name */c.querySelector('h3').textContent=own?g.name.split(', ')[0]:n.name;c.querySelector('p').textContent=own?g.say:n.say;c.querySelector('.st').textContent=n.id===now.here?'You are here.':L.length?'':'No way leads there yet.';
  const v=c.querySelector('.ver');v.hidden=!f||L.length<2;if(!v.hidden)v.firstChild.textContent='Version: '+gate(n).name.split(', ').slice(1).join(', ');c.querySelector('.go').hidden=!f}
 /** the next place in a direction; dx, dy as on the screen */
 export function next(from,dx,dy){const m=Math.hypot(dx,dy);if(!m)return from;dx/=m;dy/=m;let best=from,c=1e9;for(const n of NODES){if(n===from)continue;const x=n.x-from.x,y=n.y-from.y,a=x*dx+y*dy,s=Math.abs(x*dy-y*dx);if(a<30||s>a*1.75)continue;const v=a+s*1.6;if(v<c){c=v;best=n}}return best}
