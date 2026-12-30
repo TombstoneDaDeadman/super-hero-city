@@ -71,7 +71,7 @@ const pads=[];
 export const HOMES=[[-54,38,2.75,'home'],[-74,34,2.6,'weaver'],[-78,-6,.95,'home'],[-108,4,1.45,'music'],[-114,-30,1.55,'home'],[-86,-34,-1.45,'books'],[-98,-68,.6,'home'],[-68,-82,.1,'kitchen'],[208,-8.5,3.05,'books'],[228,-20,2.55,'home'],[222,-62,1.35,'music']];
 export const HR=4.7;for(const [x,z] of HOMES)pads.push([x,z,HR+2.6,null,5]);
 /** open pavilions: x, z, radius, sides, turn */
-export const PAVS=[[-24,69,6.6,8,.2],[-21,24,3.8,6,.1],[-33,-22,3.8,6,0],[184,-12,3.7,6,.3],[-14,-138,3.4,6,0],[242,-98,4.6,6,0]];
+export const PAVS=[[-24,69,6.6,8,.2],[-21,24,3.8,6,.1],[-33,-22,3.8,6,0],[184,-12,3.7,6,.3],[-14,-138,3.4,6,.5236],[242,-98,4.6,6,0]];
 for(const [x,z,r] of PAVS)pads.push([x,z,r+2,null,5]);
 for(const p of pads)p[3]=x_(p[0],p[1]);function x_(x,z){for(const M of[...MESAS].reverse())if(inside(M,x,z))return Math.max(base(x,z)*(M.id==='north'?1:0),M.top(x,z));return base(x,z)}
 {const w=way(PAVS[0][0],PAVS[0][1]);pads.find(p=>p[0]===PAVS[0][0])[3]=7.4;for(const [i,k] of[[4,16.6],[5,17]])pads.find(p=>p[0]===PAVS[i][0])[3]=k}
