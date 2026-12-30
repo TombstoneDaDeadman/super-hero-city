@@ -18,9 +18,9 @@ export default function*(b,floor,{storey}){
  wall(k,'left',brick,[],{skirt:'#4a3a2e'});yield;wall(k,'back',cream,[],{skirt:trim,crown:'#d8d1c2'});yield;wall(k,'right',cream,[],{skirt:trim,crown:'#d8d1c2'});yield;
  const px=5.0,bz=4.7,wz=6.1;
  part(k,px,0,px,bz,cream,[{at:3.95,w:.82,leaf:78,c:trim,lc:'#d8d0be'}],{back:blue,skirt:trim});yield;
- part(k,px-.06,bz,W,bz,cream,[],{back:blue,skirt:trim});yield;
- part(k,5.65,wz-.06,5.65,D,{c:'#c8d2cc',m:X.tile,e:.11},[{at:.72,w:.76,leaf:20,c:trim,lc:'#d8d0be'}],{back:cream,skirt:null});yield;
- part(k,5.65,wz,W,wz,cream,[],{back:{c:'#c8d2cc',m:X.tile,e:.11},skirt:null});yield;
+ part(k,px-.06,bz,W,bz,cream,[],{back:blue,end:blue,skirt:trim});yield;
+ part(k,5.65,wz-.06,5.65,D,{c:'#c8d2cc',m:X.tile,e:.11},[{at:.72,w:.76,leaf:20,c:trim,lc:'#d8d0be'}],{back:cream,end:cream,skirt:null});yield;
+ part(k,5.65,wz,W,wz,cream,[],{end:cream,back:{c:'#c8d2cc',m:X.tile,e:.11},skirt:null});yield;
  k.quad([5.71,.008,wz+.06],[5.71,.008,D],[W,.008,D],[W,.008,wz+.06],'#e4e6e0',X.tile,{e:.1,cell:.2});yield;
  // ---- the way in ----
  on(k,'back',4.6,k=>{Q.exit(k,{c:'#4a5a50',f:trim});Q.switchPlate(k,-.75);/* keys, post */k.round(.72,1.25,0,1.18,1.34,.11,.006,'#6a4629',X.wood,{seg:1});for(let i=0;i<3;i++){k.bar([.78+i*.14,1.25,.05],[.78+i*.14,1.21,.075],.004,'#b99a58',X.metal);if(i<2){k.ring(.78+i*.14,1.195,.075,.014,.0018,'#c9cdd0',X.metal,{seg:10,s:4});k.box(.773+i*.14,1.12,.073,.787+i*.14,1.185,.0765,'#c9b06a',X.metal)}}k.tr({u:.92,y:1.35,w:.05,rx:-8},k=>k.box(-.11,0,0,.1,.13,.004,'#efe8d8'));k.tr({u:.98,y:1.35,w:.03,rx:-6,rz:4},k=>k.box(-.11,0,0,.11,.15,.004,'#d9c9a4'))});yield;
