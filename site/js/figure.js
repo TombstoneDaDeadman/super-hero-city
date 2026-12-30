@@ -8,12 +8,13 @@ import {pl,fig,groundAt,solidsAt} from './player.js';
 import {Blend,Spring,foot,cadence,ankle,solve,reach,wrap,sm,drift,breath,perform,CH,I,STAND,READY,DO,HABITS} from './motion.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},speedComic:{},
+ vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},helaComic:{tall:1.06},speedComic:{},
  stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
  freya:{suit:'#8f9498',trim:'#5a3826',boot:'#4f3222',glove:'#9a9ea2',skin:'#d3a17e',hair:'#2f2019',leg:'#8e2222',wide:.96,longhair:1},
  odin:{suit:'#b98a68',trim:'#d8a62c',boot:'#c4932c',glove:'#c4932c',skin:'#b98a68',hair:'#e4e6ea',leg:'#c08a22',wide:1.34,tall:1.15,beard:1,cape:{c:'#c98f1e',w:.5,flare:.6,len:1.5}},
+ hela:{suit:'#10141d',trim:'#3a2c20',boot:'#1c1714',glove:'#121722',skin:'#b99a8c',hair:'#d8dade',leg:'#0c0f16',wide:.95,longhair:1,cape:{c:'#0d1119',w:.42,flare:.5,len:1.42}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  // street criminals: masks, jackets and jeans
  crook1:{suit:'#2c3036',trim:'#8d8f92',boot:'#1b1a1a',glove:'#1d1c1c',skin:'#c99570',hair:'#15161a',leg:'#26324a',cowl:1,mask:'#141518',visor:'#c99570',wide:1.1},
@@ -87,7 +88,7 @@ Object.assign(MOVES,{down:[mv({la:.6,lo:.5,le:1.6,ra:.7,ro:-.5,re:1.5,ln:1.36,dy
 /** the same move with the other hand */
 const flip=P=>P.map((_,i)=>[P[3],-P[4],P[5],P[0],-P[1],P[2],P[8],P[9],P[6],P[7],-P[10],P[11],P[12],P[13],P[14]][i]);
 // with the spear: a thrust, a sweep, up from below, down on the ground
-MOVES.odA=[mv({ra:-.75,ro:.3,re:1.9,tw:-.85,ln:-.05,dy:-.12,la:1.2,le:.5}),mv({ra:1.5,ro:-.12,re:.06,tw:.85,ln:.34,dy:-.18,la:-.5,lo:-.5,le:1.1,ll:.95,lk:-1.05,rl:-.8,rk:-.1})];for(const [a,b]of[['odB','hamB'],['odU','hamU'],['odS','hamS']])MOVES[a]=MOVES[b];
+MOVES.odA=[mv({ra:-.75,ro:.3,re:1.9,tw:-.85,ln:-.05,dy:-.12,la:1.2,le:.5}),mv({ra:1.5,ro:-.12,re:.06,tw:.85,ln:.34,dy:-.18,la:-.5,lo:-.5,le:1.1,ll:.95,lk:-1.05,rl:-.8,rk:-.1})];for(const [a,b]of[['odB','hamB'],['odU','hamU'],['odS','hamS']])MOVES[a]=MOVES[b];/* the reaper has movements of its own, reaper.js */for(const q of['A','B','U','S'])MOVES['rp'+q]=MOVES['ham'+q];
 // with the bow, which she holds in her left hand: across, back across, up from below, and round her with everything
 for(const q of['A','B','U','S'])MOVES['bow'+q]=MOVES['ham'+q].map(flip);
 // Afterburn fights like a capoeirista: armada (a standing turn, the heel comes round), meia-lua de compasso (hand on the ground, the leg sweeps over),
@@ -111,9 +112,9 @@ function fight(m){let u=m.u,spin=0,roll=0;const put=(a,b,k)=>{for(let i=0;i<15;i
  return{legs:m.hold||pl.speed<7||FP[8]>.8||FP[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap'||!!CAPO[m.n],spin,roll,air:m.n==='heli'}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',speed:'speedComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',hela:'helaComic',speed:'speedComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-const FILES={power:()=>import('./powerhero.js'),vigil:()=>import('./vigilhero.js'),magic:()=>import('./magichero.js'),stretch:()=>import('./stretchhero.js'),thor:()=>import('./thorhero.js'),freya:()=>import('./freyahero.js'),odin:()=>import('./odinhero.js'),speed:()=>import('./burnhero.js')},got={};
+const FILES={power:()=>import('./powerhero.js'),vigil:()=>import('./vigilhero.js'),magic:()=>import('./magichero.js'),stretch:()=>import('./stretchhero.js'),thor:()=>import('./thorhero.js'),freya:()=>import('./freyahero.js'),odin:()=>import('./odinhero.js'),hela:()=>import('./helahero.js'),speed:()=>import('./burnhero.js')},got={};
 /** one hero's comic look, built once; loadComic() builds them all, the one being played first */
 export const comic=k=>got[k]||=put(k,FILES[k]());
 export function loadComic(){return look.ready||=(async()=>{look.first=comic(look.now);let all=await look.first;for(const k in FILES)all=await comic(k)&&all;return all})()}
