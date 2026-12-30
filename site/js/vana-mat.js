@@ -91,8 +91,8 @@ export const solidMat=dim(mk('vaSolid',T.FrontSide)),clothMat=dim(mk('vaCloth',T
 
 // ---- what grows ----
 /** grass, flowers and stalks. Every tuft has its place in a square that travels with the viewer; the mask says whether anything grows there and how high.
- kind 0: grass, 1: poppies, 2: seed heads; box: how wide the square is; in: where the ring begins, for the coarser one further out */
-export const turf=(kind,box,inner=0)=>patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'vaTurf',{uniforms:{uMask:A.uMask,uHgt:A.uHgt,uBox:A.uBox,uHB:A.uHB,uC:turfC,uK:{value:new T.Vector4(kind,box,inner,0)}},vd:/*glsl*/`attribute vec4 aO;attribute float aH;uniform sampler2D uMask,uHgt;uniform vec4 uBox,uHB,uK;uniform vec2 uC;uniform float uTime;varying vec3 vT;
+ A_: the mask and heights of the realm it grows in (Alfheim uses it too). kind 0: grass, 1: poppies, 2: seed heads; box: how wide the square is; in: where the ring begins, for the coarser one further out */
+export const turf=(kind,box,inner=0,A_=A)=>patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'vaTurf',{uniforms:{uMask:A_.uMask,uHgt:A_.uHgt,uBox:A_.uBox,uHB:A_.uHB,uC:turfC,uK:{value:new T.Vector4(kind,box,inner,0)}},vd:/*glsl*/`attribute vec4 aO;attribute float aH;uniform sampler2D uMask,uHgt;uniform vec4 uBox,uHB,uK;uniform vec2 uC;uniform float uTime;varying vec3 vT;
  float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`,vc:/*glsl*/`
  {vec2 q=mod(aO.xy*uK.y-uC,uK.y)-uK.y*.5,p=q+uC;float L=length(q),R=uK.y*.5;vec4 K=texture2D(uMask,(p-uBox.xy)/uBox.zw);float g=texture2D(uHgt,(p-uHB.xy)/uHB.zw).r;
   float n=nz(p*.16),n2=nz(p*.55+9.),s=smoothstep(.25,.8,K.a+(aO.z-.5)*.35)*(1.-smoothstep(.45,.7,K.r+(aO.w-.5)*.3))*(1.-smoothstep(.2,.5,K.g))*(1.-smoothstep(R*.42,R,L))*(uK.z>0.?smoothstep(uK.z*.35,uK.z*1.05,L):1.);
