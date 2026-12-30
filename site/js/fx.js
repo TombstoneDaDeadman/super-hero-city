@@ -10,7 +10,7 @@ const TAIL=`
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
 // ---- particles ----
-const N=1400,P=[];let head=0;for(let i=0;i<N;i++)P.push({life:0});
+const N=2400,P=[];let head=0;for(let i=0;i<N;i++)P.push({life:0});
 const quad=new T.PlaneGeometry(1,1),pg=new T.InstancedBufferGeometry();pg.index=quad.index;pg.setAttribute('position',quad.attributes.position);
 const dyn=(g,n,k,c)=>{const a=new T.InstancedBufferAttribute(new Float32Array(c*k),k);a.setUsage(T.DynamicDrawUsage);g.setAttribute(n,a);return a};
 const aP=dyn(pg,'iP',4,N),aC=dyn(pg,'iC',4,N),aK=dyn(pg,'iK',3,N);
@@ -36,8 +36,8 @@ export function streak(a,b,o={}){const s=S[sh];sh=(sh+1)%M;s.a=a.slice?a.slice()
 /** jagged energy between two points */
 export function arc(a,b,o={}){let p=a;const n=o.n??6,j=o.j??.35;for(let i=1;i<=n;i++){const t=i/n,e=i===n?0:1,q=[0,1,2].map(k=>a[k]+(b[k]-a[k])*t+rn(-j,j)*e);streak(p,q,o);p=q}}
 // ---- rings ----
-const rg=new T.RingGeometry(.86,1,72,2);rg.rotateX(-Math.PI/2);{const p=rg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=Math.abs(Math.hypot(p.getX(i),p.getZ(i))-.93)<.03?1:0;c.push(v,v,v)}rg.setAttribute('color',new T.Float32BufferAttribute(c,3))}const rings=[];for(let i=0;i<8;i++){const m=new T.Mesh(rg,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,side:T.DoubleSide,vertexColors:true,color:'#fff'}));m.visible=false;m.renderOrder=7;group.add(m);rings.push({m,t:0,T:1,R:1,a:1})}let rh=0;
-export function ring(x,y,z,R=6,o={}){const r=rings[rh];rh=(rh+1)%8;r.m.position.set(x,y,z);r.R=R;r.t=0;r.T=o.life??.5;r.a=o.a??.6;r.m.material.color.setRGB(...(o.c||[1,.9,.75]));r.m.rotation.set(o.rx||0,o.ry||0,0,'YXZ');r.m.visible=true}
+const rg=new T.RingGeometry(.86,1,72,2);rg.rotateX(-Math.PI/2);{const p=rg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=Math.abs(Math.hypot(p.getX(i),p.getZ(i))-.93)<.03?1:0;c.push(v,v,v)}rg.setAttribute('color',new T.Float32BufferAttribute(c,3))}const rings=[];for(let i=0;i<20;i++){const m=new T.Mesh(rg,new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,side:T.DoubleSide,vertexColors:true,color:'#fff'}));m.visible=false;m.renderOrder=7;group.add(m);rings.push({m,t:0,T:1,R:1,a:1})}let rh=0;
+export function ring(x,y,z,R=6,o={}){const r=rings[rh];rh=(rh+1)%20;r.m.position.set(x,y,z);r.R=R;r.t=0;r.T=o.life??.5;r.a=o.a??.6;r.m.material.color.setRGB(...(o.c||[1,.9,.75]));r.m.rotation.set(o.rx||0,o.ry||0,0,'YXZ');r.m.visible=true}
 export function stepFx(dt){let n=0;for(const p of P){if(p.life<=0)continue;if(p.once)p.life=1e-9;else p.life-=dt;if(p.life<=0)continue;const k=Math.exp(-p.drag*dt);p.vx*=k;p.vy=p.vy*k-p.g*dt;p.vz*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<p.fl){p.y=p.fl;p.vy*=-.3;p.vx*=.6;p.vz*=.6;p.w*=.5}p.size+=p.grow*dt;p.q+=p.w*dt;const f=p.life/p.max,a=p.once?p.a:p.a*clamp(f*1.6,0,1)*clamp((1-f)*9+.25,0,1);if(p.once)p.life=0;
    aP.setXYZW(n,p.x,p.y,p.z,p.size);const L=p.b*(p.add<.3?light.v:1);aC.setXYZW(n,p.c[0]*L,p.c[1]*L,p.c[2]*L,a);aK.setXYZ(n,p.add,p.sh,p.q);n++}
   pg.instanceCount=n;pmesh.visible=n>0;if(n)for(const a of[aP,aC,aK]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
