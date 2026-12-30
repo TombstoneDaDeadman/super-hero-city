@@ -14,7 +14,7 @@ import {scare} from './people.js';
 import {joints} from './figure.js';
 import {tail} from './coat.js';
 import {make,AT,U} from './bikemodel.js';
-import {foes,hero,st,lock} from './heroes.js';
+import {foes,hero,st,viewMoved} from './heroes.js';
 const {pl,fig}=K,V3=T.Vector3,TAU=Math.PI*2,ang=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(k,dt)=>1-Math.exp(-k*dt);
 /** metres a second: cruising, with L3 or Shift, with R1 held, underground */
 export const TOP=[36,54,78,22];
@@ -45,9 +45,9 @@ export function hide(){if(S.on)off(true);unstand();S.out=false;S.v=0;S.call=null
 export const near=()=>hero==='vigil'&&S.out&&!S.on&&Math.abs(S.v)<4&&!pl.up&&!pl.ride&&!pl.swim&&!pl.indoor&&!Sp.S.mode&&!st.climb&&!st.zip&&!st.hoist&&!st.still&&Math.hypot(pl.x-S.x,pl.z-S.z)<2.5&&Math.abs(pl.y-S.y)<1.5;
 /** get on; with a place given, the bike is put there first */
 export function mount(x,y,z,yaw){if(hero!=='vigil')return false;if(x!=null)place(x,y,z,yaw);if(!S.out||S.on)return false;unstand();from=x==null?[pl.x,pl.y,pl.z]:null;S.on=true;S.call=null;S.v=Math.max(0,S.v);S.air=false;k=from?0:1;kick=null;free=0;st.climb=st.zip=st.hoist=null;st.glide=false;
- pl.bike=true;pl.fly=pl.swim=false;pl.x=S.x;pl.y=S.y;pl.z=S.z;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.face=S.yaw;if(x!=null){pl.yaw=S.yaw;pl.pitch=-.1}Sfx.cue('moto_on',.4,1);Sfx.cue('metal',.12,1.5);hooks.rumble(.3,.5,220);return true}
+ pl.bike=true;pl.fly=pl.swim=false;pl.x=S.x;pl.y=S.y;pl.z=S.z;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.face=S.yaw;if(x!=null){pl.yaw=S.yaw;pl.pitch=-.1}behind();Sfx.cue('moto_on',.4,1);Sfx.cue('metal',.12,1.5);hooks.rumble(.3,.5,220);return true}
 /** get off. quiet: something else is about to move him, just let go */
-export function off(quiet){if(!S.on)return;S.on=false;pl.bike=false;pl.step=.5;st.roll=0;kick=null;tail.length=0;S.x=pl.x;S.y=pl.y;S.z=pl.z;S.air=!pl.ground;S.vy=S.air?pl.vy:0;if(quiet){S.v=0;stand();return}
+export function off(quiet){if(!S.on)return;S.on=false;pl.bike=false;from=null;pl.anchor=null;pl.step=.5;st.roll=0;kick=null;tail.length=0;S.x=pl.x;S.y=pl.y;S.z=pl.z;S.air=!pl.ground;S.vy=S.air?pl.vy:0;if(quiet){S.v=0;stand();return}
  const [fx,fz]=fwd(),v=S.v;let ok=false;for(const [a,b]of[[-.95,.1],[.95,.1],[-1.1,.9],[1.1,.9],[0,1.6],[0,-1.7]]){const x=S.x-fz*a-fx*b,z=S.z+fx*a-fz*b;if(asBike(()=>canBe(x,S.y+.05,z))){pl.x=x;pl.z=z;const g=floor(x,z,S.y+.4);if(g>S.y-1)pl.y=Math.max(g,S.y-.5);ok=true;break}}
  pl.vx=fx*v*.35;pl.vz=fz*v*.35;pl.vy=0;pl.face=S.yaw;if(Math.abs(v)<1.5&&!S.air){S.v=0;stand()}if(!ok)K.settle();Sfx.cue('metal',.1,1.2)}
 /** X. In the saddle: a hop. In the air: he leaps off and the bike finds its own way. Returns the speed of his leap, or 0 */
@@ -61,11 +61,11 @@ function boot(){if(cool>0||k<1)return;cool=.42;let s=Math.sin(pl.yaw-S.yaw)<-.15
 export const gunSide=a=>{const d=ang(a-S.yaw);gun.s=Math.abs(d)<.12?gun.s:d<0?-1:1;return gun.s};const gun={s:1};
 // ---- one frame in the saddle ----
 export function ride(dt,I){const v0=S.v,f=clamp(I.f,-1,1),s=clamp(I.s,-1,1);k=Math.min(1,k+dt/.32);cool=Math.max(0,cool-dt);since+=dt;now+=dt;wall=Math.max(0,wall-dt);
- const turbo=I.travel&&f>-.2&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run?TOP[1]:TOP[0],gas=turbo?1:Math.max(0,f),slide=I.dn&&Math.abs(S.v)>7&&pl.ground;
+ const turbo=I.travel&&f>-.2&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run?TOP[1]:TOP[0],/* a stick pushed forwards and to the side is still full gas, and one held fully to the side keeps the speed */push=Math.min(1,Math.hypot(f,s)),gas=turbo?1:f>.12?push:0,slide=I.dn&&Math.abs(S.v)>7&&pl.ground;
  if(pl.ground){/* gas, brake, reverse */
   if(gas>.05&&S.v>-.5){const want=top*gas;if(S.v<want)S.v=Math.min(want,S.v+dt*(turbo?34:24)*(1-.72*clamp(S.v/top,0,1)));else S.v=lerp(S.v,want,ease(1.1,dt))}
   else if(gas>.05)S.v=Math.min(0,S.v+42*dt);else if(f<-.1){if(S.v>.4)S.v=Math.max(0,S.v-46*dt*-f);else S.v=Math.max(-6*-f,S.v-14*dt)}
-  else{S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
+  else if(Math.abs(s)>.5&&f>-.1&&S.v>3&&S.v<=top){}else{S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
   if(slide)S.v=Math.max(6,S.v-(gas>.05?15:26)*dt);
   const wade=W.isLake(pl.x,pl.z)&&pl.y<-.35?1:0;if(wade)S.v=clamp(S.v,-4,9)}
  else if(turbo)S.v=Math.min(top,S.v+9*dt);
@@ -86,11 +86,17 @@ export function ride(dt,I){const v0=S.v,f=clamp(I.f,-1,1),s=clamp(I.s,-1,1);k=Ma
  // tyres
  if(slide){if((smokeT-=dt)<=0){smokeT=.03;F.puff(pl.x-fx*.8,pl.y+.12,pl.z-fz*.8,{n:1,v:1.2,flat:1,dir:[rx*-s*2,.5,rz*-s*2],life:.8,size:.55,grow:1.8,c:[.42,.42,.44],a:.26,drag:1.5})}hooks.rumble(.12,.3,50)}else if(turbo&&av>30&&!self.__calm)hooks.rumble(.04,.12,50);
  slip=lerp(slip,slide?clamp(s,-1,1)*.52:0,ease(slide?6:5,dt));
- look(dt,I,dy);show(dt,I);st.name='moto'}
-/** the view swings in behind the bike, unless the player looks round or aims */
-function look(dt,I,dy){free=lock.free>.42?1.15:Math.max(0,free-dt);pl.yaw+=dy;const still=clamp((Math.abs(S.v)-1)/6,0,1);if(free<=0&&!I.aim&&still>0){const e=ease(3.4*still,dt);pl.yaw+=ang(S.yaw-pl.yaw)*e;pl.pitch+=(-.10+clamp(pitch,-.2,.2)*.7-pl.pitch)*e*.8}pl.yaw=ang(pl.yaw);
- const q=clamp(Math.abs(S.v)/TOP[2],0,1);pl.cam=I.aim?3.7:5.3+q*1.9;pl.side=I.aim?.95:.42*(1-q);pl.lift=lerp(pl.lift||0,-.12,ease(5,dt));st.fov=I.aim?-10:q*q*20;st.roll=lerp(st.roll||0,I.aim?0:lean*.16,ease(6,dt));
- if(from){const e=k*k*(3-2*k);pl.anchor={x:lerp(from[0],pl.x,e),y:lerp(from[1],pl.y,e),z:lerp(from[2],pl.z,e)};if(k>=1)from=null}}
+ look(dt,I);show(dt,I);st.name='moto'}
+/** the view stays behind the bike and turns with it, a touch late, as in a racing game. What the player looks to the side
+ *  (mouse, right stick, aiming) is kept apart, in `aside`, and goes back to nothing as soon as he lets go and rides.
+ *  Only that part may ever wait: the view itself follows at all times. (lock.free of heroes.js cannot tell the two apart: it takes the bike's own turning for the player's) */
+let chase=0,aside=0,setYaw=0,setPitch=0,settle=false;
+const behind=()=>{chase=S.yaw;aside=ang(pl.yaw-S.yaw);setYaw=pl.yaw;setPitch=pl.pitch;settle=true;free=0};
+function look(dt,I){const dx=ang(pl.yaw-setYaw),dp=pl.pitch-setPitch;aside=ang(aside+dx);if(Math.abs(dx)>.004||Math.abs(dp)>.004){free=.7;settle=false}else free=Math.max(0,free-dt);
+ chase=ang(chase+ang(S.yaw-chase)*ease(10,dt));if(!I.aim&&free<=0){const go=Math.max(settle?1:0,clamp(Math.abs(S.v)/5,0,1)),e=ease(5*go,dt);aside*=1-e;pl.pitch+=(-.10+clamp(pitch,-.2,.2)*.7-pl.pitch)*ease(3*go,dt);if(Math.abs(aside)<.02)settle=false}
+ pl.yaw=setYaw=ang(chase+aside);setPitch=pl.pitch;viewMoved();
+ const q=clamp(Math.abs(S.v)/TOP[2],0,1);pl.cam=I.aim?3.7:5.3+q*1.9;pl.side=I.aim?.95:.001;pl.lift=lerp(pl.lift||0,.05,ease(5,dt));st.fov=I.aim?-10:q*q*20;st.roll=lerp(st.roll||0,I.aim?0:lean*.16,ease(6,dt));
+ if(from){const e=k*k*(3-2*k);pl.anchor={x:lerp(from[0],pl.x,e),y:lerp(from[1],pl.y,e),z:lerp(from[2],pl.z,e)};if(k>=1){from=null;/* from here on the view goes by where he is, not by where he got on */pl.anchor=null}}}
 /** he is good at this: a post or a slow car ahead, a hand's width off the line, and he slips past it */
 function dodge(fx,fz,rx,rz,v){let best=null,b=1e9;for(let d=3;d<Math.min(34,v*.75);d+=5)for(const o of K.solidsAt(pl.x+fx*d,pl.z+fz*d)){if(o.poly||o.y1<pl.y+.62||o.y0>pl.y+1.6||o.item&&o.item.mass<320)continue;const w=o.x1-o.x0,l=o.z1-o.z0;if(w>6||l>6)continue;const x=(o.x0+o.x1)/2-pl.x,z=(o.z0+o.z1)/2-pl.z,a=x*fx+z*fz,s=x*rx+z*rz,h=(Math.abs(rx)*w+Math.abs(rz)*l)/2+.62;if(a<1||a>b||Math.abs(s)>=h)continue;b=a;best={a,s,h}}
  if(!best)return 0;const go=best.h-Math.abs(best.s)+.12;if(go>1.7)return 0;const q=best.s>0?-1:1,X=pl.x+rx*q*(go+.3)+fx,Z=pl.z+rz*q*(go+.3)+fz;if(!canBe(X,pl.y+.2,Z))return 0;return q*Math.min(9,go/Math.max(.08,(best.a-1)/v))}
