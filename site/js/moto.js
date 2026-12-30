@@ -21,7 +21,7 @@ export const TOP=[36,54,78,22];
 /** on: he rides it, out: it stands or rolls somewhere in the world, call: it is on its way to him, indoor: it may ride where it is not a street (the hideout) */
 export const S={on:false,out:false,indoor:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,air:false,call:null};
 /** the list of buttons in the corner while he rides */
-export const KEYS=[['drive','Gas',['W','R2']],['aim','Brake, then reverse',['S','L2']],['boost','Steer',['A D','Left stick']],['a3','Hold for turbo'],['dodge','Hold to slide round a corner'],['jump','Hop. Again in the air: leap off and glide'],['melee','Pistols, they find the target. A kick when someone is beside him'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
+export const KEYS=[['drive','Gas',['W','R2']],['aim','Brake, then reverse',['S','L2']],['boost','Steer',['A D','Left stick']],['dodge','Handbrake: hold it and steer to whip round a corner'],['a3','Hold for turbo'],['jump','Hop. Again in the air: leap off and glide'],['melee','Pistols, they find the target. A kick when someone is beside him'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
 export const group=new T.Group();
 let hooks={rumble:()=>{},toast:()=>{}},M=null,marks=null,sol=null;
 /* what is seen: height and pitch follow the road softly */
@@ -62,17 +62,17 @@ function boot(){if(cool>0||k<1)return;cool=.42;let s=Math.sin(pl.yaw-S.yaw)<-.15
 /** the side his gun is on, for a target in this direction */
 export const gunSide=a=>{const d=ang(a-S.yaw);gun.s=Math.abs(d)<.12?gun.s:d<0?-1:1;return gun.s};const gun={s:1};
 // ---- one frame in the saddle ----
-export function ride(dt,I){const v0=S.v,{gas:pull,brake,steer:want_,full}=I.reins,/* a light touch is a slight turn, and the bars take a moment to go over, more so for a key than for a stick */aim_=Math.sign(want_)*Math.pow(Math.abs(want_),1.25),s=bars=bars+clamp(aim_-bars,-dt*(Math.abs(aim_)<Math.abs(bars)?7:3.6),dt*(Math.abs(aim_)<Math.abs(bars)?7:3.6));if(I.melee&&close())boot();k=Math.min(1,k+dt/.32);cool=Math.max(0,cool-dt);since+=dt;now+=dt;wall=Math.max(0,wall-dt);
- const turbo=I.travel&&brake<.1&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run||full?TOP[1]:TOP[0],gas=turbo?1:brake>.05?0:pull,slide=I.dn&&Math.abs(S.v)>7&&pl.ground;
+export function ride(dt,I){const v0=S.v,{gas:pull,brake,steer:want_,full}=I.reins,/* a light touch is a slight turn, and the bars take a moment to go over, more so for a key than for a stick */aim_=Math.sign(want_)*Math.pow(Math.abs(want_),1.15),go_=dt*(I.dn?11:Math.abs(aim_)<Math.abs(bars)?7:4.2),s=bars=bars+clamp(aim_-bars,-go_,go_);if(I.melee&&close())boot();k=Math.min(1,k+dt/.32);cool=Math.max(0,cool-dt);since+=dt;now+=dt;wall=Math.max(0,wall-dt);
+ const slide=I.dn&&Math.abs(S.v)>7&&pl.ground,turbo=I.travel&&brake<.1&&!pl.under,top=pl.under?TOP[3]:turbo?TOP[2]:I.run||full?TOP[1]:TOP[0],/* the handbrake cuts the gas */gas=slide?0:turbo?1:brake>.05?0:pull;
  if(pl.ground){/* gas, brake, reverse */
   if(gas>.05&&S.v>-.5){const want=top*gas;if(S.v<want)S.v=Math.min(want,S.v+dt*(turbo?34:24)*(1-.72*clamp(S.v/top,0,1)));else S.v=lerp(S.v,want,ease(1.1,dt))}
   else if(gas>.05)S.v=Math.min(0,S.v+42*dt);else if(brake>.05){if(S.v>.4)S.v=Math.max(0,S.v-46*dt*brake);else S.v=Math.max(-6*brake,S.v-14*dt)}
-  else{S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
-  if(slide)S.v=Math.max(6,S.v-(gas>.05?15:26)*dt);
+  else if(!slide){S.v*=Math.exp(-dt*.55);S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),5*dt)}
+  if(slide)S.v=Math.max(6,S.v-(turbo||pull>.05?13:25)*dt);
   const wade=W.isLake(pl.x,pl.z)&&pl.y<-.35?1:0;if(wade)S.v=clamp(S.v,-4,9)}
  else if(turbo)S.v=Math.min(top,S.v+9*dt);
- /* the nose goes round: quick when slow, wide when fast */const av=Math.abs(S.v),grip=pl.ground?1:.38,w=s*2.5/(1+Math.pow(av/15,1.2))*(slide?1.75:1)*grip*(av<3?lerp(.55,1,av/3):1)*(S.v<-.3?-1:1);
- turnV=lerp(turnV,w,ease(slide?9:7.5,dt));let dy=turnV*dt;{const y=S.yaw+dy,[a,b]=fwd(y);if(av<2&&Math.abs(dy)>1e-4&&asBike(()=>!canBe(pl.x+a*.9,pl.y,pl.z+b*.9)&&!canBe(pl.x-a*.85,pl.y,pl.z-b*.85)))dy=turnV=0}S.yaw=ang(S.yaw+dy);
+ /* the nose goes round: quick when slow, wide when fast */const av=Math.abs(S.v),grip=pl.ground?1:.38,/* the handbrake: the rear wheel lets go and the nose whips round */w=s*(slide?3.1/(1+Math.pow(av/36,1.5)):2.75/(1+Math.pow(av/15.5,1.2)))*grip*(av<3?lerp(.55,1,av/3):1)*(S.v<-.3?-1:1);
+ turnV=lerp(turnV,w,ease(slide?13:8,dt));let dy=turnV*dt;{const y=S.yaw+dy,[a,b]=fwd(y);if(av<2&&Math.abs(dy)>1e-4&&asBike(()=>!canBe(pl.x+a*.9,pl.y,pl.z+b*.9)&&!canBe(pl.x-a*.85,pl.y,pl.z-b*.85)))dy=turnV=0}S.yaw=ang(S.yaw+dy);
  let [fx,fz]=fwd();const rx=-fz,rz=fx;let side=0;if(av>9&&pl.ground&&!pl.under)side=dodge(fx,fz,rx,rz,av);smash(dt,fx,fz,av);
  // move, with the same care for walls as on foot
  pl.step=.62;pl.vx=fx*S.v+rx*side;pl.vz=fz*S.v+rz*side;if(!pl.ground)S.air=true;pl.vy=Math.max(pl.vy-(pl.vy>0?22:26)*dt,-60);const ox=pl.x,oy=pl.y,oz=pl.z,was=pl.ground,fall=-pl.vy,vx=pl.vx,vz=pl.vz;
