@@ -17,6 +17,10 @@ const FIELD=Q.FIELD,GOLD=[4.2,2.2,.5];
 
 // ---- what they carry: pieces made here and hung on the same joints as the clothes in wardrobe.js ----
 /** material, joint (0 trunk, 2 arm, 3 head), how far the first and the second joint bend it */
+/** the far figures lose what cannot be seen from fifteen metres: corners closer together than `cell` become one. Parts that move apart (the four numbers of each corner) are never joined */
+function coarse(name,cell){const d=pieces()[name];if(!d||d.thin_)return;const n=d.p.length/3,to=new Int32Array(n),seen=new Map(),keep=[],o=[];for(let i=0;i<n;i++){const y=d.p[i*3+1],c=y>1.45?cell*.6:cell,k=[0,1,2].map(j=>Math.round(d.p[i*3+j]/c)).join()+'|'+[0,1,2,3].map(j=>j>1?d.a[i*4+j]>>5:d.a[i*4+j]).join()+'|'+(d.n[i*3+2]>0?1:0);let q=seen.get(k);if(q==null){q=keep.length;seen.set(k,q);keep.push(i)}to[i]=q}
+ for(let t=0;t<d.i.length;t+=3){const a=to[d.i[t]],b=to[d.i[t+1]],c=to[d.i[t+2]];if(a!==b&&b!==c&&a!==c)o.push(a,b,c)}
+ const take=(A,w)=>{const r=new A.constructor(keep.length*w);keep.forEach((i,q)=>{for(let j=0;j<w;j++)r[q*w+j]=A[i*w+j]});return r};pieces()[name]={...d,p:take(d.p,3),n:take(d.n,3),a:take(d.a,4),o:take(d.o,1),i:keep.length<65536?Uint16Array.from(o):Uint32Array.from(o),am:undefined,thin_:d.i.length/3+'>'+o.length/3}}
 function piece(name,L){const g=pieces();if(g[name])return;const p=[],n=[],a=[],o=[],ix=[];for(const [ge,mt,kd,w1=255,w2=255,ao=.95] of L){const q=ge.index?ge:mergeIdx(ge),P=q.attributes.position,N=q.attributes.normal,b=p.length/3;for(let i=0;i<P.count;i++){p.push(P.getX(i),P.getY(i),P.getZ(i));n.push(N.getX(i),N.getY(i),N.getZ(i));a.push(mt,kd,w1,w2);o.push(ao)}for(const i of q.index.array)ix.push(b+i)}
  g[name]={p:new Float32Array(p),n:new Float32Array(n),o:new Float32Array(o),a:new Uint8Array(a),i:new Uint16Array(ix)}}
 const mergeIdx=g=>{g.setIndex([...Array(g.attributes.position.count).keys()]);return g};
@@ -46,7 +50,7 @@ function smithy(){const [hx,hy,hz]=HAND,at=(g,y,x=0)=>place(place(g,x,y,0),hx,hy
  {const g=new T.TorusGeometry(1,.30,8,28).rotateX(PI/2),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=Math.atan2(x,z),q=.06*Math.sin(a*9+y*9)+.05*Math.sin(a*23-y*14);P.setXYZ(i,x*(.158+.02*q),1.435+y*(.16+.05*q)-.030*Math.abs(Math.sin(a))+.02*Math.cos(a)+q*.02,z*(.108+.03*q)+.016)}g.computeVertexNormals();piece('v_fur',[[g,126,0,0,0,.7]])}
  // the harness of the Valkyries: that of the guards, cut for a woman
  {const g=pieces(),s=g.a_guard,p=s.p.slice();for(let i=0;i<p.length;i+=3){const y=p[i+1],x=p[i],k=s.a[i/3*4+1]===2?0:smooth(1.02,1.16,y)*smooth(1.40,1.24,y);if(s.a[i/3*4+1]!==2){p[i]*=1-.11*k-.05;const d=Math.min(Math.hypot(Math.abs(x)-.072,y-1.255),.2);if(p[i+2]<-.04)p[i+2]-=.030*Math.exp(-((d/.058)**2));p[i+2]*=1-.06*k}else p[i]-=Math.sign(x)*.020}g.v_guard={...s,p,am:undefined}}
- fuse('fv_axe',['fa_jerkin','v_axe','v_shield_l']);fuse('fv_sword',['fa_tunic','v_sword','v_shield_l']);fuse('fv_mail',['fm_hoodie','v_sword','v_shield_l']);fuse('fv_horn',['fa_jerkin','v_horn_l']);fuse('fv_bow',['fa_tunic','v_bow']);fuse('fv_valk',['fa_gown','v_wings'])}
+ fuse('fv_axe',['fa_jerkin','v_axe','v_shield_l']);fuse('fv_sword',['fa_tunic','v_sword','v_shield_l']);fuse('fv_mail',['fm_hoodie','v_sword','v_shield_l']);fuse('fv_horn',['fa_jerkin','v_horn_l']);fuse('fv_bow',['fa_tunic','v_bow']);fuse('fv_valk',['fa_gown','v_wings']);for(const k of['fv_axe','fv_sword','fv_mail','fv_horn','fv_bow','fv_valk'])coarse(k,.085)}
 export const fetch=async()=>{await load();smithy();await horses()};
 
 const WOOL=['#5a3a26','#6e2f24','#2f4a5c','#4b5236','#7a5a30','#3a3634','#8a7352','#54303c'].map(C),LEATH=['#3a2618','#4a3320','#2a211a','#5c4630'].map(C),PELT=['#5b4a38','#8a7a64','#3a3029','#b0a48e'].map(C),BLUE=['#1f3f63','#e2dccb','#7a1f22','#28506a','#d9cba8'].map(C);
@@ -110,7 +114,7 @@ export function beam(x,y,z,dur=3.2,w=2.6,h=60){if(!beams)return;beams.setMatrixA
 
 // ---- everybody ----
 /** two casts: 0 the day of battle, 1 the night of the feast */
-export const cast=[[],[]];let crowd=null,where=()=>0,state_=0,bouts=[];const NC=26,REACH=17;
+export const cast=[[],[]];let crowd=null,guests=null,where=()=>0,state_=0,bouts=[];const NC=20,REACH=15;
 export const score=()=>felled&&U.uTime.value-last_<14?(felled===1?'One warrior felled. They will rise again.':felled+' warriors felled. They will rise again.'):'';let felled=0,last_=-99;
 export function* build(add,floorAt,{solids,jobs,seats}){where=floorAt;rideL=ride.getLength();
  const G=new Map(),key=(i,j)=>i*4096+j;for(const b of solids)for(let i=Math.floor((b.x0-OX)/6);i<=Math.floor((b.x1-OX)/6);i++)for(let j=Math.floor(b.z0/6);j<=Math.floor(b.z1/6);j++){const k=key(i,j);(G.get(k)||G.set(k,[]).get(k)).push(b)}yield;
@@ -135,7 +139,7 @@ export function* build(add,floorAt,{solids,jobs,seats}){where=floorAt;rideL=ride
  for(let i=0;i<9;i++){const a=i/9*TAU+.35,x=FIELD.x+Math.cos(a)*(FIELD.rx+1),z=FIELD.z+Math.sin(a)*(FIELD.rz+1);if(!free(x,z,1.2))continue;const k=R.p([2,3]),yaw=Math.atan2(FIELD.x-x,-(FIELD.z-z));for(let j=0;j<k;j++)put(0,x+Math.cos(yaw)*(j-1)*.9,z+Math.sin(yaw)*(j-1)*.9,yaw+R.r(-.3,.3),{watch:1,arm:R.c(.5)?'horn':'fight',valk:R.c(.2)?1:0})}
  for(const [x,z] of[[-12,-90],[14,-88],[-30,-70],[8,-52],[-8,-54],[28,196],[134,-86],[148,-90]])for(const t of[0,1]){if(!free(x,z,1))continue;const k=R.p([2,2,3]),u=R()*6;for(let j=0;j<k;j++){const b=u+j*TAU/k;put(t,x+Math.sin(b)*.62,z-Math.cos(b)*.62,b+PI,{talk:1,arm:t?'horn':'none',valk:R.c(.25)?1:0})}}yield;
  const all=[];for(const L of cast)for(const [i,p] of L.entries()){Object.assign(p,{i,yaw:p.yaw||0,y0:p.yaw||0,ph:R()*6,a:0,h:p.valk?R.r(.99,1.05):R.r(1.02,1.12),t:0,fear:0,fall:0,look:R(),pose:0});p.wear=p.valk?valkyrie(p.arm):warrior(p.arm);all.push(p);if(p.bout)Object.assign(p,{hp:HP,vx:0,vz:0,vy:0,hx:p.x,hz:p.z})}
- crowd=new Crowd(all.map(p=>({look:p.wear})),NC);add(crowd.group);add(riders);
+ crowd=new Crowd(all.filter(p=>!p.sit).map(p=>({look:p.wear})),NC);add(crowd.group);/* those at the tables: under that roof no light throws a shadow of theirs */guests=new Crowd(all.filter(p=>p.sit).map(p=>({look:p.wear})),NC);for(const m of guests.meshes)m.castShadow=false;add(guests.group);add(riders);
  beams=new T.InstancedMesh(new T.PlaneGeometry(1,1).translate(0,.5,0),beamMat,NB);bA=new T.InstancedBufferAttribute(new Float32Array(NB*2).fill(-99),2);beams.geometry.setAttribute('aL',bA);beams.frustumCulled=false;beams.renderOrder=7;add(beams);yield}
 function line(W,s){const L=W.L;s=clamp(s,0,L.at(-1));let a=0,b=L.length-1;while(b-a>1){const m=a+b>>1;L[m]<=s?a=m:b=m}const p=W.p[a],q=W.p[b],l=L[b]-L[a]||1,t=(s-L[a])/l;return[lerp(p[0],q[0],t),lerp(p[1],q[1],t),-(q[1]-p[1])/l,(q[0]-p[0])/l]}
 const P=[0,0];function at(p){const W=p.way,s=clamp(p.s,W.s0,W.end),n=W.lo.length-1,i=Math.min(n,Math.floor(s)),j=Math.min(n,i+1),f=s-i,a=lerp(W.lo[i],W.lo[j],f),b=lerp(W.hi[i],W.hi[j],f),o=b>a?lerp(a,b,p.u):(a+b)/2,[x,z,nx,nz]=line(W,s);P[0]=x+nx*o;P[1]=z+nz*o;return P}
@@ -171,7 +175,7 @@ function enlist(p){const f={kind:'soldier',valh:p,m:new T.Object3D(),p:new V3(OX
  p.foe=f;foes.push(f)}
 function retire(p){const i=foes.indexOf(p.foe);if(i>=0)foes.splice(i,1);p.foe=null}
 let engT=0;const E=new T.Euler(),M=new T.Matrix4(),Qt=new T.Quaternion(),V=new V3(),SC=new V3();
-export function step(dt,time,cam,hx,hz,k,S){if(!crowd)return;clang-=dt;crowd.begin(cam);crowd.ox=OX;const lord=hero==='odin',ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z,on=state_===0&&Math.hypot((hx-FIELD.x)/(FIELD.rx+30),(hz-FIELD.z)/(FIELD.rz+30))<1&&pl.y<60;
+export function step(dt,time,cam,hx,hz,k,S){if(!crowd)return;clang-=dt;crowd.begin(cam);guests.begin(cam);crowd.ox=guests.ox=OX;const lord=hero==='odin',ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z,on=state_===0&&Math.hypot((hx-FIELD.x)/(FIELD.rx+30),(hz-FIELD.z)/(FIELD.rz+30))<1&&pl.y<60;
  hx_=ex;hz_=ez;sky(dt,time);
  if(state_===0){engT-=dt;const inF=Q.field(hx,hz)>.2&&pl.y<where(hx,hz)+2.5&&!pl.gone;let eng=0;for(const b of bouts)for(const p of b.L)if(p.eng>0)eng++;
   for(const b of bouts){for(const p of b.L){const d=Math.hypot(p.x-hx,p.z-hz);if(p.foe){const f=p.foe;/* a net, a gust or a well of gravity may have moved him */if(!p.air){p.x=f.p.x-OX;p.z=f.p.z}if(f.stag>0){p.stag=Math.max(p.stag||0,f.stag);f.stag=0}if(!on||d>75)retire(p)}else if(on&&!p.down&&d<65)enlist(p);
@@ -203,12 +207,12 @@ export function step(dt,time,cam,hx,hz,k,S){if(!crowd)return;clang-=dt;crowd.beg
    if(d<1&&!p.sit&&!p.fix&&Math.abs(pl.y-(p.y??0))<2&&pl.speed>14&&!p.fall&&!lord)p.fall=3.2}
   if(p.x==null)continue;const g=p.ry??where(p.x,p.z);if(!p.air)p.y=p.y==null||Math.abs(p.y-g)>1.5?g:lerp(p.y,g,Math.min(1,dt*10));
   const rate=3.9+v*2;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(v>2.4?1.5:.44+v*.33):0,Math.min(1,dt*8));if(p.bout&&v&&v<.6)p.a=Math.min(p.a,.12);
-  const D=Math.hypot(p.x-ex,p.y+1-ey,p.z-ez);if(D>330)continue;po=ease(p,po,dt,v,rate,p.fall>0||p.down||p.bout&&!p.rv?0:glance(p,dx,dz,d,11));
-  M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?1.5:0),p)}
- crowd.end()}
+  const D=Math.hypot(p.x-ex,p.y+1-ey,p.z-ez);if(D>330)continue;p.dim=p.ry!=null&&p.sit||D>105;po=ease(p,po,dt,v,rate,p.fall>0||p.down||p.bout&&!p.rv?0:glance(p,dx,dz,d,11));
+  M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));p.near=(p.sit?guests:crowd).put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?1.5:0),p)}
+ crowd.end();guests.end()}
 function shoot(p){const y=(p.y??5)+1.42,s=Math.sin(p.yaw),c=-Math.cos(p.yaw);if(Math.hypot(OX+p.x-pl.x,p.z-pl.z)>90)return;F.streak([OX+p.x+s*.8,y,p.z+c*.8],[OX+p.x+s*21.4,y-.1,p.z+c*21.4],{w:.025,c:[1.2,1.1,.9],life:.16,a:.7});Sfx.at('air',OX+p.x,y,p.z,.12,40,2.2)}
 /** Odin chose them, and his Valkyries brought them. Those he comes near bow or kneel; the fighters among them let their swords rest for as long as he stands there */
 function revere(p,d,dt,is){if(d>30||!is){p.rv=0;return 0}if(p.rv===-1||p.fear||p.fall>0)return 0;const up=pl.y-p.y;
  if(!p.rv){if(pl.gone||pl.speed>45||d>(p.post?13:p.bout?11:7.5+p.look*4)||up<-4||up>14)return 0;p.rv=.01;p.rw=p.look*.55;p.rk=p.post?20:p.bout?20:p.arm==='spear'?22:p.i%5<3?19:21}
  p.rv+=dt;if(p.rv<p.rw)return 0;const long=p.post?12:5+p.look*2.5;if(p.rv>long||p.rv>2.4&&d>(p.post?15:14)||d>20){p.rv=-1;return 0}return p.rk}
-self.VhF={cast,bouts,RIDE,stand,beam};
+self.VhF={thin:()=>Object.entries(pieces()).filter(q=>q[1].thin_).map(q=>q[0]+' '+q[1].thin_).join(', '),cast,bouts,RIDE,stand,beam};

@@ -20,7 +20,7 @@ export const NODES=[
 const by=id=>NODES.find(n=>n.id===id);
 let box,cv,ring,art=null,artOk=false,sel=null,now=null,ver={},drawn='',view={};
 export const S={get on(){return !!box&&!box.hidden},get sel(){return sel?.id}};
-const gates=n=>now.gates.filter(g=>g.realm===n.id),free=n=>n.id!==now.here&&gates(n).length>0;
+/* node: a place that is no realm of its own hangs on the circle of the one it belongs to */const gates=n=>now.gates.filter(g=>(g.node||g.realm)===n.id&&!(g.node&&g.realm===now.here)),free=n=>n.id!==now.here&&gates(n).length>0;
 const gate=n=>{const L=gates(n);return L[(ver[n.id]||0)%L.length]};
 
 /** fetches the picture; called when somebody who opens portals is chosen */

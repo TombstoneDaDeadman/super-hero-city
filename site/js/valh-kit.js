@@ -8,7 +8,7 @@ import H from './hunt-data.js';
 export {V3,PI,cards};
 /** what things are made of: numbers of valh-mat.js */
 export const m={...am,ground:22,hills:23,shield:24,bark:25,mail:26,rough:27,coal:28,face:29,skin:30,carve:31};
-export const c={...ac,white:[1,1,1],plank:C('#7d5734'),lwood:C('#93693f'),iron:C('#4a4b50'),steel:C('#aab2ba'),bread:C('#b98242'),meat:C('#7a3322'),mead:C('#ffa026'),straw:C('#c79a45'),fur:C('#7a5a3c'),dfur:C('#3e2c20'),rust:C('#8a2f22'),teal2:C('#1d4a50'),night:C('#1c2433'),leaf:C('#c9812a')};
+export const c={...ac,white:[1,1,1],plank:C('#7d5734'),lwood:C('#93693f'),iron:C('#4a4b50'),steel:C('#aab2ba'),bread:C('#b98242'),meat:C('#7a3322'),mead:C('#ffa026'),straw:C('#c79a45'),fur:C('#7a5a3c'),dfur:C('#3e2c20'),rust:C('#8a2f22'),rug:C('#5e1c17'),teal2:C('#1d4a50'),night:C('#1c2433'),leaf:C('#c9812a')};
 /* Vanaheim's kit names its stuff by other numbers */const MAP={2:0,3:0,4:4,5:4,6:31,7:27,8:25,9:27,10:10,11:27,12:15,13:1,14:27,15:3,16:6,17:7,18:27,19:27,20:28};
 export class WK extends VK{
  constructor(){super();this.va=0}
