@@ -14,9 +14,9 @@ const H=1.8,RAD=.34;
 const inR=(o,x,z,m=0)=>x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m;
 const inHole=(x,z)=>holes.some(h=>x>h[0]&&x<h[2]&&z>h[1]&&z<h[3]);
 /** height of the far shores and the harbour island, or null over water */
-export function farLand(x,z){const w=Math.sin(z*.006)*60+Math.sin(z*.017)*24;if(x>2330+w)return lerp(4,40,(x-2330-w)/(1270-w));if(x<-1150+w)return lerp(4,70,(-1150+w-x)/(2450+w));return Math.hypot(x+420,z-1650)<80?4.2:null}
+export function farLand(x,z){const w=Math.sin(z*.006)*60+Math.sin(z*.017)*24;if(x>2330+w)return lerp(4,40,(x-2330-w)/(1270-w));if(x<-2420+w)return lerp(4,70,(-2420+w-x)/(2450+w));return Math.hypot(x+420,z-1650)<80?4.2:null}
 /** the city has no ground of its own in another realm */const PG=(x,z)=>Sp.S.mode===4?-1e4:P.G(x,z);
-export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(Sp.S.mode===4)return Sp.S.realm.ground(x,z);if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);if(x>P.isle.MID)return g+(P.isle.inStreet(x,z)?0:.15);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
+export function terrain(x,z){if(Sp.S.mode===3)return Sp.ground(x,z);if(Sp.S.mode===4)return Sp.S.realm.ground(x,z);if(!P.onLand(x,z))return farLand(x,z)??0;const g=P.G(x,z);if(x<P.black.MID)return P.black.inDry(x,z)?g:g+.15;if(x>P.isle.MID)return g+(P.isle.inStreet(x,z)?0:.15);const {S,ax,ROAD}=P;let road=false;for(let i=0;i<8;i++)if(Math.abs(x-ax(i))<ROAD){road=true;break}
   if(road){let r=0;while(r<P.NR&&z>S[r+1].z)r++;let i=Math.round((x-ax(0))/P.PITCH);if(!P.aveAt(i,clamp(r,0,P.NR-1)))road=false}
   if(!road)for(let j=0;j<=P.NR;j++)if(Math.abs(z-S[j].z)<S[j].road){const c=Math.floor((x-ax(0))/P.PITCH);road=c>=0&&c<7&&P.strAt(j,c);break}
   if(!road&&z>S[11].z&&z<S[19].z&&Math.abs(P.diagDist(x,z))<P.DIAG.hw)road=true;return g+(road?0:.15)}
@@ -61,7 +61,7 @@ export function settle(){const ok=(x,y,z)=>{const L=solids(x,z);if(!clear(x,y,z,
   for(let r=0;r<6;r+=.2)for(const up of[0,.55,1.15,1.75])for(let k=0;k<(r?16:1);k++){const x=pl.x+Math.cos(k*.3927)*r,z=pl.z+Math.sin(k*.3927)*r,g=ok(x,pl.y+up,z);if(g!=null&&pl.y-g<3){pl.x=x;pl.z=z;pl.y=g;return true}}
   if(safe.ok&&Math.hypot(safe.x-pl.x,safe.z-pl.z)<60){pl.x=safe.x;pl.y=safe.y;pl.z=safe.z;pl.vx=pl.vy=pl.vz=0;return true}
   let y=terrain(pl.x,pl.z);for(const o of solids(pl.x,pl.z))if(inR(o,pl.x,pl.z)&&o.y1>y)y=o.y1;pl.y=y;return true}
-export const inland=(x,z)=>P.inPier(x,z,.55)||P.atGate(x,z)||x>P.isle.MID&&P.isle.on(x,z,.8)||x<P.isle.MID&&z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
+export const inland=(x,z)=>P.inPier(x,z,.55)||P.atGate(x,z)||x>P.isle.MID&&P.isle.on(x,z,.8)||x<P.black.MID&&P.black.on(x,z,.8)||x<P.isle.MID&&x>P.black.MID&&z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
 /** true over open water */
 export const wet=(x,z)=>!Sp.S.mode&&!P.onLand(x,z)&&farLand(x,z)===null;
 export function move(dt,wish,jump,down){
@@ -78,8 +78,8 @@ export function move(dt,wish,jump,down){
       const door=!pl.bike&&t.open>.6&&lx<0&&t.g.doors.some(d=>Math.abs(lz-d)<t.g.dw-.12);if(door&&oy>c.pos[1]-.5){if(lx>-hw+.25){pl.ride={t,c,x:lx,z:lz};pl.y=c.pos[1];pl.vx=pl.vz=pl.vy=0;pl.fly=false;pl.x=x;pl.z=z;return}}else{const s=Math.abs(lx)>=hw-.4||Math.abs(lz)<hl-1?Math.sign(lx||1):0;if(s){const nx=s*(hw+RAD+.01)-lx;x+=nx*cs;z-=nx*sn}}}
     hug();
     // railings along the shore: you can jump over them, not walk through them
-    const kept=!pl.up&&!pl.skim&&(P.onLand(ox,oz)?oy<terrain(ox,oz)+1:Math.abs(oy-P.PIER.y)<1&&P.onPier(ox,oz))&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
-    if(Sp.S.mode!==4){x=clamp(x,-2350,2350);z=clamp(z,-2350,2350)}
+    /* the wild island has no railings */const kept=!pl.up&&!pl.skim&&ox>P.black.MID&&(P.onLand(ox,oz)?oy<terrain(ox,oz)+1:Math.abs(oy-P.PIER.y)<1&&P.onPier(ox,oz))&&inland(ox,oz),fits=(X,Z)=>clear(X,oy,Z,L)&&(!kept||inland(X,Z));
+    if(Sp.S.mode!==4){x=clamp(x,-2560,2350);z=clamp(z,-2350,2350)}
     if(!fits(x,z)){const X=ox+pl.vx*h,Z=oz+pl.vz*h;if(fits(X,oz)){x=X;z=oz}else if(fits(ox,Z)){x=ox;z=Z}else{x=ox;z=oz}}
     // up and down
     let y=oy+pl.vy*h,g=groundAt(x,z,oy,L);
