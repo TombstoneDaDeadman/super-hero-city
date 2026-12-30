@@ -32,7 +32,8 @@ export const extra=space;
 /** what others may ask: is it in his fist, is it on its way */
 export const inHand=()=>!!(ham&&st.hammer&&!out&&!st.hold&&!pl.ride&&!pl.swim),thrown=()=>out,hammerObject=()=>ham;
 /** with or without his hammer. The game's switch; a mission can set it too */
-export function hammer(on,quiet){if(on===!!st.hammer)return loading;st.hammer=on;if(on){loading||=Hm.build().then(h=>ham=h);loading.then(()=>{if(!st.hammer||quiet||hero!=='thor')return;place(0);arms.call=.9;if(open())We.jag([pl.x+rn(-9,9),pl.y+140,pl.z+rn(-9,9)],()=>tip(h1),{w:.05,br:9,sky:1,rough:.1});We.flash(pl.x,pl.y+3,pl.z,1);const p=tip(h0);spark([p.x,p.y,p.z],2.4);hooks.rumble(.8,.8,300)})}
+export const load=()=>loading||=Hm.build().then(h=>ham=h);
+export function hammer(on,quiet){if(on===!!st.hammer)return loading;st.hammer=on;if(on){load();loading.then(()=>{if(!st.hammer||quiet||hero!=='thor')return;place(0);arms.call=.9;if(open())We.jag([pl.x+rn(-9,9),pl.y+140,pl.z+rn(-9,9)],()=>tip(h1),{w:.05,br:9,sky:1,rough:.1});We.flash(pl.x,pl.y+3,pl.z,1);const p=tip(h0);spark([p.x,p.y,p.z],2.4);hooks.rumble(.8,.8,300)})}
  else{if(ham&&!quiet&&hero==='thor'){const p=tip(h0);spark([p.x,p.y,p.z],1.6);F.puff(p.x,p.y-.3,p.z,{n:18,v:1.6,r:.25,life:.7,size:.09,c:[2.4,4.4,9],a:1,add:1,g:-2,shape:2})}home(true);ham?.g.removeFromParent()}return loading}
 function home(now){if(now){wind=0;arms.load=0}if(out){out=null;if(!now&&ham){Sfx.cue('metal',.29,.73);const p=hand(1,h0);spark([p.x,p.y,p.z],1.5);arms.call=0;hooks.rumble(.7,.4,150);st.shake=Math.max(st.shake,.18)}}}
 /** put it where it belongs: his fist, his belt, or the air */

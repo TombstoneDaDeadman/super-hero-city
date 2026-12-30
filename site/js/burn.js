@@ -58,7 +58,7 @@ export function prepare(){if(kit)return kit;const E=new T.ShaderMaterial({side:T
  }`});
  kit={ring:new Flame(),flames:[new Flame(),new Flame()],copies:[0,1,2].map(()=>new Twin('frozen',E)),blur:[0,1].map(()=>new Twin('live'))};for(const q of[...kit.copies,...kit.blur])extra.add(q.g);return kit}
 const FIG=()=>[K.fig,cloth];
-export function rehearse(){prepare();for(const q of[...kit.copies,...kit.blur]){q.take(FIG());q.hide()}kit.ring.line([[0,-90,0],[1,-90,0]],1)}
+export function rehearse(who=FIG()){prepare();for(const q of[...kit.copies,...kit.blur]){q.take(who);q.hide()}kit.ring.line([[0,-90,0],[1,-90,0]],1)}
 export function reset(){if(busy())home();letGo(true);S.ring=S.copies=null;S.paths.length=0;S.phase=0;pl.phase=pl.thin=false;pl.anchor=null;for(const k in S.wait)S.wait[k]=0;if(kit){kit.ring.hide();for(const q of[...kit.flames,...kit.copies,...kit.blur])q.hide()}}
 const free=()=>!pl.ride&&!pl.up&&!pl.swim&&!pl.under&&!st.hoist&&!st.climb;
 const busy=()=>S.flash||S.ring?.run||S.boom;

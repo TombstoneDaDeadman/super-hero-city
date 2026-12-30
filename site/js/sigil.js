@@ -33,7 +33,7 @@ export function prepare(){if(kit)return kit;kit={roots:Lk.roots(128),tree:Lk.sea
  for(const q of[kit.roots,kit.tree,kit.seal,kit.lotus,kit.well,kit.bodySeal,...kit.under])extra.add(q.m);for(const q of[...kit.copies,kit.body,kit.ghost])extra.add(q.g);return kit}
 const FIG=()=>[K.fig,cloth];
 /** make the copies too, so that their first use does not stop the picture */
-export function rehearse(){prepare();for(const q of[...kit.copies,kit.body,kit.ghost]){q.take(FIG());q.hide()}}
+export function rehearse(who=FIG()){prepare();for(const q of[...kit.copies,kit.body,kit.ghost]){q.take(who);q.hide()}}
 export function reset(){if(S.out)home(true);endWell();endCopies(true);S.roots=S.lotus=null;S.fooled=null;for(const k in S.wait)S.wait[k]=0;if(kit){for(const q of[kit.roots,kit.tree,kit.seal,kit.lotus,kit.well,kit.bodySeal,...kit.under])q.m.visible=false;kit.body.hide();kit.ghost.hide()}}
 /** a spell by its name; true when it was cast */
 export function cast(id){const q=SPELLS.find(s=>s.id===id);if(!q||hero!=='magic'||st.still)return false;
