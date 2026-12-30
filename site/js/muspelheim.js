@@ -16,6 +16,8 @@ import {cragGeo} from './hel-kit.js';
 import {pl} from './player.js';
 import {other} from './water.js';
 import * as Folk from './musp-folk.js';
+import * as War from './realmwar.js';
+import {chief} from './surtur.js';
 import {slices,warm} from './realm.js';
 import {light,thin,sorted,lodK} from './lod.js';
 const {OX,A}=X,{MUSTER,LAND,MESA,FORT,KEEP,QUARRY,RAMPS,HOMES,BRIDGES,level}=Q;export {OX,X};
@@ -250,4 +252,9 @@ export const waterNear=()=>0;
 export function map(q){const s=3;for(let z=Q.GZ;z<Q.Z1;z+=s)for(let x=Q.GX;x<Q.X1;x+=s){const X_=x+s/2,Z=z+s/2,y=level(X_,Z),sh=clamp((level(X_-2,Z-2)-level(X_+2,Z+2))*-3,-16,16),st=Q.steep(X_,Z),hot=Q.chasm(X_,Z)>2||Q.river(X_,Z)[0]<0&&Q.chasm(X_,Z)<2;q.fillStyle=hot?`hsl(${18+8*Q.vn(X_*.1,Z*.1)} 95% 48%)`:Q.paved(X_,Z)<.3?'#9c8a86':st>.9?`hsl(340 6% ${clamp(26+sh,14,48)}%)`:`hsl(345 7% ${clamp(30+y*.6+sh,18,60)}%)`;q.fillRect(x,z,s+.4,s+.4)}
  q.fillStyle='#6a5f63';q.beginPath();q.arc(MUSTER.x,MUSTER.z,MUSTER.r,0,7);q.fill();q.strokeStyle='#b0a29c';for(const r of RAMPS){q.lineWidth=r.w*2;q.beginPath();q.moveTo(r.x0,r.z);q.lineTo(r.x1,r.z);q.stroke()}q.fillStyle='#57494d';for(const l of L_.col)if(l[3][0]>4){q.beginPath();q.arc(l[0],l[2],4,0,7);q.fill()}q.fillStyle='#1c1518';for(const r of rooms){q.beginPath();[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]].forEach((p,i)=>{const a=r.F.pt(...p);i?q.lineTo(...a):q.moveTo(...a)});q.fill()}q.strokeStyle='#1c1518';q.lineWidth=4;q.strokeRect(FORT.x-FORT.w+3,KEEP.z-34,FORT.w*2-6,68);q.strokeStyle='#bdaaa4';for(const [a,b,w] of BRIDGES){q.lineWidth=w*2;q.beginPath();q.moveTo(...a);q.lineTo(...b);q.stroke()}q.fillStyle='#ffb14d';for(const l of L_.bowl)q.fillRect(l[0]-.9,l[2]-.9,1.8,1.8);q.fillStyle='#ff9e3d';q.beginPath();q.arc(HOME.x-OX,HOME.z,5,0,7);q.fill()}
 export const PLACES=[['The way in, and the way home','landing'],['The muster ground','muster'],['The bridge over the fire','bridge'],['The falls of fire','lookout'],['The quarry','quarry'],['The field of columns','columns'],['The forge','forge'],['The gate of the fortress','gate'],['Surtur\'s hall','keep']];
+// ---- nobody is welcome here: open war on the gods, patrols against everyone else. See realmwar.js ----
+War.realm('muspelheim',{OX,folk:Folk.folk,floor:floorAt,deep:Q.DEEP+1.5,stance:h=>h==='odin'||h==='thor'||h==='freya'?'war':'patrol',chief:chief(floorAt),
+ hot:(x,z)=>Math.abs(x)>284||z<-362||z>242||Q.chasm(x,z)>-1.6||z>-30&&z<150&&x<-140&&Q.river(x,z)[0]<.9&&!BRIDGES.some(([a,b,w])=>{const dx=b[0]-a[0],dz=b[1]-a[1],k=((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz);return k>-.05&&k<1.05&&Math.hypot(x-a[0]-dx*k,z-a[1]-dz*k)<w-.4}),
+ back:()=>{const s=spots.landing;hooks.drop(OX+s[0],s[2],s[1]+.05,s[3],'muspelheim')},
+ words:{name:'Muspelheim',war:'Muspelheim makes war on %',goal:'Beat the fire giants back',more:['More of them are coming','The whole host is coming'],next:'The next wave is coming',wait:'They wait for you on the ground',rises:'Surtur himself is coming',lord:'Beat Surtur',calls:'Surtur calls his giants',won:'Surtur goes back into the fire. For now.',turns:'They have lost sight of you. They will be back.',down:'You come to yourself at the way in. They know that you are here.',seen:'They have seen you',patrol:'Beat the patrol, or get away from it',away:'You have shaken them off',beat:'The patrol is beaten'}});
 self.MusDbg={Folk,look,X,A,Q,rooms,fires,lamps,glows,solids,S,floorAt,spots,L_,group,thins,roomAt,lodK,floors};

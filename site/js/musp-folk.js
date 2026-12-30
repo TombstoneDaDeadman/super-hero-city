@@ -4,6 +4,7 @@ import * as T from 'three';
 import {C,RNG,clamp,lerp} from './util.js';
 import {Crowd,v28,adopt,load as loadPeople,ease,loiter,glance} from './wardrobe.js';
 import {pl} from './player.js';
+import {pose} from './realmwar.js';
 import * as Q from './musp-land.js';
 import * as Surt from './surtur.js';
 const PI=Math.PI,R=RNG(9091),OX=19000;
@@ -45,9 +46,12 @@ const P=[0,0];function at(p){const W=p.way,s=clamp(p.s,0,W.L.at(-1)),i=Math.min(
 /** they do not run: a hard blow close by knocks them over, the rest turn and stare */
 export function scare(x,z,Rr=22,hard=0,y=null){for(const p of folk){if(y!=null&&Math.abs((p.y??0)-y)>9)continue;const d=Math.hypot(p.x-x,p.z-z);if(d>Rr||p.sit)continue;p.t=R.r(3,5);p.at=[x,z];if(d<hard*.8&&!p.fall)p.fall=2.6}}
 const M=new T.Matrix4(),E=new T.Euler(),Qt=new T.Quaternion(),V=new T.Vector3(),SC=new T.Vector3(),HOLD={spear:13,axe:13,block:25,smith:23};
+/** one of them who fights: realmwar.js says where he is and what he does */
+function fighter(p,dt,ex,ey,ez){const f=pose(p,OX),v=f.sv||0,w=v/p.h,rate=(4.4+w*2.2)*.84;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*7));p.fall=0;if(!(f.sc>.02))return;const D=Math.hypot(p.x-ex,p.y+2-ey,p.z-ez);M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h*f.sc));const po=ease(p,f.po??29,dt,v,rate,0);if(D<420)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?3:0),p)}
 export function step(dt,time,cam,hx,hz){if(!crowd)return;Surt.step(dt,time,cam,hx,hz);crowd.begin(cam);crowd.ox=OX;troop+=dt;const ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z;
- for(const p of folk){let v=0;p.t=Math.max(0,p.t-dt);const dx=hx-(p.x??1e4),dz=hz-(p.z??1e4),d=Math.hypot(dx,dz),up=pl.y-(p.y??0),near=d<14&&Math.abs(up)<6,turn=(a,k)=>{a-=p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*k)};
+ for(const p of folk){if(p.out)continue;if(p.foe){fighter(p,dt,ex,ey,ez);continue}let v=0;p.t=Math.max(0,p.t-dt);const dx=hx-(p.x??1e4),dz=hz-(p.z??1e4),d=Math.hypot(dx,dz),up=pl.y-(p.y??0),near=d<14&&Math.abs(up)<6,turn=(a,k)=>{a-=p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*k)};
   if(p.fall>0)p.fall-=dt;
+  else if(p.wary>0&&!p.sit){/* there is a fight, and it is somebody else's turn */p.wary-=dt;p.pose=p.look<.3&&Math.sin(time*.7+p.i)>.55?36:29;turn(Math.atan2(dx,-dz),4)}
   else if(p.way){v=p.sp;if(p.t>0){v=0;turn(p.at?Math.atan2(p.at[0]-p.x,-(p.at[1]-p.z)):Math.atan2(dx,-dz),4)}else p.at=null;p.pose=0;
    if(v){p.s+=p.d*v*dt;const L=p.way.L.at(-1);if(p.s<0||p.s>L){p.s=clamp(p.s,0,L);p.d=-p.d}const X0=p.x,Z0=p.z,a=at(p);p.x=a[0];p.z=a[1];if(X0!=null&&Math.hypot(p.x-X0,p.z-Z0)>1e-4)turn(Math.atan2(p.x-X0,-(p.z-Z0)),4.5)}
    if(!p.t&&near&&d<9&&p.look<.35&&!p.seen){p.seen=1;p.t=R.r(2.5,5)}if(d>70)p.seen=0}
@@ -58,7 +62,7 @@ export function step(dt,time,cam,hx,hz){if(!crowd)return;Surt.step(dt,time,cam,h
   if(p.way&&near&&d<2.2&&v)p.u=clamp(p.u+(p.u<.5?-1:1)*dt*.5,0,1);
   if(pl.speed>30&&d<1.6&&Math.abs(up)<3.5&&!p.fall&&!p.sit)p.fall=2.6;
   const g=p.ry??where(p.x,p.z);p.y=p.y==null||Math.abs(p.y-g)>3?g:lerp(p.y,g,Math.min(1,dt*9));
-  const w=v/p.h,rate=(4.4+w*2.2)*.86;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*6));const hold=HOLD[p.job];let po=hold&&!p.sit&&(p.pose===0||hold>13||p.pose>=10)?hold:p.pose;if(p.job==='sword'&&p.pose>=10&&p.pose!==14)po=0;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*4,p.fall*1.5),0,1);
+  const w=v/p.h,rate=(4.4+w*2.2)*.86;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*6));const hold=HOLD[p.job];let po=hold&&!p.sit&&p.pose<29&&(p.pose===0||hold>13||p.pose>=10)?hold:p.pose;if(p.job==='sword'&&p.pose>=10&&p.pose!==14)po=0;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*4,p.fall*1.5),0,1);
   M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));const D=Math.hypot(p.x-ex,p.y+2-ey,p.z-ez);po=ease(p,po,dt,v,rate,p.fall>0||p.smith||p.rank&&d>9||p.look>.85?0:glance(p,dx,dz,d,p.post?34:18));
   if(D<360)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?3:0),p)}
  crowd.end()}

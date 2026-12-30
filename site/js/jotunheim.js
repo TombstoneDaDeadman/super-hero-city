@@ -9,6 +9,7 @@ import * as X from './jotun-mat.js';
 import * as Q from './jotun-land.js';
 import {JK,m,c,links,linkGeo,pineGeo,boulderGeo,V3,PI} from './jotun-kit.js';
 import {pl} from './player.js';
+import * as War from './realmwar.js';
 import * as Folk from './jotun-folk.js';
 import {slices,warm} from './realm.js';
 const {OX,A}=X,{TY,AX,EX,EY,SEG,NS,Z0,ZN,GS,RUN,STS,SW,SR,VOID,PLAZA,GATE,HALL,THRONE,CAVE,TUN,CRY,LAKE,PROM,LAND}=Q;export {OX,X};
@@ -320,4 +321,8 @@ export const waterNear=()=>0;
 /** a map of the realm: draws into a canvas context, one unit per metre */
 export function map(q){const s=5;for(let z=-560;z<480;z+=s)for(let x=-330;x<220;x+=s){const y=level(x+s/2,z+s/2),b=Q.built(x+s/2,z+s/2);q.fillStyle=y<=-59?'#2d7f8c':y<-22?'#5fb4c0':b!=null?`hsl(215 9% ${34+b*.42}%)`:z<-284&&x<8&&y<80?'#a9dbe3':z>150&&Q.lakeR(x,z)<1?'#8cc9d6':Q.column(...Q.cell(x,z,Q.RF),false)?`hsl(215 14% ${clamp(20+y*.22,18,62)}%)`:'#dfe7f0';q.fillRect(x,z,s+.5,s+.5)}q.fillStyle='#6d5a48';for(const r of rooms)q.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);q.strokeStyle='#b9bfc9';for(const b of Q.BRIDGES){q.lineWidth=b.w*2;q.beginPath();q.moveTo(AX[0][b.s],mz(b.s));q.lineTo(EX[0][b.s],mz(b.s));q.stroke()}q.lineWidth=13;q.beginPath();q.moveTo(GATE.x,PLAZA.z0);q.lineTo(GATE.x,GATE.z);q.stroke();q.fillStyle='#ff9e3d';q.beginPath();q.arc(HOME.x-OX,HOME.z,6,0,7);q.fill()}
 export const PLACES=[['The valley, and the way home','landing'],['The hall by the lake','hall'],['The ice cave','cave'],['The market terrace','city'],['The forge yard','forge'],['The great gate','gate']];
-self.JotunDbg={X,A,Q,rooms,fires,lamps,solids,S,level,spots,loads,group};
+// ---- a truce holds between the giants and Asgard, for Odin and everyone else. Thor is another matter: whoever sees him comes for him. See realmwar.js ----
+War.realm('jotunheim',{OX,folk:Folk.folk,floor:floorAt,ice:1,deep:-30,stance:h=>h==='thor'?'patrol':null,who:['warrior','shield','guard','man'],party:4,most:6,total:11,hot:(x,z)=>floorAt(x,z,pl.y+3)<-8,
+ back:()=>{const s=spots.landing;hooks.drop(OX+s[0],s[2],s[1]+.05,s[3],'jotunheim')},
+ words:{name:'Jotunheim',war:'Jotunheim makes war on %',goal:'Beat the giants back',more:['More of them are coming','More of them are coming'],next:'More of them are coming',wait:'They wait for you on the ground',won:'The giants draw back. For now.',turns:'They have lost sight of you.',down:'You come to yourself where you came in.',seen:'The giants have not forgotten Thor',patrol:'Beat the giants back, or get away from them',away:'You have shaken them off',beat:'They leave you alone. For now.'}});
+self.JotunDbg={Folk,floorAt,X,A,Q,rooms,fires,lamps,solids,S,level,spots,loads,group};
