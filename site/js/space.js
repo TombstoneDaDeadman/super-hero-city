@@ -43,7 +43,7 @@ export const dome=new T.ShaderMaterial({uniforms:{...M.U,...U},side:T.BackSide,d
   vec3 sky=skyCol(normalize(vec3(d.x,max(d.y+sqrt(2.*uAlt/RE)*.85,0.),d.z)));
   if(hit){float t=c/(-b+sqrt(disc));near=min(near,t);vec3 p=uE+d*t,N=normalize(p+vec3(0.,RE,0.));vec2 m=onMap(N);float r=length(m),mu=max(dot(N,-d),0.);float sl=dot(N,uSS),lit=smoothstep(-.1,.28,sl);
    // land and sea: our river mouth in the middle, made-up coasts everywhere else
-   vec2 w=vec2(fbm(m*.05+1.7),fbm(m*.05+9.2));float n=fbm(m*.028+w*.9+4.)+.22*fbm(m*.3)+.08*fbm(m*1.7)-.19;float riv=.18*fbm(m*.9)+.1;float home=abs(m.x-clamp(m.x,0.,1.05)+.1+sin(m.y*.38)*.9*smoothstep(1.8,6.,abs(m.y)))>max(.4,1.05+riv+max(0.,m.y-2.)*.55-max(0.,-m.y-1.4)*.25)?.62:.3;n=mix(n,home+(n-.45)*.25,smoothstep(16.,5.,r));
+   vec2 w=vec2(fbm(m*.05+1.7),fbm(m*.05+9.2));float n=fbm(m*.028+w*.9+4.)+.22*fbm(m*.3)+.08*fbm(m*1.7)-.19;float riv=.18*fbm(m*.9)+.1;float home=abs(m.x-clamp(m.x,-1.27,1.05)+.1+sin(m.y*.38)*.9*smoothstep(1.8,6.,abs(m.y)))>max(.4,1.05+riv+max(0.,m.y-2.)*.55-max(0.,-m.y-1.4)*.25)?.62:.3;n=mix(n,home+(n-.45)*.25,smoothstep(16.,5.,r));
    float land=smoothstep(.485,.497,n);float hgt=fbm(m*.45+w*2.);float lat=abs(N.z);vec3 g=mix(vec3(.045,.075,.028),vec3(.16,.13,.07),smoothstep(.4,.66,fbm(m*.09+w)+.12*hgt));g=mix(g,vec3(.10,.105,.06),smoothstep(3.,8.,r)*0.+.25);g=mix(g,vec3(.10,.088,.026),smoothstep(12.,4.,r)*.8);g*=.65+.8*hgt;g=mix(g,vec3(.7),smoothstep(.72,.8,lat+.1*hgt));
    vec3 sea=mix(vec3(.004,.016,.04),vec3(.012,.05,.075),smoothstep(.40,.485,n));vec3 sc=mix(vec3(1.,.5,.25),vec3(1.,.97,.92),smoothstep(0.,.35,sl))*4.;vec3 s=mix(sea,g,land)*lit*sc*(.15+max(sl,0.));vec3 H=normalize(uSS-d);s+=(1.-land)*sc*lit*pow(max(dot(N,H),0.),120.)*.7;
    // towns at night
