@@ -68,7 +68,7 @@ export function change(n){const was=suitOf('vigil');if(n===was||!suits||suits.le
 export const inCases=()=>suits?.map(f=>f.suit);
 function wardLabel(){const e=$('#ward'),n=suitOf('vigil');e.querySelector('b').textContent=S.suits[n].name;e.querySelector('i').textContent=`Suit ${n+1} of ${S.suits.length}`}
 /** in front of a case: he turns round, the camera looks at him, and he tries on one suit after the other */
-export function wardrobe(){const Z=clamp(pl.z-den.Z,1.45,4.95),i=Math.round((Z-1.45)/1.75);pl.x=den.X+Rm.BW-2.35;pl.z=den.Z+1.45+i*1.75;pl.vx=pl.vy=pl.vz=0;const was=[Math.PI/2,-.04];pl.yaw=pl.face=-Math.PI/2;S.view={ward:true,q:place(CAMS[S.big]),yaw:.32,pitch:0,fov:46,was,t:0};document.body.classList.add('cctv');$('#ward').hidden=false;wardLabel();Sfx.cue('ui',.3,.9)}
+export function wardrobe(){const Z=clamp(pl.z-den.Z,1.45,4.95),i=Math.round((Z-1.45)/1.75);pl.x=den.X+Rm.BW-2.15;pl.z=den.Z+1.45+i*1.75;pl.vx=pl.vy=pl.vz=0;const was=[Math.PI/2,-.04];pl.yaw=pl.face=-Math.PI/2;S.view={ward:true,q:place(CAMS[S.big]),yaw:.32,pitch:0,fov:46,was,t:0};document.body.classList.add('cctv');$('#ward').hidden=false;wardLabel();Sfx.cue('ui',.3,.9)}
 const other=d=>{const n=S.suits.length;change((suitOf('vigil')+d+n)%n)};
 // ---- what the screens show ----
 const TW=5,TH=4;let ui,uiT=0,uiN=0;
@@ -109,7 +109,7 @@ export function street(){if(!mine()||pl.up||pl.ride||pl.swim||pl.fly||pl.under||
     room has been seen all round. Otherwise the game would stop for each of them while he looks about */
 async function rehearse(){if(S.seen||self.__shots)return;S.seen=true;const {R,scene}=c,wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);await wait(S.dressed,6000);
  for(const rt of new Set([feed.rt,c.rt()])){const was=R.getRenderTarget();let j;try{R.setRenderTarget(rt);j=R.compileAsync(scene,c.cam)}finally{R.setRenderTarget(was)}await wait(j.catch(()=>{}),6000)}
- const yaw=pl.yaw;S.fill=CAMS.length+1;const t=performance.now();while(S.fill>0&&S.on&&performance.now()-t<5000){pl.yaw=yaw+S.fill/(CAMS.length+1)*Math.PI*2;await new Promise(r=>requestAnimationFrame(r))}S.fill=0;pl.yaw=yaw}
+ /* for these frames he wears another suit, so that changing is ready too */const suit=suitOf('vigil');wearIt('vigil',suit?0:1);const yaw=pl.yaw;S.fill=CAMS.length+1;const t=performance.now();while(S.fill>0&&S.on&&performance.now()-t<5000){pl.yaw=yaw+S.fill/(CAMS.length+1)*Math.PI*2;await new Promise(r=>requestAnimationFrame(r))}S.fill=0;pl.yaw=yaw;wearIt('vigil',suit)}
 /** called by main.js whenever he is somewhere else */
 export function left(){training(false);if(S.view)leave();S.on=false}
 // ---- the punching bag ----
