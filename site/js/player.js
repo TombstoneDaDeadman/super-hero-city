@@ -26,7 +26,7 @@ function solids(x,z){list.length=0;if(Sp.S.mode&&Sp.S.mode!==4)return list;if(pl
   for(const o of near(x,z)){if(o.b&&!pl.bike&&active.has(o.b.id)){continue}if(inR(o,x,z,3))list.push(o)}
   if(/* a motorcycle stays out of the rooms */!pl.bike)for(const a of active.values())if(x>a.b.x0-3&&x<a.b.x1+3&&z>a.b.z0-3&&z<a.b.z1+3){for(const c of a.col)if(inR(c,x,z,2))list.push(c);
     for(const w of a.shell)if(inR(w,x,z,2))list.push(w)}
-  for(const c of cars){if(Math.abs(c.pos[0]-x)<5&&Math.abs(c.pos[2]-z)<5){const L=c.k===2?3.2:2.3,q=c.l.axis==='z';list.push({car:1,x0:c.pos[0]-(q?.95:L),x1:c.pos[0]+(q?.95:L),z0:c.pos[2]-(q?L:.95),z1:c.pos[2]+(q?L:.95),y0:c.pos[1]-.3,y1:c.pos[1]+(c.k===2?2.9:1.5)})}}
+  for(const c of cars){if(Math.abs(c.pos[0]-x)<5&&Math.abs(c.pos[2]-z)<5){const L=c.k===3?1.1:c.k===2?3.2:2.3,w=c.k===3?.45:.95,q=c.l.axis==='z';list.push({car:1,x0:c.pos[0]-(q?w:L),x1:c.pos[0]+(q?w:L),z0:c.pos[2]-(q?L:w),z1:c.pos[2]+(q?L:w),y0:c.pos[1]-.3,y1:c.pos[1]+(c.k===2?2.9:1.5)})}}
   return list}
 /** the solid part of an active building's ground floor outside its furnished room */
 export function shellOf(b,room){const y0=b.y-3,y1=b.y+b.gh,o=[];const f=(x0,z0,x1,z1)=>{if(x1-x0>.02&&z1-z0>.02)o.push({x0,z0,x1,z1,y0,y1})};const fd=b.dir,x0=room.x0,x1=room.x1,z0=room.z0,z1=room.z1;

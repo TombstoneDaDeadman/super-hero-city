@@ -6,7 +6,7 @@ import {Builder,C,tint,RNG,lerp,clamp,smooth,rectSub} from './util.js';
 import * as P from './plan.js';
 import {world,lod,chunk,addMesh,drape,curb,solid,box,building,sign,solidsNear,bridgeY} from './build.js';
 import {outdoor,road,parkMat} from './shaders.js';
-import {scatter,shape,mk,joinTraffic,park,lights,PAINT} from './props.js';
+import {scatter,shape,mk,joinTraffic,park,kerbBikes,lights,PAINT} from './props.js';
 import {onPath} from './woods.js';
 import {farShore,courts} from './shore.js';
 import {clutter} from './clutter.js';
@@ -217,9 +217,9 @@ function street(){const H=[],BN=[],MB=[],SG=[],KS=[],ME=[],BG=[],PLt=[],CF=[],PK
  for(const [x0,z0,x1,z1] of lines){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2)),r=z0===z1?0:Math.PI/2;let run=null;for(let i=0;i<n;i++){const x=lerp(x0,x1,(i+.5)/n),z=lerp(z0,z1,(i+.5)/n);if(!free(x,z,.2))continue;const y=G(x,z)+.1;boards.push({x,z,y,r,s:L/n/2,h:2*n/L});const h=L/n/2;box(x-(r?.05:h),y-.4,z-(r?h:.05),x+(r?.05:h),y+1.75,z+(r?h:.05))}void run}
  const near=(k,l,d,c)=>l.length&&scatter(typeof k==='string'?shape(k):k,l,d,c);near('t1',trees[0],900);near('t2',trees[1],900);near('t3',trees[2],900);near('lamp',lampL,900);near('park',parkL,500);near('hydrant',H,160);near('bin',BN,160);near('mail',MB,160);near('kiosk',KS,260);near('bench',bench,220);near('signal',SG,520);near('meter',ME,130,false);near('bags',BG,170);near('planter',PLt,200);near('cafe',CF,150);
  near(stoop(6,1.02),stoops,420);near(stoop(4,.68),lowst,360);near(ironPanel(),iron,150,false);near(picketPanel(),picket,220,false);near(ironPost(),ends,150,false);near(picketPost(),posts,220,false);picket.length=posts.length=0;near(boardPanel(),boards,330,false);near(shedGeo(),sheds,300);
- park(PK);const dd=()=>false;clutter(scatter,{segs,trees:trees.flat().filter(t=>t.street),lamps:[],free:(x,z,r=1.6)=>free(x,z,Math.min(r,1.2)),dd,post,list:houses,seed:777});
+ kerbBikes(PK,segs.filter(s=>!(s[5]!==0&&Math.abs(s[1]-302)<16&&s[0]<1100)),(x,z)=>free(x,z,.5),.28,777);park(PK);const dd=()=>false;clutter(scatter,{segs,trees:trees.flat().filter(t=>t.street),lamps:[],free:(x,z,r=1.6)=>free(x,z,Math.min(r,1.2)),dd,post,list:houses,seed:777});
  const I_=lights(lampL,parkL,PK,houses);lod.push({m:I_,c:new T.Vector3(1450,8,140),r:860,d:420});
- PK.slice(0,3).forEach((a,k)=>loose('car'+k,a));loose('tree',trees.flat());loose('hydrant',H);loose('bin',BN);loose('mailbox',MB);loose('kiosk',KS);loose('bench',bench);loose('meter',ME);loose('bags',BG);loose('planter',PLt);loose('cafe',CF)}
+ PK.forEach((a,k)=>loose('car'+k,a));loose('tree',trees.flat());loose('hydrant',H);loose('bin',BN);loose('mailbox',MB);loose('kiosk',KS);loose('bench',bench);loose('meter',ME);loose('bags',BG);loose('planter',PLt);loose('cafe',CF)}
 /** cars: both ways on the avenues and Bridge St, one way on the side streets, and over the bridge */
 function traffic(){const L=[],O={taxi:.1};for(let i=0;i<NB;i++){const st=[];for(let j=0;j<=NR;j++)if(!(i===0&&j===MAIN))st.push([S[j].z,S[j].road]);for(const d of[-1,1])L.push(mk('z',BX[i]-d*2.1,S[0].z,S[NR].z,d,st,i===4||i===1?11:8,{...O,v:10}))}
  for(let j=0;j<=NR;j++){if(j===MAIN)continue;let c=0;while(c<NB-1){if(!I.strAt(j,c)){c++;continue}let e=c;while(e<NB-1&&I.strAt(j,e))e++;const st=[];for(let i=c;i<=e;i++)st.push([BX[i],ROAD]);L.push(mk('x',S[j].z,BX[c],BX[e],j%2?1:-1,st,Math.max(1,Math.round((BX[e]-BX[c])/190)),{...O,v:7.5}));c=e}}
