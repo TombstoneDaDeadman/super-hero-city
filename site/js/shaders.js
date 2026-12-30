@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {STY} from './plan.js';
 const c3=h=>new T.Color(h),d3=(az,el)=>{const a=az*Math.PI/180,e=el*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e))};
-export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},/* the same for Brickhaven, which has its own part of the sheet; uFI: 1 in the city */uFN:{value:new T.Matrix4()},/* and for Blackwater Island */uFO:{value:new T.Matrix4()},uFI:{value:0},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()},/* hub of the big wheel */uHub:{value:new T.Vector3()},/* flash of a firework: where and how bright */uFlP:{value:new T.Vector3(0,99,0)},uFlC:{value:c3('#000')},/* boats under way: x, z, heading, strength of wake */uBo:{value:Array.from({length:10},()=>new T.Vector4())}};
+export const U={uZen:{value:c3('#000')},uMid:{value:c3('#000')},uHor:{value:c3('#000')},uGlow:{value:c3('#000')},uSun:{value:new T.Vector3(0,1,0)},uNight:{value:0},uLit:{value:0},uTime:{value:0},uFog:{value:.0004},uAct:{value:new Array(12).fill(-1)},uCloud:{value:c3('#fff')},uDetail:{value:1},/* 1: the reflection pass reads what mirrors from the alpha; 0: drawn straight to the page, which must be solid */uMir:{value:1},uDay:{value:1},uPool:{value:1},uFS:{value:null},uFM:{value:new T.Matrix4()},/* the same for Brickhaven, which has its own part of the sheet; uFI: 1 in the city */uFN:{value:new T.Matrix4()},/* and for Blackwater Island */uFO:{value:new T.Matrix4()},uFI:{value:0},uFD:{value:.0003},uFC:{value:new T.Vector4(0,0,130,0)},uVeil:{value:0},uDeck:{value:0},uCut:{value:0},uHigh:{value:0},uPk:{value:new T.Vector4()},/* hub of the big wheel */uHub:{value:new T.Vector3()},/* flash of a firework: where and how bright */uFlP:{value:new T.Vector3(0,99,0)},uFlC:{value:c3('#000')},/* boats under way: x, z, heading, strength of wake */uBo:{value:Array.from({length:10},()=>new T.Vector4())}};
 /* weather: wetness, lying snow, falling rain, wind; gloom of the clouds, a flash behind them, the city's heights from above */Object.assign(U,{uWx:{value:new T.Vector4()},uGlo:{value:0},uFla:{value:0},uTop:{value:null},/* white-out of a blizzard */uWhi:{value:0},/* where the wind blows to */uWd:{value:new T.Vector2(.86,.5)}});
 export const TOP={x:-2030,z:-1030,w:4040,d:2060,y:459,h:470,glsl:'float topY(vec2 p){vec2 q=(p-vec2(-2030.,-1030.))/vec2(4040.,2060.);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return -11.;return 459.-texture2D(uTop,vec2(q.x,1.-q.y)).r*470.;}'};
 export const PRESETS=[
@@ -12,7 +12,7 @@ export const PRESETS=[
  {name:'Night',zen:'#050a18',mid:'#0d172e',hor:'#2a2f49',glow:'#33304a',cloud:'#1a2036',sun:d3(45,40),si:.4,sc:'#9db6ff',hemi:.9,hs:'#5a6ca4',hg:'#3a3238',night:1,lit:.44,exp:1.7,fog:.00038}];
 export const moonU={};
 export const COMMON=/*glsl*/`
-uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uDay,uVeil,uCut,uHigh;uniform vec4 uPk;uniform vec3 uFlP,uFlC;
+uniform vec3 uZen,uMid,uHor,uGlow,uSun,uCloud;uniform float uNight,uLit,uTime,uFog,uDetail,uMir,uDay,uVeil,uCut,uHigh;uniform vec4 uPk;uniform vec3 uFlP,uFlC;
 /* atan(0,0) is undefined and gives a broken pixel on some graphics cards */float ang(float y,float x){return abs(x)+abs(y)<1e-6?0.:atan(y,x);}
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -51,7 +51,7 @@ export function patch(m,key,o){const wx=!/^(water|moon|dglass|led|ph|vg|mg|cape|
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;')
-   .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=haze(clamp(gl_FragColor.rgb,0.,14.),vWP);'+(m.transparent?'':'gl_FragColor.a=1.-gW;'))};return m}
+   .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=haze(clamp(gl_FragColor.rgb,0.,14.),vWP);'+(m.transparent?'':'gl_FragColor.a=1.-gW*uMir;'))};return m}
 const VA='attribute vec2 aM;varying vec2 vM;',VB='\nvM=aM;';
 // ---- outdoor surfaces ----
 export const outdoor=patch(new T.MeshStandardMaterial({vertexColors:true}),'outdoor',{vd:VA,vc:VB,fd:'varying vec2 vM;uniform vec3 uHub;',fc:/*glsl*/`

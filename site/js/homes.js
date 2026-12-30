@@ -12,7 +12,8 @@ export const HOMES=[
  {hero:'stretch',name:'Elastic Man’s lab',place:'Works, Brickhaven',floor:0,b:by(1101,521,b=>b.type==='factory'&&b.dir===0)},
  {hero:'magic',name:'Sigil’s brownstone',place:'Linden Square, Brickhaven',floor:0,b:by(1396,0,b=>b.type==='home'&&b.dir===1&&b.W>8&&b.top-b.y>12)},
  {hero:'speed',name:'Afterburn’s apartment',place:'Old Town',floor:6,b:by(384,435,b=>b.type==='apts'&&b.W>12)},
- {hero:'freya',name:'Freya’s penthouse',place:'Sentinel Park',floor:13,b:by(-210,-109,b=>b.type==='apts'&&b.dir===2)}];
+ {hero:'freya',name:'Freya’s penthouse',place:'Sentinel Park',floor:13,b:by(-210,-109,b=>b.type==='apts'&&b.dir===2)},
+ {hero:'vigil',name:'Blackline’s hideout',place:'Foundry District',floor:-1,b:()=>P.buildings.find(b=>b.hide)}];
 const found=e=>{if(typeof e.b==='function')e.b=e.b();if(e.b)(e.b.homes||=[]).push(e);return e.b};
 let ready=false;
 /** one more home. Works before and after the city is planned */

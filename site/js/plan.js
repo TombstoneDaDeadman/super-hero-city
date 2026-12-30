@@ -124,6 +124,7 @@ export function layout(){
    else{const hf=(x,z)=>62+130*Math.exp(-(x*x/42000+(z-790)**2/16000));(rnd.c(.5)?bigLots:midLots)(B,{n:[2,4],make:towerMk(hf,[1,1,3,3,2,5,6,0])})}}
   B.b=buildings.slice(first);
   if(!B.polys){let y=[[B.x0,B.z0,B.x1,B.z1]];for(const b of B.b)y=rectSub(y,[b.x0,b.z0,b.x1,b.z1]);B.yards=y}}
+ /* Blackline's place, see hideout.js: the cast-iron house in the Foundry District */{const b=buildings.find(b=>b.name==='Foundry House'&&b.dir===1&&b.style===4&&b.x1<0&&b.z0>380&&b.z1<456);if(b)b.hide=true}
  return{buildings,blocks}}
 
 /** local frame of a building: x to the right along the front, z inward from the front wall (seen by someone facing the door) */
@@ -133,4 +134,5 @@ export function front(b){const W=b.W,h=b.gh-.35,rw=Math.min(W-.7,b.special==='to
   const dw=big?1.6:.95,dh=big?2.9:2.5,top=b.type==='home'?2.75:3.15,door={x0:c-dw,x1:c+dw,y1:dh},glass=[];
   if(b.type==='home'){const w=1.1;for(const s of[-1,1]){const m=c+s*(dw+(W/2-dw)/2);if(W/2-dw>1.8)glass.push([m-w/2,.8,m+w/2,2.7])}}
   else if(b.type!=='church'&&b.type!=='cells'){const e=.35,n=Math.max(1,Math.round((rw/2-dw-.25)/2.6));for(const s of[0,1]){const a=s?c+dw+.25:rx+e,z=s?rx+rw-e:c-dw-.25,w=(z-a)/n;if(w>.5)for(let k=0;k<n;k++)glass.push([a+k*w+.06,b.type==='warehouse'||b.type==='factory'?1.4:.5,a+(k+1)*w-.06,top])}}
+  /* the workshop that hides Blackline's place: a plain door, a few grimy panes, a roller door that is always down */if(b.hide){door.x0=c-.95;door.x1=c+.95;door.y1=2.5;glass.length=0;for(let k=0;k<3;k++)glass.push([.9+k*2,1.05,2.78+k*2,3.1]);return{door,glass,rx,rw,D,h,top,roll:[10.2,0,15.6,3.25]}}
   return{door,glass,rx,rw,D,h,top}}
