@@ -11,10 +11,10 @@ const FD=(inst)=>/*glsl*/`varying vec2 vM;${inst?'varying float vCut,vSd;':''}un
  /* three strands that pass over and under each other; x along, y from -1 to 1 */
  float knot(vec2 p){float best=-2.,h=0.;for(int i=0;i<3;i++){float t=6.2832*(p.x/1.7+float(i)/3.),y=sin(t)*.50,s=cos(t)*.50*6.2832/1.7*.55;float d=abs(p.y-y)/sqrt(1.+s*s)/.17;if(d<1.){float z=sin(t*2.)*.5,q=sqrt(1.-d*d);if(z+q*.3>best){best=z+q*.3;h=q*(.75+.25*z);}}}return max(h,smoothstep(.80,.86,abs(p.y))*.8);}
 `;
-const FC=(inst)=>/*glsl*/`
- vec3 P=vWP-vec3(${OX}.,0.,0.),N=normalize(vWN);float D=distance(cameraPosition,vWP);
+const FC=(inst,o={})=>/*glsl*/`
+ vec3 P=vWP-vec3(${o.ox??OX}.,0.,0.),N=normalize(vWN);float D=distance(cameraPosition,vWP);
  ${inst?`if(uBreak>.5&&vCut<9000.){float ed=vCut-vWP.y+(vn(vec2(ang(N.z,N.x)*2.6,vCut))-.5)*9.+(vn(vec2(ang(N.z,N.x)*9.,vCut))-.5)*3.;if(ed<0.)discard;gE+=mix(vec3(1.1,.62,.2)*.5,vec3(.9,.14,.03),uDark)*exp(-ed*1.8)*step(.45,vn(vWP.xz*.4+vWP.y*.2));}`:''}
- float nr=1.-smoothstep(18.,70.,D),mi=1.-smoothstep(120.,420.,D);int m=int(vM.x+.5);float e=vM.y;vec3 c=diffuseColor.rgb;float hh=0.;bool flat_=abs(N.y)>.7;
+ float nr=1.-smoothstep(18.,70.,D),mi=1.-smoothstep(120.,420.,D);int m=int(vM.x+.5);${o.room?'bool rm_=m>=64;if(rm_)m-=64;':''}float e=vM.y;vec3 c=diffuseColor.rgb;float hh=0.;bool flat_=abs(N.y)>.7;
  vec3 TT=normalize(vec3(N.z+1e-5,0.,-N.x));float u=dot(P,TT),v=P.y;vec2 q=flat_?P.xz:vec2(u,v);float fw=max(max(fwidth(q.x),fwidth(q.y)),1e-5);vec3 V=normalize(vWP-cameraPosition);bool stone=m==0||m==2||m==9||m==11||m==12||m==17;
  if(m==0){ // white ashlar: long and short blocks in courses, chisel marks, worn corners, water stains
   if(e>0.){u=ang(N.z,N.x)*e;if(flat_)q=P.xz;else q=vec2(u,v);}
@@ -85,6 +85,7 @@ const FC=(inst)=>/*glsl*/`
  }else if(m==21){ // cast metal of the statues and fittings; e says how open a spot is: worn bright on the edges, dark and green in the hollows
   float n=vn(P.xz*1.9+P.y*2.3)*.6+vn(vec2(u*6.,v*5.))*.4,ho=1.-smoothstep(.04,.50,e+.10*(n-.5)),ed=smoothstep(.80,1.,e);float dr=smoothstep(.55,.8,vn(vec2(u*3.1,v*.22)))*(.3+.7*ho);c*=(.34+.72*smoothstep(.0,.95,e))*(.88+.24*n);c=mix(c,vec3(.10,.17,.13),clamp(ho*.35+dr*.22,0.,.5)*(1.-.5*uDark));c*=1.+.28*ed;
   gM=.86-.4*ho;gR=.40+.14*n+.30*ho;hh=nr*(vn(P.xy*31.+P.z*23.)*.0016+vn(P.zy*9.)*.002);vec3 R=reflect(V,normalize(N+vec3(vn(q*3.)-.5,vn(q*3.+7.)-.5,0.)*.07));gE+=envA(R)*c*(.42+.4*pow(1.-abs(dot(V,N)),3.))*mix(1.,.3,ho)+c*(uHor*.27+uMid*.36)*(.55+.45*N.y)*(.35+.65*e);
+${o.mats||''}
  }else{ // broken stone
   c*=.7+.45*fbm(q*.9)+nr*.2*(vn(q*19.)-.5);hh=nr*(fbm(q*2.1)*.09+vn(q*11.)*.02);gR=.9;}
  if(stone&&uBreak>0.){ // fractures run between uneven cells, in patches; a few still hold the fire that made them
@@ -93,20 +94,22 @@ const FC=(inst)=>/*glsl*/`
    float wd=(.004+.013*vn(q*.8))*pt,k=(1.-smoothstep(wd,wd+.004+fw*.30,eg))*pt;float hot=smoothstep(.60,.72,vn(q*.06+40.))*smoothstep(.5,.75,vn(q*.31+4.));
    c*=1.-.16*pt*uDark*(1.-smoothstep(0.,.10,eg));c=mix(c,mix(GOLD*.8,vec3(.012,.010,.012),uDark),k);gM=mix(gM,.9*(1.-uDark),k);gE+=k*mix(GOLD*.5,vec3(2.2,.30,.05)*hot*(.6+.4*sin(uTime*1.3+q.x*.2)),uDark);gE+=uDark*vec3(.5,.06,.01)*hot*pt*(1.-smoothstep(0.,.09,eg))*.35;hh-=k*.05*uDark;}}
  // rooms keep the sky's light out; fires give it back
- float ins=0.;for(int i=0;i<12;i++){vec4 b=uIn[i];if(P.x>b.x&&P.x<b.z&&P.z>b.y&&P.z<b.w&&P.y>uIy[i].x&&P.y<uIy[i].y)ins=1.;}
+ float ins=${o.room?'rm_?1.:0.':'0.'};for(int i=0;i<${o.boxes??12};i++){vec4 b=uIn[i];if(P.x>b.x&&P.x<b.z&&P.z>b.y&&P.z<b.w&&P.y>uIy[i].x&&P.y<uIy[i].y)ins=1.;}
  vec3 base=c;if(ins>.5){gIns=1.;c*=.30;gE*=(m==7||m==10||m==16||m==19||m==20)?1.:.35;gW*=.8;}
  vec3 lp=vec3(0.);for(int i=0;i<10;i++){if(uLp[i].w<=0.)continue;vec3 l=uLp[i].xyz-P;float d2=dot(l,l);if(d2>900.)continue;lp+=uLp[i].w*(.18+max(dot(N,l)/sqrt(d2+.01),0.))/(1.+d2*.10);}
- gE+=base*(1.-gM*.6)*lp*vec3(1.,.56,.24)*(.45+1.3*max(ins,uNight));
- {float ff=1.-smoothstep(.02,.10,fw*.5);vec3 dx=dFdx(vWP),dy=dFdy(vWP),r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);vec3 g=(dt<0.?-1.:1.)*(dFdx(hh)*r1+dFdy(hh)*r2)/max(abs(dt),1e-9);float gl=length(g);if(gl>1.1)g*=1.1/gl;gN-=g*max(ff,m==6?.42:0.);}
+ gE+=base*(1.-gM*.6)*lp*vec3(1.,.56,.24)*(.45+1.3*max(ins,uNight));${o.light||''}
+ {float ff=1.-smoothstep(.02,.10,fw*.5);vec3 dx=dFdx(vWP),dy=dFdy(vWP),r1=cross(dy,N),r2=cross(N,dx);float dt=dot(dx,r1);vec3 g=(dt<0.?-1.:1.)*(dFdx(hh)*r1+dFdy(hh)*r2)/max(abs(dt),1e-9);float gl=length(g);if(gl>1.1)g*=1.1/gl;gN-=g*max(ff,m==6${o.far||''}?.42:0.);}
  diffuseColor.rgb=c;`;
-const mk=(key,inst,side)=>patch(new T.MeshStandardMaterial({vertexColors:true,side}),key,{uniforms:A,vd:'attribute vec2 aM;varying vec2 vM;'+(inst?'attribute vec2 aI;varying float vCut,vSd;':''),vc:'\nvM=aM;'+(inst?'vCut=aI.x;vSd=aI.y;':''),fd:'float gS_=0.,gIns=0.;'+FD(inst),fc:FC(inst)});
+const mk=(key,inst,side,A_=A,o)=>patch(new T.MeshStandardMaterial({vertexColors:true,side}),key,{uniforms:A_,vd:'attribute vec2 aM;varying vec2 vM;'+(inst?'attribute vec2 aI;varying float vCut,vSd;':''),vc:'\nvM=aM;'+(inst?'vCut=aI.x;vSd=aI.y;':''),fd:'float gS_=0.,gIns=0.;'+FD(inst)+(o?.fd||''),fc:o?.env?FC(inst,o).replaceAll('envA(',o.env+'('):FC(inst,o)});
 /* the sun does not reach into rooms */const dim=m=>{const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('gFar=farSh(vWP,normalize(vWN));','gFar=gIns>.5?0.:farSh(vWP,normalize(vWN));')};return m};
+/** the same stuff for another place (Valhalla): its own numbers A_, where it stands (o.ox) and materials of its own (o.mats) */
+export const madeFor=(key,A_,o)=>dim(mk(key,false,T.FrontSide,A_,o));
 export const solidMat=dim(mk('asSolid',false,T.FrontSide)),farMat=mk('asFar',true,T.DoubleSide);
 
 // ---- air ----
 const TM='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** sky: clear and bright over the golden city, torn and smoke-black in the fall, dawn while it heals */
-export const sky=new T.ShaderMaterial({uniforms:{...U,...A},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:/*glsl*/`varying vec3 vD;uniform float uDark,uGlo,uFla;${COMMON}
+export const skyOf=A=>new T.ShaderMaterial({uniforms:{...U,...A},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:/*glsl*/`varying vec3 vD;uniform float uDark,uGlo,uFla;${COMMON}
  void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);float h=max(d.y,0.);vec2 p=d.xz/(h+.14);float t=uTime*.004;vec2 w=vec2(fbm(p*.35+t),fbm(p*.35+7.-t));float s=fbm(p*vec2(.8,1.5)+w*2.2+t)+.32*fbm(p*4.1+w*3.)-.16;s+=.22*uDark+uGlo*.4;
   float cl=smoothstep(.50,.92,s)*smoothstep(.0,.14,d.y);vec2 ls=normalize(uSun.xz+1e-4)*.2;float s2=fbm((p+ls)*vec2(.8,1.5)+w*2.2+t)+.32*fbm((p+ls)*4.1+w*3.)-.16+.22*uDark+uGlo*.4;float lt=clamp(.66+(s-s2)*2.4-cl*.2,.2,1.3);
   vec3 cc=mix(uCloud*mix(.5,1.,lt),uGlow*1.3,pow(max(dot(d,uSun),0.),4.)*.6*lt);cc+=vec3(.5,.66,1.)*uFla*.8*lt;c=mix(c,cc,cl*mix(.8,.96,uDark));
@@ -137,7 +140,7 @@ export const fireMat=new T.ShaderMaterial({uniforms:{uTime:U.uTime},transparent:
 export const smokeMat=new T.ShaderMaterial({uniforms:{...U,...A},transparent:true,depthWrite:false,vertexShader:'attribute float aT;varying vec2 vQ;varying float vA,vS;varying vec3 vP;uniform float uTime;void main(){float t=fract(aT+uTime*.018);vec3 b=instanceMatrix[3].xyz+vec3(t*t*60.,t*instanceMatrix[1].y,t*22.*sin(aT*20.));float s=instanceMatrix[0].x*(.5+t*3.2);vQ=position.xy*2.;float a=aT*20.+t*1.4,c=cos(a),n=sin(a);vec4 w=modelMatrix*vec4(b,1.);vP=w.xyz;vec4 v=viewMatrix*w;v.xy+=mat2(c,n,-n,c)*position.xy*s;vA=smoothstep(0.,.08,t)*pow(1.-t,1.3);vS=aT;gl_Position=projectionMatrix*v;}',fragmentShader:/*glsl*/`varying vec2 vQ;varying float vA,vS;varying vec3 vP;${COMMON}
  void main(){float r=length(vQ);if(r>1.)discard;float f=fbm(vQ*1.7+vS*40.);float a=smoothstep(1.,.2,r)*smoothstep(.25,.7,f)*vA*.8;gl_FragColor=vec4(haze(vec3(.030,.024,.026)*(.6+f)+vec3(.35,.05,.015)*pow(vA,3.)*f,vP),a);${TM}}`});
 /** motes of gold in the air, or ash and sparks */
-export const moteMat=new T.ShaderMaterial({uniforms:{...A,uTime:U.uTime,uC:{value:new T.Vector3()},uPx:{value:700}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'uniform vec3 uC;uniform float uTime,uPx,uDark;varying float vA;varying float vK;void main(){vec3 B=vec3(60.,34.,60.);float s=fract(position.x*7.13+position.z*3.7);vec3 p=position*B+vec3(sin(uTime*.3+s*40.)*2.,uTime*mix(.35,1.5,uDark)*(.4+s),cos(uTime*.23+s*31.)*2.);p=mod(p-uC,B)-B*.5+uC;vec4 v=viewMatrix*vec4(p,1.);vK=s;vA=smoothstep(29.,16.,-v.z)*smoothstep(.6,3.,-v.z)*(.35+.65*sin(uTime*(1.+s*2.)+s*50.)*sin(uTime*(1.+s*2.)+s*50.));gl_PointSize=clamp(uPx*(.020+.03*s)/max(-v.z,.1),1.,9.);gl_Position=projectionMatrix*v;}',fragmentShader:`uniform float uDark;varying float vA,vK;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(1.3,.85,.32),vec3(2.4,.45,.08),uDark)*vA*smoothstep(.5,0.,d)*step(vK,mix(.45,.8,uDark)),1.);${TM}}`});
+export const motesOf=A=>new T.ShaderMaterial({uniforms:{...A,uTime:U.uTime,uC:{value:new T.Vector3()},uPx:{value:700}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'uniform vec3 uC;uniform float uTime,uPx,uDark;varying float vA;varying float vK;void main(){vec3 B=vec3(60.,34.,60.);float s=fract(position.x*7.13+position.z*3.7);vec3 p=position*B+vec3(sin(uTime*.3+s*40.)*2.,uTime*mix(.35,1.5,uDark)*(.4+s),cos(uTime*.23+s*31.)*2.);p=mod(p-uC,B)-B*.5+uC;vec4 v=viewMatrix*vec4(p,1.);vK=s;vA=smoothstep(29.,16.,-v.z)*smoothstep(.6,3.,-v.z)*(.35+.65*sin(uTime*(1.+s*2.)+s*50.)*sin(uTime*(1.+s*2.)+s*50.));gl_PointSize=clamp(uPx*(.020+.03*s)/max(-v.z,.1),1.,9.);gl_Position=projectionMatrix*v;}',fragmentShader:`uniform float uDark;varying float vA,vK;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(1.3,.85,.32),vec3(2.4,.45,.08),uDark)*vA*smoothstep(.5,0.,d)*step(vK,mix(.45,.8,uDark)),1.);${TM}}`});
 /** the wound in the sky, as in the comic and the trailer: it opens sideways and bleeds red light */
 export const woundMat=new T.ShaderMaterial({uniforms:{...U,uOpen:{value:0}},transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec2 vQ;void main(){vQ=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:/*glsl*/`varying vec2 vQ;uniform float uOpen;${COMMON}
  float rg(vec2 p){float a=.55,s=0.;for(int i=0;i<4;i++){s+=a*(1.-abs(vn(p)*2.-1.));p=p*2.1+5.3;a*=.5;}return s;}
@@ -147,3 +150,5 @@ export const woundMat=new T.ShaderMaterial({uniforms:{...U,uOpen:{value:0}},tran
 /** where the light ends: the dark outside the realm, with its own cold stars */
 export const voidMat=new T.ShaderMaterial({uniforms:{...U,...A},transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec2 vQ;varying vec3 vP;void main(){vQ=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:/*glsl*/`varying vec2 vQ;varying vec3 vP;uniform float uDark;${COMMON}
  void main(){vec3 d=normalize(vP-cameraPosition);float n=fbm(vQ*vec2(9.,5.)+uTime*.010),n2=fbm(vQ*vec2(21.,11.)-uTime*.016);vec2 e=abs(vQ-.5)*2.;float ed=1.-smoothstep(.34,.95,length(e*vec2(1.,1.))+(n-.5)*.75+(n2-.5)*.3);vec3 c=vec3(.0015,.0025,.008)+vec3(.012,.026,.085)*pow(fbm(d.xy*3.+uTime*.004),3.)*3.;vec2 s=vec2(ang(d.z,d.x)*120.,d.y*130.),i=floor(s);c+=step(.988,h21(i))*(1.-smoothstep(.02,.2,length(fract(s)-.5)))*.7*h21(i+3.);c+=mix(vec3(.9,.58,.2),vec3(1.3,.09,.03),uDark)*exp(-abs(ed-.30)*13.)*.5*n2;gl_FragColor=vec4(c,smoothstep(.08,.55,ed));${TM}}`});
+
+export const sky=skyOf(A),moteMat=motesOf(A);
