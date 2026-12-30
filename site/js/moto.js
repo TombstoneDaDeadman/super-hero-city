@@ -21,7 +21,7 @@ export const TOP=[36,54,78,22];
 /** on: he rides it, out: it stands or rolls somewhere in the world, call: it is on its way to him, indoor: it may ride where it is not a street (the hideout) */
 export const S={on:false,out:false,indoor:false,x:0,y:0,z:0,yaw:0,v:0,vy:0,air:false,call:null};
 /** the list of buttons in the corner while he rides */
-export const KEYS=[['drive','Gas',['W','R2']],['aim','Brake, then reverse',['S','L2']],['boost','Steer',['A D','Left stick']],['dodge','Handbrake: hold it and steer to whip round a corner'],['a3','Hold for turbo'],['jump','Hop. Again in the air: leap off and glide'],['melee','Pistols, they find the target. A kick when someone is beside him'],['tri','Get off'],['s2','Explosive charge'],['s3','Smoke bomb']];
+export const KEYS=[['drive','Gas',['W','R2']],['aim','Brake, then reverse',['S','L2']],['boost','Steer',['A D','Left stick']],['dodge','Handbrake: hold it and steer to whip round a corner'],['a3','Hold for turbo'],['jump','Hop. Again in the air: leap off and glide'],['melee','Pistols, they find the target. A kick when someone is beside him'],['tri','Get off'],['s1','Shock discs, they jump from enemy to enemy and stun'],['s2','Explosive charge'],['s3','Smoke bomb'],['s4','Net, opens in the air and pins a group down']];
 export const group=new T.Group();
 let hooks={rumble:()=>{},toast:()=>{}},M=null,marks=null,sol=null;
 /* what is seen: height and pitch follow the road softly */

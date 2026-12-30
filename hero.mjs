@@ -12,7 +12,16 @@ const fightAt2=(...a)=>{const f=fightAt(...a);return[f[0],f[1]+';from(pl.face+.5
 const wide=([t,j],a,...q)=>[t,j+`;from(pl.face+${a},${q})`];
 const wx=(t,i,j)=>[t,`H.choose('thor');G.drop(P.ax(3)-2,150,null,0);G.We.reset(${i});G.M.cloudy.fog=G.We.now.f;run(1.6);${j||''}`];
 const burn=(t,j)=>[t,`H.choose('speed');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);G.Mi.start('speed','fight');run(2.6);G.Mi.M.big=null;const F=H.foes.filter(f=>f.kind==='soldier');F.forEach((f,i)=>{f.hp=90;f.p.set(pl.x-3.4+i*2.4,pl.y,pl.z+11+(i%2)*2.6)});pl.yaw=pl.face=Math.PI;pl.pitch=-.06;for(const q in G.Bn.S.wait)G.Bn.S.wait[q]=0;const see=(x,y,z,X,Y,Z,f=60)=>{cam.position.set(x,y,z);cam.fov=f;cam.lookAt(X,Y,Z);cam.updateProjectionMatrix()},c=F[1].p.clone();${j}`];
+const gad=(t,j,n=4)=>[t,`H.choose('vigil');G.drop(P.ax(3),P.S[13].z+18,null,Math.PI);run(.5);await G.Thg.load();G.Mi.start('vigil','fight');run(.4);G.Mi.M.big=null;for(const f of[...H.foes]){G.Mi.group.remove(f.m);H.foes.length=0}const F=[0,1,2,3,4,5].slice(0,${n}).map(i=>G.Mi.trooper(pl.x-2.4+(i%3)*2.2+(i>2?1:0),pl.z+11+(i>2?2.2:0)+(i%2)*.8,{hp:90,rate:99,speed:0,human:true,look:['hood','cap','ski','tee','beanie','terror'][i]}));pl.yaw=pl.face=Math.PI;pl.pitch=-.06;G.Gd.reset();const go=s=>{for(let i=0;i<s*60;i++)G.sim(1/60)},see=(x,y,z,X,Y,Z,f=60)=>{cam.position.set(x,y,z);cam.fov=f;cam.lookAt(X,Y,Z);cam.updateProjectionMatrix()};const rid=()=>{for(const f of[...H.foes])if(!F.includes(f)){G.Mi.group.remove(f.m);H.foes.splice(H.foes.indexOf(f),1)}};go(.1);const c=F[1].p.clone();${j}`];
 const S={
+/* Blackline's gadgets */
+ gd_open:gad(0,`G.Gd.use('net');for(let i=0;i<120&&!(G.Gd.S.net.fly===0&&G.Gd.S.net.t>.2);i++)G.sim(1/60);rid();from(pl.yaw+2.7,4.6,1.5,62,1.9)`,5),
+ gd_net:gad(0,`G.Gd.use('net');go(2.6);rid();see(c.x+4.2,c.y+2.3,c.z-5,c.x,c.y+.7,c.z+.6,50)`,5),
+ gd_net2:gad(2,`G.Gd.use('net');go(2.2);rid();from(pl.yaw+2.8,4.4,1.9,58,1.3)`,5),
+ gd_discs:gad(1,`G.Gd.use('discs');go(.24);rid();from(pl.yaw+2.75,4.2,1.8,60,1.3)`,6),
+ gd_stun:gad(2,`G.Gd.use('discs');go(.75);rid();see(c.x+3.6,c.y+1.7,c.z-5,c.x,c.y+1,c.z+1,56)`,6),
+ gd_disc:gad(0,`G.Gd.use('discs');go(.12);const d=G.Gd.prepare().discs[0].g.position;rid();see(d.x+.7,d.y+.45,d.z+.7,d.x,d.y,d.z,46)`,6),
+ gd_both:gad(3,`G.Gd.use('net');go(3);G.Gd.use('discs');go(.62);rid();see(c.x+4,c.y+2.2,c.z-5,c.x,c.y+.7,c.z+.6,52)`,5),
 /* Afterburn */
  bn_flash:burn(1,`G.Bn.cast('flash');run(.24);see(c.x+6.5,c.y+2.2,c.z-6.5,c.x,c.y+1,c.z)`),
  bn_flash2:burn(2,`G.Bn.cast('flash');run(1.6);see(c.x+7,c.y+2.6,c.z-9,c.x,c.y+.8,c.z-2)`),
