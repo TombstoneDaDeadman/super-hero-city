@@ -2,7 +2,7 @@
 // place: it builds the rooms (denrooms.js, denkit.js) in small portions, shows the city on the screens and on the table, and lets the player
 // take over any camera in the city. main.js calls prepare(), step() and render(); while S.view is set the player looks through a camera.
 import * as T from 'three';
-import * as P from './plan.js';import * as I from './interiors.js';import * as K from './player.js';import * as Tr from './transit.js';import * as Sfx from './sound.js';import * as Mi from './missions.js';import * as H from './heroes.js';import * as Ev from './events.js';
+import * as P from './plan.js';import * as I from './interiors.js';import * as K from './player.js';import * as Tr from './transit.js';import * as Sfx from './sound.js';import * as Mi from './missions.js';import * as H from './heroes.js';import * as Ev from './events.js';import * as Mo from './moto.js';
 import {U} from './shaders.js';import {clamp,lerp,RNG} from './util.js';
 import {bake,meshes,shared} from './denkit.js';import * as Rm from './denrooms.js';import {slices,warm} from './realm.js';
 const {pl}=K,$=q=>document.querySelector(q);
@@ -15,9 +15,9 @@ export const home=()=>S.b||=P.buildings.find(b=>b.hide);
 export const mine=()=>H.hero==='vigil';
 // ---- the cameras: place in the city, height over the ground, what they look at, field of view ----
 const st=(n,l)=>Tr.stations.find(s=>s.name===n&&s.line===l),mid=k=>{const b=P.buildings.find(b=>b.special===k);return[(b.x0+b.x1)/2,(b.z0+b.z1)/2,b]};
-const SPOT=[()=>[[205,148,9],[122,118,46],70],()=>[[-52,293,8],[-300,303,3],58],()=>[[62,-82,17],[-40,-260,4],62],()=>[[-560,318,15],[-736,300,16],60],()=>[[-193,232,8],[-250,196,6],64],()=>[[172,774,10],[120,730,7],62],()=>[[72,682,12],[4,760,40],72],()=>[[314,465,7.5],[420,456,2],60],()=>[[-192,391,7.5],[-90,381,3],62],()=>[[-70,-846,8],[70,-836,2],60],
- ()=>[[-437,-150,8],[-426,-330,2],58],()=>[[194,-596,9],[250,-632,9],66],()=>{const s=st('12th St','sub');return[[s.x+13.6,s.z-24,s.y+3.4,1],[s.x+9,s.z+20,s.y+.6,1],66]},()=>{const s=st('11th St','sky');return[[s.x+7.5,s.z-24,s.y+3.6,1],[s.x+2,s.z+20,s.y+.4,1],64]},()=>[[-296,-226,9],[-244,-266,7],64],()=>[[560,316,24],[830,302,8],56],
- ()=>[[1432,42,9],[1370,-4,8],64],()=>{const [x0,z0,x1,z1]=P.isle.pad(P.isle.FIELD?.c??2,P.isle.FIELD?.r??12,2);return[[x0+6,z0+6,26],[(x0+x1)/2,(z0+z1)/2,0],62]},()=>[[1290,310,8],[1420,302,2],58],()=>[[1052,560,16],[985,650,2],62],
+const SPOT=[()=>[[205,148,9],[140,112,14],72],()=>[[-52,293,8],[-300,303,3],58],()=>[[62,-82,17],[-40,-260,4],62],()=>[[-560,318,15],[-736,300,16],60],()=>[[-193,232,8],[-250,196,6],64],()=>[[172,774,10],[120,730,7],62],()=>[[72,682,12],[4,760,40],72],()=>[[296,466,7.5],[420,456,2],62],()=>[[-192,391,7.5],[-90,381,3],62],()=>[[-70,-846,8],[70,-836,2],60],
+ ()=>[[-437,-150,8],[-426,-330,2],58],()=>[[194,-596,9],[250,-632,9],66],()=>{const s=st('12th St','sub');return[[s.x+11,s.z-24,s.y+3.4,1],[s.x+9,s.z+20,s.y+.6,1],66]},()=>{const s=st('11th St','sky');return[[s.x+7.5,s.z-24,s.y+3.6,1],[s.x+2,s.z+20,s.y+.4,1],64]},()=>[[-296,-226,9],[-244,-266,7],64],()=>[[535,318,26],[700,302,10],58],
+ ()=>[[1400,-45,9],[1370,-6,8],66],()=>{const [x0,z0,x1,z1]=P.isle.pad(P.isle.FIELD?.c??2,P.isle.FIELD?.r??12,2);return[[x0+14,z0+14,26],[(x0+x1)/2,(z0+z1)/2,0],62]},()=>[[1290,310,8],[1420,302,2],58],()=>[[1052,560,16],[985,650,2],62],
  ()=>{const [x,z,b]=mid('tower');return[[x+16,z+16,b.top-2,1],[x+420,z+330,40,1],64]},()=>[[-640,302,30],[-420,300,6],60]];
 export const CAMS=Rm.CAMS.map(([n,d],i)=>({n,d,i,fov:60}));
 function place(q){if(q.p)return q;const [p,l,f]=SPOT[q.i](),y=a=>a[3]?a[2]:Math.max(K.terrain(a[0],a[1]),-1)+a[2];q.p=new V(p[0],y(p),p[1]);q.l=new V(l[0],y(l),l[1]);q.fov=f;const d=q.l.clone().sub(q.p);q.yaw=Math.atan2(d.x,-d.z);q.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));return q}
@@ -45,7 +45,7 @@ const flat=name=>{if(!flats[name])for(const _ of raise(name));return flats[name]
 let early=null;const nearby=()=>{if(early||self.__shots)return;const b=home();if(b&&Math.hypot(pl.x-b.door[0],pl.z-b.door[1])<260)early=(async()=>{for(const n of['workshop','loft'])if(!flats[n]){const g=raise(n);await slices((function*(){for(;;){if(flats[n])return;const r=g.next();if(r.done)return;yield}})())}for(const n in flats)await warm(c.R,c.scene,c.cam,flats[n].g,c.rt()).catch(()=>{})})()};
 function sheets(){if(shared.tP.value)return;const t=new T.CanvasTexture(Rm.art());t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;shared.tP.value=t}
 /** daylight in the windows: the colour of the sky of this hour */
-function daylight(){for(const n in flats){const v=flats[n].g.userData.mat.uniforms.uSky.value,a=U.uMid.value,h=U.uHor.value;v.set(a.r+h.r,a.g+h.g,a.b+h.b).multiplyScalar(S.sky??1.1)}}
+function daylight(){for(const n in flats){const v=flats[n].g.userData.mat.uniforms.uSky.value,a=U.uMid.value,h=U.uHor.value;v.set(a.r+h.r,a.g+h.g,a.b+h.b).multiplyScalar(S.sky??4)}}
 const at=(x,z)=>[den.X+x,den.Z+z];
 /** the bike on its turntable, and three of his suits on their stands */
 async function dress(){const mk=(await import('./bikemodel.js')).make(),q=S.bike=mk.g;q.position.set(4,.016,18.5);q.rotation.y=Math.PI/2;den.g.add(q);const a=at(4,18.5);S.bikeCol={x0:a[0]-1.15,x1:a[0]+1.15,z0:a[1]-.42,z1:a[1]+.42,y0:den.y,y1:den.y+1.1};den.col.push(S.bikeCol);
@@ -82,11 +82,18 @@ function table(){const g=new T.Group(),s=2.42/2860,pos=[],hk=[],ix=[],r=RNG(9);c
 /** a short black cut: go() moves him while nothing can be seen */
 export async function cut(go,text=''){if(S.busy)return;S.busy=true;const e=$('#cut');e.querySelector('span').textContent=text;e.hidden=false;e.getBoundingClientRect();e.classList.add('on');try{await new Promise(r=>setTimeout(r,self.__shots?0:260));await go()}finally{e.classList.remove('on');setTimeout(()=>{e.hidden=true;S.busy=false},self.__shots?0:320)}}
 /** down to the basement; where: 'lift', 'bike' or 'desk' */
-export const down=(where='lift')=>cut(async()=>{Sfx.cue('hum',.3,.7);await prepare();c.enter(den);S.on=true;S.at=0;const [x,z]=where==='bike'?at(6.1,18.5):where==='desk'?at(9,4.35):den.lift;pl.x=x;pl.z=z;pl.y=den.y+(where==='desk'?.45:0);pl.yaw=pl.face=where==='bike'?-Math.PI/2:0;pl.pitch=-.04;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.fly=false;Sfx.cue('metal',.2,.6)},'Going down');
+export const down=(where='lift')=>cut(async()=>{Sfx.cue('hum',.3,.7);await prepare();/* wherever he left it, the bike finds its own way home */if(Mo.S.on)Mo.off(true);if(Mo.S.out){Mo.hide();if(where!=='bike')where==='desk'||c.toast('The motorcycle has come home by itself.')}c.enter(den);S.on=true;S.at=0;const [x,z]=where==='bike'?at(6.1,18.5):where==='desk'?at(9,4.35):den.lift;pl.x=x;pl.z=z;pl.y=den.y+(where==='desk'?.45:0);pl.yaw=pl.face=where==='bike'?-Math.PI/2:0;pl.pitch=-.04;pl.vx=pl.vy=pl.vz=0;pl.ground=true;pl.fly=false;Sfx.cue('metal',.2,.6)},where==='bike'?'Through the shutter':'Going down');
+// ---- the motorcycle in and out through the shutter of the workshop ----
+/** the shutter seen from the street: its middle, and the way out */
+const gate=()=>{const b=home(),r=(b.fr||P.front(b)).roll;return[b.x1-(r[0]+r[2])/2,b.z0]};
+/** down there the bike is his way out */
+export const rideOut=()=>cut(()=>{const [x,z]=gate();let q=z-2.6;pl.vx=pl.vy=pl.vz=0;c.exit();S.on=false;pl.x=x;pl.z=q;pl.y=K.groundAt(x,q,K.terrain(x,q)+1,K.solidsAt(x,q));pl.ground=true;pl.fly=false;pl.yaw=pl.face=0;Mo.mount(x,pl.y,q,0);Mo.S.v=7.5;Sfx.cue('metal',.25,.5)},'Up the ramp');
+/** in front of the shutter: only he knows that it opens. main.js asks after its own prompts */
+export function street(){if(!mine()||pl.up||pl.ride||pl.swim||pl.fly||pl.under||S.busy||Mi.M.cine)return null;const [x,z]=gate(),d=Math.abs(pl.x-x),o=z-pl.z;if(Mo.S.on)return d<5&&o>-.5&&o<11&&Math.abs(Mo.S.v)<14?{text:'Ride into the hideout',go:()=>down('bike')}:null;return d<2.6&&o>0&&o<2.4&&!pl.indoor?{text:'Open the shutter: the hideout',go:()=>down()}:null}
 /** called by main.js whenever he is somewhere else */
 export function left(){if(S.view)leave();S.on=false}
 // ---- the computer ----
-export function look(){if(pl.up?.kind==='loft'&&mine()&&near(pl.x-pl.up.X,pl.z-pl.up.Z,[.9,10.5],1.1))return{text:'Pull the odd book: the hidden way down',go:()=>down()};if(!S.on)return null;const X=pl.x-den.X,Z=pl.z-den.Z,A=Rm.AT;if(S.view)return{text:'Leave the cameras',go:leave,quiet:true};if(near(X,Z,A.desk,1.7))return{text:'Use the computer',go:()=>watch(Mi.M.ev?.site?CAMS.length:S.big)};if(near(X,Z,[6.4,4.6],.9))return{text:'Listen to the police radio',go:radio};return S.more?.(X,Z)||null}
+export function look(){if(pl.up?.kind==='loft'&&mine()&&near(pl.x-pl.up.X,pl.z-pl.up.Z,[.9,10.5],1.1))return{text:'Pull the odd book: the hidden way down',go:()=>down()};if(!S.on)return null;const X=pl.x-den.X,Z=pl.z-den.Z,A=Rm.AT;if(S.view)return{text:'Leave the cameras',go:leave,quiet:true};if(near(X,Z,A.desk,1.7))return{text:'Use the computer',go:()=>watch(Mi.M.ev?.site?CAMS.length:S.big)};if(near(X,Z,[6.4,4.6],.9))return{text:'Listen to the police radio',go:radio};if(S.bike&&near(X,Z,[4,18.5],2.7))return{text:'Ride out',go:rideOut};return null}
 /** look through camera n */
 export function watch(n=0){const L=list();n=(n+L.length)%L.length;const q=n<CAMS.length?place(L[n]):L[n];Sfx.cue('ui',.3,S.view?1.25:.9);S.view={q,n,yaw:0,pitch:0,fov:q.fov,was:S.view?.was||[pl.yaw,pl.pitch],t:0};if(n<CAMS.length)S.big=n;document.body.classList.add('cctv');$('#cctv').hidden=false;label()}
 export function leave(){if(!S.view)return;[pl.yaw,pl.pitch]=S.view.was;S.view=null;document.body.classList.remove('cctv');$('#cctv').hidden=true;Sfx.cue('ui',.25,.7)}
