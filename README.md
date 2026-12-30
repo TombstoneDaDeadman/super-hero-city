@@ -110,6 +110,7 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 - `node roam.mjs 45 1`: three robot walkers roam the city and report any place they stick, sink or get thrown (seconds, seed)
 - `node shot.mjs index.html 160x90 @isletest.js`: Brickhaven: rooms, doors, steps, bridge ramp, cars and people; `node roam.mjs 45 1 0 isle` keeps the robot walkers there
 - `node shot.mjs index.html 160x90 @blacktest.js`: Blackwater Island: rooms, doors, cell block stairs, dry dock, gangway, a ride on the ferry, people; `node roam.mjs 45 1 0 black` keeps the robot walkers there
+- `node shot.mjs index.html 160x90 "::self.__part=0" @helatest.js`: Hela, every power; parts 0 to 2 can run side by side
 - `node shot.mjs index.html 160x90 @audit.js`: lists visible things at body height with nothing solid behind them
 - `node intcheck.mjs`: every interior
 - `./views.sh shots/a [names]`: fixed camera spots for before and after pictures

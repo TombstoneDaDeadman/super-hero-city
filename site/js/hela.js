@@ -24,10 +24,10 @@ let hooks={rumble:()=>{},toast:()=>{},heal:()=>{}},clock=0,cam=null;export funct
 export const extra=new T.Group();
 /** her four special powers. verb: the job in the control layout, cool: seconds until it can be used again */
 export const POWERS=[
- {id:'step',name:'Shadow step',line:'Shadow step, out of the shadow she looks at, or behind an enemy',verb:'s1',cool:1.6},
- {id:'raise',name:'Raise the dead',line:'Raise the dead, an army fights for her. Fallen enemies rise stronger',verb:'s2',cool:14},
- {id:'phase',name:'Phase',line:'Phase, she passes through walls and shots, on foot and in flight. Again to stop',verb:'s3',cool:7},
- {id:'reaper',name:'Reaper',line:'Reaper, a giant with a scythe. What she drains makes it last longer. Again to stop',verb:'s4',cool:20}];
+ {id:'step',name:'Shadow step',line:'Shadow step, also behind an enemy',verb:'s1',cool:1.6},
+ {id:'raise',name:'Raise the dead',line:'Raise the dead. Fallen enemies rise stronger',verb:'s2',cool:14},
+ {id:'phase',name:'Phase',line:'Phase through walls and shots. Again to stop',verb:'s3',cool:7},
+ {id:'reaper',name:'Reaper',line:'Become the reaper. Again to stop',verb:'s4',cool:20}];
 export const S={wait:{step:0,raise:0,phase:0,reaper:0},phase:0,/* seconds left as the reaper */form:0,/* life she has drained, 0 to 1 */life:0,shade:null,wind:0,seen:true};
 const mid=f=>[f.p.x,f.H?clamp(pl.y+1,f.p.y+.9,f.p.y+f.H*.8):f.kind==='colossus'?clamp(pl.y+1,f.p.y+3,f.p.y+20):f.p.y+(f.eye||0),f.p.z],live=f=>!f.dead&&!f.quiet&&f.kind!=='bomb',firm=f=>proud(f)||f.H>7||f.rise>0;
 const ground=(x,z,y,up=1.6)=>{let g=K.groundAt(x,z,y+up,K.solidsAt(x,z));if(K.wet(x,z))g=Math.max(g,W.waterY(x,z)-.4);return isFinite(g)?g:-99};
@@ -105,7 +105,7 @@ function stepBolts(dt){for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.t+=
 function sap(f,n,d){f.hit(n,'beam',{dir:[d[0],0,d[2]],f:2.4,up:.2});const m=mid(f);F.puff(...m,{n:10,v:4,life:.35,size:.16,c:GREEN,a:.85,add:1,drag:3});F.puff(...m,{n:4,v:1.2,life:.6,size:.55,c:MURK,a:.6});if(!f.dead)sapped.set(f,{t:3.4,x:f.p.x,z:f.p.z});drain(m,n);hooks.rumble(.2,.2,60)}
 function drain(m,n){if(souls.length<26)souls.push({p:m.slice(),v:[rn(-6,6),rn(3,8),rn(-6,6)],t:0,n})}
 /** what was taken floats back to her */
-function stepSouls(dt){for(let i=souls.length-1;i>=0;i--){const s=souls[i];s.t+=dt;const h=S.form>0?4.6:1.15,d=[pl.x-s.p[0],pl.y+h-s.p[1],pl.z-s.p[2]],l=Math.hypot(...d)||1,k=1-Math.exp(-dt*(2+s.t*9)),v=16+s.t*46,o=s.p.slice();for(let q=0;q<3;q++){s.v[q]=lerp(s.v[q],d[q]/l*v,k);s.p[q]+=s.v[q]*dt}F.streak(o,s.p,{w:.06,c:PALE,a:.8,life:.22});F.puff(...s.p,{once:1,n:1,v:0,r:0,size:.2,c:PALE,a:.8,add:1});
+function stepSouls(dt){for(let i=souls.length-1;i>=0;i--){const s=souls[i];s.t+=dt;const h=S.form>0?4.6:1.15,d=[pl.x-s.p[0],pl.y+h-s.p[1],pl.z-s.p[2]],l=Math.hypot(...d)||1,k=1-Math.exp(-dt*(2+s.t*9)),v=16+s.t*46,o=s.p.slice();for(let q=0;q<3;q++){s.v[q]=lerp(s.v[q],d[q]/l*v,k);s.p[q]+=s.v[q]*dt*Math.min(1,l/(Math.hypot(...s.v)*dt+1e-6))}F.streak(o,s.p,{w:.06,c:PALE,a:.8,life:.22});F.puff(...s.p,{once:1,n:1,v:0,r:0,size:.2,c:PALE,a:.8,add:1});
   if(l<(S.form>0?2.6:1)||s.t>2.2){souls.splice(i,1);hooks.heal(s.n*.55);if(S.form>0)S.form=Math.min(S.long,S.form+s.n*.14);else S.life=Math.min(1,S.life+s.n*.017);F.puff(pl.x,pl.y+h,pl.z,{n:3,v:1.2,life:.3,size:.14,c:PALE,a:.6,add:1})}}}
 /** the weak move slowly and strike seldom */
 function stepSapped(dt){for(const [f,q]of sapped){q.t-=dt;if(f.dead||q.t<=0||!foes.includes(f)){sapped.delete(f);continue}const k=firm(f)?.22:.5;if(!f.air){f.p.x=lerp(f.p.x,q.x,k);f.p.z=lerp(f.p.z,q.z,k)}q.x=f.p.x;q.z=f.p.z;if(f.t!=null)f.t+=dt*k;if(f.rest!=null)f.rest+=dt*k;if(Math.random()<dt*9){const m=mid(f);F.puff(m[0]+rn(-.3,.3),m[1]+rn(-.6,.5),m[2]+rn(-.3,.3),{n:1,v:.3,dir:[0,1.2,0],life:.7,size:.07,c:GREEN,a:.9,add:1})}}}

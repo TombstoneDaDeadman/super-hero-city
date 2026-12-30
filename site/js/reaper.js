@@ -37,6 +37,8 @@ export async function load(){if(K_)return K_;await unpack();const root=new T.Gro
  // mantle over the shoulders, open in front
  const open=(u,g)=>lerp(-Math.PI+g,Math.PI-g,u)+Math.PI;/* angle, 0 is ahead */const pt=(a,rx,rz,y,cz=0)=>[Math.sin(a)*rx,y,-Math.cos(a)*rz+cz];
  add(body,sheet((u,v)=>{const a=open(u,lerp(.75,.62,v)),s=Math.abs(Math.sin(a)),rx=lerp(.135,.335,Math.pow(v,.62)),rz=lerp(.120,.205,Math.pow(v,.7)),y=lerp(.665,.20,Math.pow(v,1.65))-.05*(1-s)*v,f=1+.045*Math.sin(a*11)*v;return pt(a,rx*f,rz*f,y,.030)},(u,v)=>v*.45,72,16,3.1),robe);
+ /* the hood's own collar: falls from inside the hood over the mantle, so that no neck shows from behind */
+ add(body,sheet((u,v)=>{const a=open(u,1.25),f=1+(.015+.03*v)*Math.sin(a*13)+.02*Math.sin(a*5+v*4),b=Math.pow(v,1.3);return pt(a,lerp(.125,.245,b)*f,lerp(.060,.190,Math.pow(v,.55))*f,lerp(.815,.545,Math.pow(v,1.25))-.03*Math.sin(a*3)*v,.028)},()=>0,60,12,2.3),robe);
  // the long cloak behind her
  add(body,sheet((u,v)=>{const g=lerp(1.15,.85,v),a=open(u,g),rx=lerp(.255,.82,Math.pow(v,.85)),rz=lerp(.165,.74,Math.pow(v,.95)),y=lerp(.52,-1.10-.05*Math.sin(a*5),v),f=1+(.05+.10*v)*Math.sin(a*14+1.5*Math.sin(a*3))+.05*v*Math.sin(a*5+1);return pt(a,rx*f,rz*f,y,.05+.10*v)},(u,v)=>v,110,34,4.7),robe);
  // her skirt, slit in front
