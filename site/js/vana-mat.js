@@ -95,7 +95,7 @@ export const solidMat=dim(mk('vaSolid',T.FrontSide)),clothMat=dim(mk('vaCloth',T
 export const turf=(kind,box,inner=0)=>patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'vaTurf',{uniforms:{uMask:A.uMask,uHgt:A.uHgt,uBox:A.uBox,uHB:A.uHB,uC:turfC,uK:{value:new T.Vector4(kind,box,inner,0)}},vd:/*glsl*/`attribute vec4 aO;attribute float aH;uniform sampler2D uMask,uHgt;uniform vec4 uBox,uHB,uK;uniform vec2 uC;uniform float uTime;varying vec3 vT;
  float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`,vc:/*glsl*/`
  {vec2 q=mod(aO.xy*uK.y-uC,uK.y)-uK.y*.5,p=q+uC;float L=length(q),R=uK.y*.5;vec4 K=texture2D(uMask,(p-uBox.xy)/uBox.zw);float g=texture2D(uHgt,(p-uHB.xy)/uHB.zw).r;
-  float n=nz(p*.16),n2=nz(p*.55+9.),s=smoothstep(.25,.8,K.a+(aO.z-.5)*.35)*(1.-smoothstep(.45,.7,K.r+(aO.w-.5)*.3))*(1.-smoothstep(.2,.5,K.g))*smoothstep(R,R*.80,L)*(uK.z>0.?smoothstep(uK.z*.8,uK.z*1.05,L):1.);
+  float n=nz(p*.16),n2=nz(p*.55+9.),s=smoothstep(.25,.8,K.a+(aO.z-.5)*.35)*(1.-smoothstep(.45,.7,K.r+(aO.w-.5)*.3))*(1.-smoothstep(.2,.5,K.g))*(1.-smoothstep(R*.42,R,L))*(uK.z>0.?smoothstep(uK.z*.35,uK.z*1.05,L):1.);
   if(uK.x<.5)s*=(.55+.85*n*n2+.55*aO.w)*mix(1.,.55,K.b);else if(uK.x<1.5)s*=step(.60,nz(p*.11+40.)+.25*(aO.w-.5))*step(K.b,.4)*(.8+.5*aO.w);else s*=smoothstep(1.2,3.5,L)*step(.52,nz(p*.09+70.)+.3*(aO.w-.5))*step(K.b,.5)*(.75+.5*aO.w);
   float a=aO.z*6.283,ca=cos(a),sa=sin(a);vec3 w=vec3(position.x*ca+position.z*sa,position.y,position.z*ca-position.x*sa)*s;float bend=aH*aH*s;float wv=sin(uTime*1.7+p.x*.33+p.y*.21)*.5+sin(uTime*3.1+p.x*1.3-p.y*.7)*.22+.35*nz(p*.07+uTime*.35);w.xz+=vec2(.22,-.10)*wv*bend;
   transformed=s<.06?vec3(p.x,-50.,p.y):vec3(p.x+w.x,g-.03+w.y,p.y+w.z);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=vec3(0.,1.,0.);
@@ -103,7 +103,10 @@ export const turf=(kind,box,inner=0)=>patch(new T.MeshStandardMaterial({vertexCo
  vec3 c=diffuseColor.rgb;if(uK.x<.5){c*=vT.y;c=mix(c,vec3(.42,.40,.10),vT.z*.35*vT.x);c*=mix(.34,1.12,smoothstep(0.,.75,vT.x));}vec3 V=normalize(vWP-cameraPosition);gE+=c*uGlow*(.05*uDay+.35*pow(max(dot(V,uSun),0.),3.))*vT.x*(1.-uNight);gR=.9;gN=vec3(0.,gl_FrontFacing?3.:5.,0.);diffuseColor.rgb=c;`});
 export const turfC={value:new T.Vector2()};
 /** wheat: standing stalks that sway together, as waves over the field */
-export const cropMat=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'vaCrop',{uniforms:{},vd:'uniform float uTime;varying float vH_;',vc:`
+export const cropMat=patch(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}),'vaCrop',{uniforms:{},vd:'attribute vec3 aS;uniform float uTime;varying float vH_;',vc:`
+ #ifdef USE_INSTANCING
+ if(aS.z>0.){/* far off there are fewer stalks, each of them wider */float k=clamp(1.-(distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,cameraPosition)-15.)*.028,.44,1.);transformed.xz=aS.xy+(transformed.xz-aS.xy)*(1.-smoothstep(k*.8,k,aS.z))*(1.+1.5*(1.-k));}
+ #endif
  {float h=position.y;float w=sin(uTime*1.25+vWP.x*.34+vWP.z*.17)*.6+sin(uTime*2.3+vWP.x*.9-vWP.z*.5)*.25;transformed.xz+=vec2(.13,-.06)*w*h*h;vH_=h;}`,fd:'varying float vH_;',fc:`vec3 c=diffuseColor.rgb;c*=mix(.32,.98,smoothstep(.05,.95,vH_))*(.86+.28*vn(vWP.xz*.5));vec3 V=normalize(vWP-cameraPosition);gE+=c*uGlow*(.06*uDay+.32*pow(max(dot(V,uSun),0.),3.))*smoothstep(.2,1.,vH_);gR=.9;gN=vec3(0.,gl_FrontFacing?2.2:4.2,0.);diffuseColor.rgb=c;`});
 
 // ---- water ----
