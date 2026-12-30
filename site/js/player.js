@@ -6,7 +6,7 @@ import {near,ramps,holes,world} from './build.js';
 import {outdoor} from './shaders.js';
 import {trains,sub,tunnel,inStation,TUBE} from './transit.js';
 import {cars} from './props.js';
-import {waterY,isLake} from './water.js';
+import {waterY,isLake,other} from './water.js';
 import * as Sp from './space.js';
 export const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:-.08,face:0,fly:false,ground:true,ride:null,up:null,indoor:0,under:false,speed:0,swim:false,skim:false,step:.5,cam:0,/* the camera steps back by this much, for enemies as big as houses */far:0};
 export const active=new Map(); // building id -> built ground floor
@@ -63,7 +63,7 @@ export function settle(){const ok=(x,y,z)=>{const L=solids(x,z);if(!clear(x,y,z,
   let y=terrain(pl.x,pl.z);for(const o of solids(pl.x,pl.z))if(inR(o,pl.x,pl.z)&&o.y1>y)y=o.y1;pl.y=y;return true}
 export const inland=(x,z)=>P.inPier(x,z,.55)||P.atGate(x,z)||x>P.isle.MID&&P.isle.on(x,z,.8)||x<P.black.MID&&P.black.on(x,z,.8)||x<P.isle.MID&&x>P.black.MID&&z>P.LZ0+.8&&z<P.LZ1-.8&&x>P.westX(z)+.8&&x<P.eastX(z)-.8;
 /** true over open water */
-export const wet=(x,z)=>!Sp.S.mode&&!P.onLand(x,z)&&farLand(x,z)===null;
+export const wet=(x,z)=>Sp.S.mode===4?!!other.wet?.(x,z):!Sp.S.mode&&!P.onLand(x,z)&&farLand(x,z)===null;
 export function move(dt,wish,jump,down){
   if(pl.ride)return rideMove(dt,wish);if(Sp.move(dt,down))return;
   if(!clear(pl.x,pl.y,pl.z,solids(pl.x,pl.z),.12)){settle();pl.vx*=.3;pl.vz*=.3}

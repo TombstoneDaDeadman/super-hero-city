@@ -56,7 +56,10 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
   else if(po<22.5){if(s>0.)a=vec3(.36,.82,.10);}
   else if(po<23.5){float t=fract(uTime*.42+sd*7.),k=t<.62?smoothstep(.05,.60,t):1.-smoothstep(.62,.74,t);a=s>0.?mix(vec3(.62,.62,.04),vec3(2.15,1.35,.30),k):vec3(.74,.55,.0);}   // a smith at the anvil
   else if(po<24.5){if(s>0.)a=vec3(2.35,1.35,.30);}                                                         // something heavy on the shoulder
-  else if(po<25.5){a=vec3(.62,1.02,.02)+.02*w*A;e.x=.30;}}   // a chest in both arms
+  else if(po<25.5){a=vec3(.62,1.02,.02)+.02*w*A;e.x=.30;}
+  else if(po<26.5){float k=sin(uTime*2.1+sd*30.);a=s>0.?vec3(1.02,.42,.06-.20*k):vec3(1.12,.30,-.10+.10*k);}  // cutting corn, bent over it: the sickle in the right hand, the stalks in the left
+  else if(po<27.5){if(s>0.)a=vec3(.02,.10,.20);}                                                           // a basket that hangs from the right hand
+  else if(po<28.5){float k=smoothstep(-.4,.5,sin(uTime*.9+sd*20.));a=s>0.?mix(vec3(1.5,1.25,.05),vec3(2.75,.35,.08),k):vec3(.55,1.25,.02);}}   // picking fruit from a bough   // a chest in both arms
                                                          // a guard's bow, the spear stays where it is
  void bend(inout vec3 p,inout vec3 n){float kd=kind(),w1=aM.z/255.,w2=aM.w/255.,w=sin(iA.x),q=cos(iA.x),A=iA.y,sd=iA.w,run=smoothstep(1.05,1.6,A),still=1.-smoothstep(.05,.45,A),old=smoothstep(.6,1.,iB.w),f=iB.z;float s=p.x<0.?-1.:1.;
   float sB=is(6.5,7.5),sG=is(7.5,8.5),sit=sB+sG,fl=is(4.5,6.5),fa_=iA.z>4.5&&iA.z<6.5?clamp(iA.z-5.,0.,1.):0.;float kn=is(19.5,20.5),bo=is(18.5,19.5),nd=is(20.5,21.5),gb=is(21.5,22.5);still*=(1.-sit-fl)*(1.-kn-.7*(bo+gb));
@@ -76,7 +79,7 @@ const BEND=`uniform float uTime;attribute vec4 aM,iA,iB,iP;`+ROT+`
    if(!sk){float k1=smoothstep(.13,.05,p.y);if(k1>0.){vec3 k=vec3(0.,.075,.03);mat3 m2=rx(clamp(an,-1.1,1.1)*k1);p=m2*(p-k)+k;n=m2*n;}}
    vec3 kn=vec3(0.,.48,.004);mat3 mk=rx(sh*w2);p=mk*(p-kn)+kn;n=mk*n;vec3 hp=vec3(0.,.92,.01);mk=rx(th*w1);p=mk*(p-hp)+hp;n=mk*n;}
   if(kd>4.5){float k=w1;p.z+=k*(.045*sin(uTime*1.7+sd*30.+p.x*6.)+.28*min(A,1.6)+.02);p.x+=k*.03*sin(uTime*1.1+sd*20.+p.y*3.);p.y=mix(p.y,max(p.y,.90),sit);}
-  float lean=is(2.5,3.5)+.7*is(22.5,23.5)-.12*is(24.5,25.5),st_=is(17.5,18.5);
+  float lean=is(2.5,3.5)+.7*is(22.5,23.5)-.12*is(24.5,25.5)+2.1*is(25.5,26.5),st_=is(17.5,18.5);
   if(kd>2.5&&kd<3.5){float look=min(1.,abs(iP.z)*5.),yw=still*(1.-look)*(.55*sin(uTime*.31+sd*60.)*smoothstep(.2,.9,sin(uTime*.23+sd*33.))),wt=is(13.5,14.5),ch=is(14.5,15.5),up=is(.5,2.5),dn=is(3.5,4.5)+sB,tk=is(9.5,10.5);
    yw*=1.-up-.7*dn-tk-wt;yw+=iP.z*(1.-up-dn-wt)+tk*.12*sin(uTime*.9+sd*12.)+wt*.30;float pt=.36*up-.34*dn+tk*.06*sin(uTime*2.2+sd*17.)-.42*wt-.10*ch+.22*st_-.42*bo-.30*nd-.34*gb-.46*kn+still*.03*sin(uTime*.5+sd*70.)-.45*fl*fa_;
    vec3 k=vec3(0.,1.49,.012);mat3 m=ry(yw*w1)*rz(still*.05*sin(uTime*.27+sd*80.)*w1)*rx((pt+(.05+.02*cos(2.*iA.x))*A+.12*old)*w1);p=m*(p-k)+k;n=m*n;}
