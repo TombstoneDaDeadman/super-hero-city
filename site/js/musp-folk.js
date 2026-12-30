@@ -17,7 +17,7 @@ export function giant(R,job,big){const o={f:false,age:R.r(0,.6),bw:big?R.r(.99,1
  if(big){if(R.c(.9))near.push('b_beard');if(job!=='smith'&&job!=='block')near.push('b_plate')}
  if(job==='spear')near.push('l_spear');if(job==='sword')near.push('l_sword');if(job==='axe')near.push('b_axe');if(job==='smith')near.push('b_hammer');if(job==='block')near.push('b_block');
  return{far:big?({axe:'fb_axe',smith:'fb_smith',block:'fb_block'}[job]||'fb_man'):({spear:'fl_spear',sword:'fl_sword'}[job]||'fl_man'),near,cloak:false,old:false,f:false,v:v28(R(),o)}}
-export const folk=[];let crowd=null,where=()=>0,troop=0;const NC=14,REACH=30,TALL=big=>big?R.r(2.12,2.36):R.r(1.72,1.86);
+export const folk=[];let crowd=null,where=()=>0,troop=0;const NC=14,REACH=30,/* the legion: they have no post, and come only when there is war (realmwar.js) */HOST=190,TALL=big=>big?R.r(2.12,2.36):R.r(1.72,1.86);
 // ---- where they are ----
 export function* build(add,floorAt,{solids,jobs,seats,spots}){where=floorAt;
  const G=new Map(),K=(i,j)=>i*4096+j;for(const b of solids)for(let i=Math.floor((b.x0-OX)/6);i<=Math.floor((b.x1-OX)/6);i++)for(let j=Math.floor(b.z0/6);j<=Math.floor(b.z1/6);j++){const k=K(i,j);(G.get(k)||G.set(k,[]).get(k)).push(b)}yield;
@@ -38,6 +38,7 @@ export function* build(add,floorAt,{solids,jobs,seats,spots}){where=floorAt;
   if(j.kind==='smith')put(j.x,j.z,j.yaw,{...o,smith:1,big:true,job:'smith'});else if(j.kind==='captain')put(j.x,j.z,j.yaw,{...o,post:1,big:true,job:'axe',h:2.45});
   else if(j.kind==='guard')put(j.x,j.z,j.yaw,{...o,post:1,big:!!j.big,job:j.big?'axe':'spear'});else put(j.x,j.z,j.yaw,{...o,fix:0,big:R.c(.6),job:'man'})}
  for(const [x,y,z,yaw] of seats){if(R.c(.42))continue;const big=R.c(.35);put(x,z,yaw,{sit:1,big,job:'man',ry:y,fix:1})}yield;
+ for(let i=0;i<HOST;i++){const big=i%3===2;folk.push({legion:1,out:1,outT:9,x:null,z:null,still:1,big,job:big?'axe':['spear','sword','spear','sword','man'][i%5]})}
  const W=RNG(77);for(const [i,p] of folk.entries()){Object.assign(p,{i,yaw:p.yaw||0,y0:p.yaw||0,ph:p.rank?0:R()*6,a:0,h:p.h||TALL(p.big),fear:0,fall:0,t:0,look:R(),pose:0});if(p.sit)p.ry-=.44*p.h;p.wear=giant(W,p.job,p.big)}
  crowd=new Crowd(folk.map(p=>({look:p.wear})),NC);add(crowd.group);yield;if(spots.seat)Surt.build(add,spots.seat)}
 /** centre of a way at a distance along it, and the direction to its side */
@@ -46,9 +47,13 @@ const P=[0,0];function at(p){const W=p.way,s=clamp(p.s,0,W.L.at(-1)),i=Math.min(
 /** they do not run: a hard blow close by knocks them over, the rest turn and stare */
 export function scare(x,z,Rr=22,hard=0,y=null){for(const p of folk){if(y!=null&&Math.abs((p.y??0)-y)>9)continue;const d=Math.hypot(p.x-x,p.z-z);if(d>Rr||p.sit)continue;p.t=R.r(3,5);p.at=[x,z];if(d<hard*.8&&!p.fall)p.fall=2.6}}
 const M=new T.Matrix4(),E=new T.Euler(),Qt=new T.Quaternion(),V=new T.Vector3(),SC=new T.Vector3(),HOLD={spear:13,axe:13,block:25,smith:23};
+/** nobody hides the hero from the camera: whoever stands in between thins out */
+function seen(p,D,dt,ex,ey,ez){let k=0;if(D<16){const m=p.h*1.0,X=pl.x-OX-ex,Y=pl.y+1.1-ey,Z=pl.z-ez,x=p.x-ex,y=p.y+m-ey,z=p.z-ez,l=X*X+Y*Y+Z*Z||1,u=(x*X+y*Y+z*Z)/l;if(u<.93&&l<400){const q=clamp(u,0,1),d=Math.hypot(x-X*q,z-Z*q),h=Math.abs(y-Y*q);if(h<m*1.15&&d<.42*p.h)k=.86}if(Math.hypot(x,z)<.75*p.h&&Math.abs(y)<m*1.2)k=.95}p.see=lerp(p.see||0,k,Math.min(1,dt*9));p.wear.v[19]=p.see>.02?100+p.see:0}
 /** one of them who fights: realmwar.js says where he is and what he does */
-function fighter(p,dt,ex,ey,ez){const f=pose(p,OX),v=f.sv||0,w=v/p.h,rate=(4.4+w*2.2)*.84;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*7));p.fall=0;if(!(f.sc>.02))return;const D=Math.hypot(p.x-ex,p.y+2-ey,p.z-ez);M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h*f.sc));const po=ease(p,f.po??29,dt,v,rate,0);if(D<420)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?3:0),p)}
-export function step(dt,time,cam,hx,hz){if(!crowd)return;Surt.step(dt,time,cam,hx,hz);crowd.begin(cam);crowd.ox=OX;troop+=dt;const ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z;
+function fighter(p,dt,ex,ey,ez){const f=pose(p,OX),v=f.sv||0,w=v/p.h,rate=(4.4+w*2.2)*.84;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*7));p.fall=0;if(!(f.sc>.02))return;const D=Math.hypot(p.x-ex,p.y+2-ey,p.z-ez);M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h*f.sc));seen(p,D,dt,ex,ey,ez);const po=ease(p,f.po??29,dt,v,rate,0);if(D<420)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<Math.min(REACH,cut)+(p.near?1:0),p)}
+/** only so many can be drawn in full detail: in a host it is the nearest ones who are. How far away the last of them stands */
+let cut=REACH;const ds=[];function nearest(ex,ey,ez){ds.length=0;for(const p of folk)if(!p.out&&p.x!=null&&!(p.foe?.sc<.02)){const D=Math.hypot(p.x-ex,(p.y||0)+2-ey,p.z-ez);if(D<REACH+2)ds.push(D)}if(ds.length<=NC)cut=REACH;else{ds.sort((a,b)=>a-b);cut=ds[NC-1]}}
+export function step(dt,time,cam,hx,hz){if(!crowd)return;Surt.step(dt,time,cam,hx,hz);crowd.begin(cam);crowd.ox=OX;troop+=dt;const ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z;nearest(ex,ey,ez);
  for(const p of folk){if(p.out)continue;if(p.foe){fighter(p,dt,ex,ey,ez);continue}let v=0;p.t=Math.max(0,p.t-dt);const dx=hx-(p.x??1e4),dz=hz-(p.z??1e4),d=Math.hypot(dx,dz),up=pl.y-(p.y??0),near=d<14&&Math.abs(up)<6,turn=(a,k)=>{a-=p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*k)};
   if(p.fall>0)p.fall-=dt;
   else if(p.wary>0&&!p.sit){/* there is a fight, and it is somebody else's turn */p.wary-=dt;p.pose=p.look<.3&&Math.sin(time*.7+p.i)>.55?36:29;turn(Math.atan2(dx,-dz),4)}
@@ -64,5 +69,5 @@ export function step(dt,time,cam,hx,hz){if(!crowd)return;Surt.step(dt,time,cam,h
   const g=p.ry??where(p.x,p.z);p.y=p.y==null||Math.abs(p.y-g)>3?g:lerp(p.y,g,Math.min(1,dt*9));
   const w=v/p.h,rate=(4.4+w*2.2)*.86;p.ph+=dt*(v?rate:0);p.a=lerp(p.a,v?(w>1.7?1.5:.5+w*.36):0,Math.min(1,dt*6));const hold=HOLD[p.job];let po=hold&&!p.sit&&p.pose<29&&(p.pose===0||hold>13||p.pose>=10)?hold:p.pose;if(p.job==='sword'&&p.pose>=10&&p.pose!==14)po=0;if(p.fall>0)po=5+clamp(Math.min((2.6-p.fall)*4,p.fall*1.5),0,1);
   M.compose(V.set(p.x,p.y,p.z),Qt.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));const D=Math.hypot(p.x-ex,p.y+2-ey,p.z-ez);po=ease(p,po,dt,v,rate,p.fall>0||p.smith||p.rank&&d>9||p.look>.85?0:glance(p,dx,dz,d,p.post?34:18));
-  if(D<360)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<REACH+(p.near?3:0),p)}
+  if(D<360)p.near=crowd.put(p.wear,M,p.ph,p.a,po,D<Math.min(REACH,cut)+(p.near?1:0),p)}
  crowd.end()}

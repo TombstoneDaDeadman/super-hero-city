@@ -57,17 +57,19 @@ function fight(g,dt,time,cam){const f=g.foe,B=g.B,r=g.f.root,p=f.p,D=Math.hypot(
  const sc=SZ*f.sc;r.scale.setScalar(sc);r.position.set(p.x-OX,p.y-g.lo*sc,p.z);r.rotation.set(0,-f.yaw,0);
  /* the sword burns */if(f.sc>.5&&D<140){r.updateMatrixWorld(true);for(let i=0;i<7;i++){blade.set(0,-.12-Math.random()*.82,0);B.sword.localToWorld(blade);F.puff(blade.x,blade.y,blade.z,{n:1,v:.35,r:.10,dir:[0,2.2,0],life:.34,size:.36,grow:-.6,c:[4.2,1.1,.16],a:.5,add:1})}if(TB[mode]||f.since<.3)F.puff(blade.x,blade.y,blade.z,{n:3,v:1.5,life:.5,size:.2,c:[7,2,.4],a:.9,add:1})}
  if(f.dead&&Math.random()<dt*50)F.puff(p.x+(Math.random()-.5)*3,p.y+Math.random()*4,p.z+(Math.random()-.5)*3,{n:3,v:1.5,dir:[0,4,0],life:1.2,size:.3,c:[6,1.6,.3],a:.9,add:1})}
+/** seconds he needs in the fire before he can come again. Nobody can kill him */
+const RECHARGE=120;
 const MV=['sweep','slam','swing','charge','spit'];
 /** his part in realmwar.js. floor: height of the ground in the realm's own axes */
 export function chief(floor){let o=null;const make=(x,y,z,yaw)=>{const m=new T.Group();m.scale.setScalar(SZ);m.userData={J:{heat:{value:1}},keep:true};const h=SZ*1.86;
-  const f=gar(x,y,z,{mesh:m,H:h,hp:230,speed:7.6,moves:MV,reach:1.2,volley:3,crew:3,rest:1.6,floor:-1e3,boss:d=>{if(d>5&&f.wind>.3){f.act=null;f.wind=0;f.rest=.8}}});
+  const f=gar(x,y,z,{mesh:m,H:h,hp:230*(o.k||1),speed:7.6,moves:MV,reach:1.2,volley:3,crew:3,rest:1.6,floor:-1e3,boss:d=>{if(d>5&&f.wind>.3){f.act=null;f.wind=0;f.rest=.8}}});
   Object.assign(f,{kind:'giant',giant:null,chief:true,yaw,wide:1.15,sc:1,show,brave:1,since:99,walk:null,floorOf:o.ground,lord:1});f.walk=o.walk(f);f.armour=d=>d*.8;
   f.choose=(d,up)=>up>h*.9||d>24?'spit':d>12?(Math.random()<.45&&up<3?'charge':Math.random()<.5?'spit':null):up<2&&Math.random()<.36?'slam':Math.random()<.5?'swing':'sweep';
   f.handAt=(q,s)=>{const B=him.B;q.set(0,-.42,0);return (s>0?B.afL:B.afR).localToWorld(q)};
   f.voice=n=>Sfx.at('roar',f.p.x,f.p.y+6,f.p.z,.7,200,n==='slam'||n==='charge'?.5:.58,.3);
-  f.gone_=()=>{o.pillar(f.p.x,f.p.y,f.p.z,2.6);F.boom(f.p.x,f.p.y+3,f.p.z,1.6);f.gone=true;Mi.drop(f);home(14)};him.foe=f;him.f.root.scale.setScalar(SZ);return f};
+  f.gone_=()=>{o.pillar(f.p.x,f.p.y,f.p.z,2.6);F.boom(f.p.x,f.p.y+3,f.p.z,1.6);f.gone=true;Mi.drop(f);home(RECHARGE)};him.foe=f;him.f.root.scale.setScalar(SZ);return f};
  const home=(t=6)=>{if(!him.foe)return;if(!him.foe.gone)o?.pillar(him.foe.p.x,him.foe.p.y,him.foe.p.z,2);him.foe=null;him.away=t;him.up=0;him.f.root.scale.setScalar(SZ);him.f.root.visible=false};
- return{name:'Surtur',home,near:()=>him&&!him.away&&Math.hypot(pl.x-OX-him.x,pl.z-him.z)<27&&Math.abs(pl.y-him.y)<9,
+ return{name:'Surtur',home,/* is he back from the fire */ready:()=>!!him&&!(him.away>0)&&!him.foe,near:()=>him&&!(him.away>0)&&Math.hypot(pl.x-OX-him.x,pl.z-him.z)<27&&Math.abs(pl.y-him.y)<9,
   /** from the throne, when the hero stands before it; otherwise out of the sky */
   *come(q){o=q;cur.set(READY);if(this.near()){const z=him.z+3.4,y=floor(him.x,z,him.y+1);const f=make(him.x+OX,y,z,Math.PI),br=f.brain;/* the seat first */[.05,0,.5,.1,1.0,.3,.1,.76,1.5,1.52,-1.5,1.52,-1.5,0,.1].forEach((v,i)=>cur[i]=v);him.up=3;f.quiet=true;f.brain=(dt)=>{const u=Math.max(0,Math.min(1,(3-him.up)/1.3));f.p.z=him.z+(z-him.z)*u*u*(3-2*u)};Sfx.at('roar',f.p.x,y+6,f.p.z,.9,260,.5);while(him.up>0){Mi.M.boss={f,name:'Surtur'};yield}f.brain=br;f.quiet=false;f.p.z=z;f.m_='walk';return f}
    Sfx.cue('roar',.8,.42);yield* q.wait(1.2);let at=null;while(!(at=q.height()<40&&(q.place(14,26)||q.place(9,38,false))))yield;const f=make(...at,0);f.yaw=Math.atan2(pl.x-at[0],-(pl.z-at[2]));q.fall(f,at,{k:2.3,t:2.3,h:130,up:1.9});return f},
