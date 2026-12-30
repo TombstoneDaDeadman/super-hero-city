@@ -14,7 +14,7 @@ export const LOOK={
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
  freya:{suit:'#8f9498',trim:'#5a3826',boot:'#4f3222',glove:'#9a9ea2',skin:'#d3a17e',hair:'#2f2019',leg:'#8e2222',wide:.96,longhair:1},
  odin:{suit:'#b98a68',trim:'#d8a62c',boot:'#c4932c',glove:'#c4932c',skin:'#b98a68',hair:'#e4e6ea',leg:'#c08a22',wide:1.34,tall:1.15,beard:1,cape:{c:'#c98f1e',w:.5,flare:.6,len:1.5}},
- loki:{suit:'#14171c',trim:'#8d9aa6',boot:'#101114',glove:'#6d7a86',skin:'#d7a184',hair:'#0b0b0d',leg:'#121519',longhair:1,cape:{c:'#8f1426',w:.36,flare:.4,len:1.0}},
+ loki:{wide:1,suit:'#14171c',trim:'#8d9aa6',boot:'#101114',glove:'#6d7a86',skin:'#d7a184',hair:'#0b0b0d',leg:'#121519',longhair:1,cape:{c:'#8f1426',w:.36,flare:.4,len:1.0}},
  hela:{suit:'#10141d',trim:'#3a2c20',boot:'#1c1714',glove:'#121722',skin:'#b99a8c',hair:'#d8dade',leg:'#0c0f16',wide:.95,longhair:1,cape:{c:'#0d1119',w:.42,flare:.5,len:1.42}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  // street criminals: masks, jackets and jeans

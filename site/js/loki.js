@@ -44,9 +44,15 @@ export const takes=()=>deft()?.keep??.62;
 let kit=null,job=null;const BALLS=30,bu={uT:{value:0}};
 const ballM=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:bu,
  vertexShader:`attribute float aS;varying vec3 vO,vN,vP;varying float vS;uniform float uT;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
- void main(){vS=aS;vO=position;float f=n3(position*2.6+vec3(aS*37.,-uT*5.,aS*9.));vec3 q=position*(.78+.42*f);vec4 p=modelViewMatrix*instanceMatrix*vec4(q,1.);vP=p.xyz;vN=mat3(modelViewMatrix)*mat3(instanceMatrix)*position;gl_Position=projectionMatrix*p;}`,
+ void main(){vS=aS;vO=position;float f=n3(position*2.6+vec3(aS*37.,-uT*5.,aS*9.));vec3 q=position*(.78+.42*f);
+#ifdef USE_INSTANCING
+vec4 p=modelViewMatrix*instanceMatrix*vec4(q,1.);vN=mat3(modelViewMatrix)*mat3(instanceMatrix)*position;
+#else
+vec4 p=modelViewMatrix*vec4(q,1.);vN=mat3(modelViewMatrix)*position;
+#endif
+vP=p.xyz;gl_Position=projectionMatrix*p;}`,
  fragmentShader:`varying vec3 vO,vN,vP;varying float vS;uniform float uT;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
- void main(){float l=length(vN),e=l>1e-6?abs(dot(vN/l,normalize(vP))):1.;vec3 q=vO*2.4+vec3(vS*31.,-uT*4.2,vS*7.);float a=n3(q)*.6+n3(q*2.3+vec3(0.,-uT*3.,0.))*.4;float k=clamp(a*1.25+e*.75-.55,0.,1.);vec3 c=mix(vec3(.004,.05,.015),vec3(.10,1.7,.36),smoothstep(.08,.5,k));c=mix(c,vec3(2.2,5.2,1.7),smoothstep(.48,.85,k));float A=smoothstep(.0,.42,e)*smoothstep(.02,.25,k);gl_FragColor=vec4(c,1.);
+ void main(){float l=length(vN),e=l>1e-6?abs(dot(vN/l,normalize(vP))):1.;vec3 q=vO*2.4+vec3(vS*31.,-uT*4.2,vS*7.);float a=n3(q)*.6+n3(q*2.3+vec3(0.,-uT*3.,0.))*.4;float k=clamp(a*1.9+e*.62-.98,0.,1.);vec3 c=mix(vec3(.002,.035,.012),vec3(.03,.95,.16),smoothstep(.05,.42,k));c=mix(c,vec3(1.0,3.4,.7),smoothstep(.50,.92,k));float A=smoothstep(.0,.40,e)*(.55+.45*smoothstep(.02,.25,k));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor=vec4(gl_FragColor.rgb*A,A*.85);}`});
@@ -64,6 +70,8 @@ const veilM=()=>new T.ShaderMaterial({transparent:true,side:T.DoubleSide,blendin
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  gl_FragColor=vec4(gl_FragColor.rgb,.05+.16*f);}`});
+/** for Loki as an enemy (lokifoe.js): his fire, and its clock */
+let flame_=null;export const flame=()=>flame_||={g:new T.IcosahedronGeometry(1,3),m:ballM()};export const burn=dt=>{if(hero!=='loki'){clock+=dt;bu.uT.value=clock;FS.burnOn(dt)}};
 export async function prepare(){if(!kit){const m=new T.InstancedMesh(new T.IcosahedronGeometry(1,4),ballM(),BALLS),a=new T.InstancedBufferAttribute(new Float32Array(BALLS),1);m.geometry.setAttribute('aS',a);m.userData.a=a;m.frustumCulled=false;m.count=0;m.visible=false;m.renderOrder=8;extra.add(m);kit={balls:m,ghost:new Twin('live',veilM()),pups:{}};extra.add(kit.ghost.g)}
  await(job||=(async()=>{const [w,t,m]=await Promise.all([import('./wilds.js'),import('./thugs.js'),import('./foemoves.js')]);Wd=w;Tg=t;walkOn=m.pose;await Promise.all([Wd.load('wolf','hunter','troll','worm'),Tg.load()])})().catch(e=>{job=null;console.warn('loki',e.message)}));if(!kit.all&&FS.has('worm'))kit.all=true;return[extra]}
 /** every body he can have goes through the graphics card before it is needed */
