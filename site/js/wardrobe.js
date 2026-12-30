@@ -102,6 +102,7 @@ const VD=BEND+'attribute vec4 iS,iT,iU,iL,iH;'+VARY+`
   else if(r>51.5&&r<54.5){float h=hs(iA.w*9.1);c=h<.4?vec3(.085,.042,.020):h<.7?vec3(.035,.022,.015):vec3(.15,.078,.035);if(r>52.5)c*=.75;}
   else if(r>70.5&&r<71.5){float h=hs(iA.w*5.3);c=h<.4?vec3(.13,.055,.022):h<.7?vec3(.02):iU.rgb*.6;}
   else if(r>25.5&&r<26.5){float h=hs(iA.w*3.1);c=h<.5?vec3(.16,.11,.07):h<.8?vec3(.30,.28,.25):vec3(.05,.04,.035);}
+  else if(r>109.5){float h=hs(iA.w*6.1);c=r<110.5?iS.rgb:r<111.5?vec3(.105,.082,.070):r<112.5?vec3(.62,.30,.115):r<113.5?vec3(.078,.070,.070):r<114.5?(h<.5?vec3(.125,.062,.038):vec3(.090,.058,.044)):r<115.5?iT.rgb:r<116.5?iH.rgb:r<117.5?vec3(.052,.024,.015):r<118.5?vec3(.070,.055,.048):vec3(.16,.15,.15);}
   else if(r>99.5){float h=hs(iA.w*6.1);c=r<100.5?(h<.5?vec3(.034,.029,.028):h<.8?vec3(.055,.037,.028):vec3(.026,.030,.037)):r<101.5?vec3(.15,.16,.18):r<102.5?iT.rgb:r<103.5?(h<.55?vec3(.36,.29,.20):h<.85?vec3(.20,.17,.14):vec3(.46,.44,.41)):r<104.5?iU.rgb:r<105.5?vec3(.050,.031,.022):r<106.5?vec3(.095,.054,.031):r<107.5?vec3(.115,.070,.040):r<108.5?vec3(.36,.38,.41):vec3(.085,.060,.045);}
   vC=c;vQ=vec4(iU.w,iA.w,q,iB.z);}`;
 const VDEP=BEND+'';
@@ -205,6 +206,21 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   else if(m<75.5){c=vec3(.6);}
   else if(m<76.5){c=vec3(.10,.055,.026)*(.7+.6*vn(vec2(R.x*300.,R.y*8.)));if(fract(R.y*1.6)<.05){c=gold;gM=1.;gR=.3;}}
   else{c=vec3(.10,.55,.65);gE+=vec3(.12,.85,.95)*(.7+1.3*smoothstep(.02,.0,ax-.0))*1.1;}
+ }else if(m>109.5){ // the giants of Muspelheim: skin like burnt stone with the fire showing through, scales, bronze, black plate, hair of flame
+  float n1=vn(R.xy*26.+R.z*22.),n2=vn(R.xy*95.+R.z*80.),pul=.75+.25*sin(uTime*1.3+sd*30.+R.y*5.);gR=.7;
+  if(m<110.5){vec2 q=vec2(R.x*13.+R.z*9.,R.y*12.-R.z*7.)+sd*37.;q+=.55*vec2(vn(q*1.9),vn(q*1.9+9.));float v0=vn(q)-.5,g0=length(vec2(vn(q+vec2(.12,0.))-.5-v0,vn(q+vec2(0.,.12))-.5-v0))/.12,a=abs(v0)/max(g0,.22),v1=vn(q*2.3+4.)-.5,g1=length(vec2(vn(q*2.3+vec2(4.12,4.))-.5-v1,vn(q*2.3+vec2(4.,4.12))-.5-v1))/.12,b=abs(v1)/max(g1,.25),fw=fwidth(q.y)*.7;bool hd=R.y>1.50&&ax<.12;float w=hd?.030:.052,k=smoothstep(w+fw,w*.2,a)*smoothstep(.36,.62,vn(q*.45+3.)),k2=smoothstep(.045+fw,.0,b)*smoothstep(.45,.7,vn(q*.7+8.))*.45;if(hd&&R.z<-.05)k*=smoothstep(.022,.045,ax);k=max(k,k2);
+   c*=.70+.45*n1+.30*n2;c*=1.-.55*smoothstep(.20,.06,a);gR=.60+.2*n2;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.35;c=mix(c,vec3(.12,.02,.005),k);gE+=vec3(1.,.27,.035)*k*1.7*pul+vec3(1.,.16,.02)*smoothstep(.40,.0,a)*smoothstep(.36,.62,vn(q*.45+3.))*.07;
+   if(hd&&R.z<-.052){float e=(ax-.0315)/.0152,o=max(0.,1.-e*e),bl=step(.965,fract(uTime*.23+sd*7.)),op=mix(1.,.08,bl),y=R.y-1.6385,fy=max(fwidth(R.y),1e-5),i=smoothstep(-fy,fy,.0050*sqrt(o)*op+.0010*e-y)*smoothstep(-fy,fy,y+.0040*o*op-.0010*e)*step(abs(e),1.);c*=1.-.6*exp(-pow((ax-.0315)/.019,2.)-pow(y/.011,2.));gE*=1.-i;c=mix(c,vec3(.2,.08,.01),i);gE+=vec3(1.,.55,.12)*i*3.2+vec3(1.,.3,.04)*exp(-pow((ax-.0315)/.017,2.)-pow(y/.008,2.))*.10;
+    float yb=1.6575+.010*smoothstep(.012,.05,ax);c*=1.-.7*smoothstep(.0055,.002,abs(R.y-yb))*smoothstep(.010,.016,ax)*smoothstep(.056,.046,ax);c*=1.-.75*smoothstep(.0014+fy,.0002,abs(R.y-1.5757+.10*ax*ax*20.))*step(ax,.026);}
+   if(R.y<1.5&&R.y>1.0&&ax<.2&&R.z<0.)c*=1.-.35*lin(ax,.004);}
+  else if(m<111.5){float a=atan(R.x,-R.z),i=floor(R.y/.036),f=fract(R.y/.036),u=fract(a*5.6+.5*mod(i,2.))-.5,d=1.-f-1.6*u*u,h=h21(vec2(i,floor(a*5.6+.5*mod(i,2.))));c*=.55+.75*h+.35*n2;c*=.35+.65*smoothstep(-.35,.10,d+.0);float ed=smoothstep(.75,.98,d);c+=vec3(.16,.080,.032)*ed*.8;c*=1.-.75*smoothstep(.10,.0,f)*.8;gM=.35;gR=.46+.2*n2;gE+=envCol(reflect(-V,WN),.5)*c*.6;}
+  else if(m<112.5||m>118.5){bool st=m>118.5;c*=.55+.55*n1+.25*n2;c=mix(c,c*.35,smoothstep(.75,.35,vAO));gM=.45;gR=.36+.22*n2;if(st){float e=smoothstep(.62,.85,vn(R.yz*24.+R.x*9.));gM=.8;c*=.8;float z=vn(vec2(R.y*26.,R.z*26.+R.x*20.));gE+=vec3(1.,.24,.03)*smoothstep(.030,.004,abs(z-.5))*.55*pul;}gE+=envCol(reflect(-V,WN),.4)*c*.8;}
+  else if(m<113.5){c*=.6+.7*n1+.3*n2;c=mix(c,vec3(.13,.105,.09),.35*smoothstep(.62,.85,n1*.5+n2*.5));gM=.35;gR=.40+.25*n2;gE+=envCol(reflect(-V,WN),.5)*c*.8;}
+  else if(m<114.5){c*=.60+.6*n1+.2*n2;gR=.62;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.25;if(R.y<.2){c*=.7;if(R.y<.03)c*=.5;}else if(R.y>1.12&&R.z<0.){float v=(R.y-1.345)*.76+R.x*.64;c*=1.-.5*lin(abs(v)-.023,.0018);float u=(-R.x*.76+(R.y-1.345)*.64);if(length(vec2(fract(u*22.)-.5,abs(v*22.)-.34))<.11){c=vec3(.40,.21,.08);gM=.9;gR=.35;}}}
+  else if(m<115.5){c*=.62+.45*vn(R.xy*7.+R.z*6.)+.25*n2;c*=1.+rl_(vWP)*.25*(vn(vec2((R.x+R.z*.6)*620.,R.y*210.))-.5);gR=.80;float a=atan(R.x,-R.z)/3.14159*4.;float v=abs(fract(a)-.5);if(R.y<.93){c*=1.-.40*lin(v-.30,.02);c*=.75+.35*smoothstep(.62,.95,R.y);}}
+  else if(m<116.5){float a=atan(R.x,R.z-.02),fl=uTime*1.6,s1=vn(vec2(a*26.+R.y*9.+2.*vn(R.xy*14.-vec2(0.,fl*.5)),R.y*16.+R.z*20.-fl)),s2=vn(vec2(a*90.+R.y*20.,R.y*26.+R.z*30.-fl*1.3));float k=clamp(s1*.75+s2*.45-.12,0.,1.);c=c*(.25+.9*k);gR=1.;float tip=smoothstep(.10,.34,length(R-vec3(0.,1.66,.03)));vec3 f_=mix(vec3(.30,.018,.003),vec3(1.,.17,.012),smoothstep(.22,.62,k));f_=mix(f_,vec3(1.,.44,.07),smoothstep(.62,.95,k)*(1.-.75*tip));gE+=f_*(.12+1.0*k*k)*mix(1.,.62,tip)*mix(.35,1.,vAO)*(.95+.12*sin(uTime*7.+sd*50.+R.y*9.));}
+  else if(m<117.5){float a=atan(R.x,-R.z+.02),s1=vn(vec2(a*60.+3.*n1,R.y*13.)),s2=vn(vec2(a*150.,R.y*24.));c*=.5+1.1*s1+.4*s2;gR=.9;float t=smoothstep(1.50,1.30,R.y);gE+=vec3(1.,.22,.02)*t*t*smoothstep(.45,.85,s1)*1.3*pul+vec3(1.,.17,.015)*smoothstep(.75,.95,s1)*.12;}
+  else{c*=.6+.8*vn(vec2(R.x*200.+R.z*160.,R.y*12.));gR=.72;}
  }else if(m>99.5){ // the giants of Jotunheim: leather, iron, rough cloth, pelts
   float n1=vn(R.xy*26.+R.z*22.),n2=vn(R.xy*95.+R.z*80.),wr=smoothstep(.72,.96,vAO)*smoothstep(.45,.75,n1*.6+n2*.4);gR=.62;
   if(m<100.5){float hb=R.y>1.31?0.:(R.y-1.03)/.070,f=fract(hb);c*=.82+.30*n1+.12*n2;c=mix(c,c*2.0+.010,wr*.30);gR=.48+.2*n2;gN+=(vec3(n2,vn(R.yz*88.),n1)-.5)*.30;
@@ -241,7 +257,12 @@ const FARC=`vec3 R=vR,c=vC;float m=vMt,ax=abs(R.x),pt=vQ.z;gR=.8;c*=.86+.26*vn(v
  else if(m>49.5&&m<50.5){if(R.y<.028)c=vec3(.6);}
  else if(m>59.5&&m<60.5||m>91.5&&m<92.5){c=gold;gM=1.;gR=.35;}else if(m>75.5&&m<76.5)c=vec3(.10,.055,.026);else if(m>76.5&&m<77.5){c=vec3(.1,.55,.65);gE+=vec3(.12,.85,.95)*1.6;}
  else if(m>25.5&&m<26.5)c*=.8;else if(m>81.5&&m<82.5&&pt>.5)c=vec3(.075,.042,.022);else if(m>89.5&&m<90.5){c=vec3(.10,.105,.115);gM=.8;gR=.5;}else if(m>90.5&&m<91.5){c=vec3(.17,.19,.22);gM=.9;gR=.38;if(R.y>1.62)c=mix(c,gold,step(abs(R.y-1.690),.012));}
- if(m>99.5){float n1=vn(R.xy*26.+R.z*22.);c*=m<100.5?.75+.6*n1:m>102.5&&m<103.5?.5+.9*vn(R.xy*60.+R.z*50.):.8+.35*n1;if(m>100.5&&m<101.5||m>107.5&&m<108.5){gM=.8;gR=.45;}if(m>108.5){vec2 g=vec2(R.z+.02,R.y-1.065);float y=(-g.x*.6+g.y*.8)/.075;if(abs(y)<1.4&&abs(fract(y+.5)-.5)<.2&&abs(g.x*.8+g.y*.6)<.13)c=vec3(.22,.03,.024);}}
+ if(m>109.5){float n1=vn(R.xy*26.+R.z*22.);c=vC*(.65+.6*n1);
+  if(m<110.5){vec2 q=vec2(R.x*13.+R.z*9.,R.y*12.-R.z*7.)+vQ.y*37.;float a=abs(vn(q)-.5);gE+=vec3(1.,.27,.035)*smoothstep(.07,.0,a)*smoothstep(.36,.62,vn(q*.45+3.))*.55;if(R.y>1.5&&R.z<-.05)gE+=vec3(1.,.5,.1)*smoothstep(.012,.005,length(vec2(ax-.0315,(R.y-1.639)*1.6)))*2.6;}
+  else if(m<111.5){gM=.6;gR=.5;c*=.6+.8*smoothstep(.0,.6,fract(R.y/.036));c+=vec3(.02,.010,.004);}else if(m<112.5||m>118.5){gM=.4;gR=.45;if(m>118.5)gE+=vec3(1.,.24,.03)*.05;}else if(m<113.5){gM=.65;gR=.45;}
+  else if(m>115.5&&m<116.5){float k=vn(vec2(atan(R.x,R.z-.02)*14.+R.y*9.,R.y*16.+R.z*20.-uTime*1.6));gE+=mix(vec3(.40,.025,.004),vec3(1.,.27,.03),k)*(.16+.9*k*k)*mix(.45,1.,vAO);}
+  else if(m>116.5&&m<117.5)gE+=vec3(1.,.2,.02)*smoothstep(1.46,1.30,R.y)*.35;}
+ else if(m>99.5){float n1=vn(R.xy*26.+R.z*22.);c*=m<100.5?.75+.6*n1:m>102.5&&m<103.5?.5+.9*vn(R.xy*60.+R.z*50.):.8+.35*n1;if(m>100.5&&m<101.5||m>107.5&&m<108.5){gM=.8;gR=.45;}if(m>108.5){vec2 g=vec2(R.z+.02,R.y-1.065);float y=(-g.x*.6+g.y*.8)/.075;if(abs(y)<1.4&&abs(fract(y+.5)-.5)<.2&&abs(g.x*.8+g.y*.6)<.13)c=vec3(.22,.03,.024);}}
  float hy=m<79.5?0.:m<80.5?.60:m<81.5?0.:m<82.5?.70:m<83.5?.06:m<85.5?0.:m<86.5?.05:m<87.5?.24:0.;if(hy>0.&&abs(R.y-hy-.05)<.04)c=mix(c,gold*.6,.6);
  c*=mix(1.,vAO,.55);gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`;
 /** the dead of Helheim: the same people seen as pale green mist. iU.w: how far one has faded away. What stands behind them keeps its place in the mirrors of the water (alpha is left alone) */
@@ -257,7 +278,7 @@ export function load(){return job||=(async()=>{const d=(await import('./people-d
  hard();nearM=make(true);farM=make(false);depM=depth()})()}
 /** more pieces of the same kind, from a module of their own */
 export async function adopt(d,u){const [p,n,a,i]=u||await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);
- for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/12000;g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}}
+ for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/(d.s||12000);g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}}
 /** a hard hat, turned on the lathe: crown, a rib over the top, and a brim that is longer in front */
 function hard(){const p=[],n=[],a=[],o=[],ix=[],N=36,V=[[0,1.803],[.030,1.801],[.058,1.791],[.082,1.771],[.097,1.744],[.103,1.716],[.104,1.698],[.121,1.690],[.120,1.684],[.100,1.688]];
  for(const [r,y] of V)for(let i=0;i<=N;i++){const t=i/N*6.28319,s=Math.sin(t),c=-Math.cos(t),front=Math.max(0,-c),brim=r>.11?1:0,rib=y>1.735?Math.exp(-Math.pow(r*s/.016,2))*.006:0;p.push(r*s*.96,y+rib-brim*front*.006,.006+r*c*1.16-brim*front*front*.030);n.push(0,0,0);a.push(42,3,255,0);o.push(y<1.689?.35:.95)}
