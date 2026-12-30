@@ -228,7 +228,7 @@ function attack(o={}){let c=crossings().filter(c=>{const d=from(c.x,c.z);return 
 // ---- when ----
 /** start one now. kind 'crime' or 'attack', otherwise they take turns */
 export function call(kind,o){if(M.on||M.ev||!free())return null;kind||=turn++%2?'crime':'attack';return(kind==='attack'?attack(o)||crime():crime(o)||attack(o))}
-export function step(dt){Mi.stepLying(dt);Th.step(dt);W.mend(dt);const ev=M.ev;if(ev){ev.t+=dt;if(Sp.S.mode>1||pl.y>2400)Mi.stop();return}if(!lv)return;
+export function step(dt){Mi.stepLying(dt);Th.step(dt);W.mend(dt);const ev=M.ev;if(ev){ev.t+=dt;if(!ev.realm&&(Sp.S.mode>1||pl.y>2400))Mi.stop();return}if(!lv)return;
  if(M.on){S.crime=Math.max(S.crime,45);S.attack=Math.max(S.attack,80);return}
  S.crime-=dt;S.attack-=dt;/* bodies are made one at a time beforehand, so nothing stutters when it starts */if(++n%20===0){const e=S.next||=S.attack<60?draw():null;if(e&&S.attack<45){if(!has(e))fetch_(e).catch(()=>{});else if(!e.need)W.stock('mech',strength().size+1)&&W.warm('mech');else if(e.need!=='utgar')W.stock(e.need,Math.min(e.n,strength().size+1))&&W.warm(e.need)}if(S.crime<25&&!Th.stock()){}else if(Th.ready()&&!e&&Th.warm(),!e)/* one more kind of creature for the small events, fetched while nothing else is going on */for(const k of['mech','wolf','hunter','troll'])if(!W.has(k)){if(S.idle!==k){S.idle=k;W.load(k).catch(()=>{})}break}else if(!W.stock(k,k==='troll'||k==='hunter'?2:3))break;else W.warm(k)}
  if(S.attack<=0){if(!free()||!attack())S.attack=8}else if(S.crime<=0){if(!free()||!crime())S.crime=8}}
