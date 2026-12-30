@@ -12,14 +12,17 @@ const cat=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 /** a place on the resting coat: panel side s, u from the front edge to the slit, v from the waist to the hem */
 function rest(C,s,u,v,o){const hem=C.hem(s,u),y=C.top+v*(hem-C.top),[,xr,xl,zf,w,zb]=row(C.tab,y),xf=s>0?xr:xl,gap=Math.max(0,y-C.slit)*C.gap,P=[[xf-14,zf+3],[xf,zf],[w,zf*.5+zb*.5],[w*.66,zb+(zf-zb)*.1],[gap,zb],[gap-w*.5,zb+2]],U=[0,.42,.74,1];
  let i=0;while(i<2&&U[i+1]<u)i++;const t=(u-U[i])/(U[i+1]-U[i]),q=k=>cat(P[i][k],P[i+1][k],P[i+2][k],P[i+3][k],t);return o.set(s*q(0)*K,(728-y)*K,(848-q(1))*K)}
-let mat=null;/** more things that hold the cloth off, such as the back of a motorcycle: {a, b, r} */export const tail=[];
-const leather=()=>patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'coat',{vd:'attribute vec2 aU;varying vec2 vU;',vc:'vU=aU;',fd:'varying vec2 vU;float ln(float a,float b,float w){return 1.-smoothstep(w*.4,w,abs(a-b));}',fc:`float w=max(fwidth(vU.x)*1.2,.0035),h=max(fwidth(vU.y)*1.2,.0028);
+const PLAIN={uLook:{value:0},uAcc:{value:new T.Vector3()}};let mat=null;/** more things that hold the cloth off, such as the back of a motorcycle: {a, b, r} */export const tail=[];
+const leather=(uniforms=PLAIN)=>patch(new T.MeshStandardMaterial({side:T.DoubleSide}),'coat',{uniforms,vd:'attribute vec2 aU;varying vec2 vU;',vc:'vU=aU;',fd:'varying vec2 vU;uniform float uLook;uniform vec3 uAcc;float ln(float a,float b,float w){return 1.-smoothstep(w*.4,w,abs(a-b));}',fc:`float w=max(fwidth(vU.x)*1.2,.0035),h=max(fwidth(vU.y)*1.2,.0028);
    float sew=max(max(ln(vU.x,.345,w),ln(vU.x,.70,w)),max(ln(vU.x,.028,w),ln(vU.y,.978,h))),lit=max(max(ln(vU.x,.345+w*1.3,w),ln(vU.x,.70+w*1.3,w)),max(ln(vU.x,.028-w*1.3,w),ln(vU.y,.978+h*1.3,h)));
    vec3 c;if(gl_FrontFacing==false){float hem=max(step(vU.x,.02),step(.982,vU.y));c=mix(vec3(.012,.028,.125),vec3(.045),hem);c*=.85+.3*vn(vec2(vU.x*90.,vU.y*40.));gR=.75;}
    else{c=vec3(.041,.041,.042)*(.72+.42*vn(vec2(vU.x*17.,vU.y*7.))+.16*vn(vec2(vU.x*210.,vU.y*260.)));c=mix(c,vec3(.010),sew*.85);c+=lit*.035;c*=mix(.35,1.,smoothstep(.0,.012,vU.y));gR=.46;}
-   gE+=c*(.42*uMid+.10*uNight)+c*pow(clamp(1.-abs(dot(normalize(vWN),normalize(cameraPosition-vWP))),0.,1.),3.)*(.2+.4*uMid);diffuseColor.rgb=c;`});
+   float ek=1.;if(uLook>.5){/* his other suits: a piping in their colour down the open edge, no blue inside */float l=gl_FrontFacing?dot(c,vec3(.333)):.012+.004*vn(vec2(vU.x*90.,vU.y*40.)),pi=smoothstep(.040,.036,vU.x);if(uLook>2.5){c=gl_FrontFacing?vec3(.62,.63,.66)*mix(.45,1.,smoothstep(.010,.024,l)):vec3(.40,.41,.44)*(.8+16.*l);ek=.16;}else c=vec3(l*.62);if(pi>0.&&vU.y<.985){float h=1.-pow(abs(vU.x/.020-1.),2.);vec3 q=uAcc*(.55+.6*max(h,0.));q*=smoothstep(.040,.034,vU.x);c=mix(c,q,pi);gR=.4;}}
+   gE+=ek*c*(.42*uMid+.10*uNight)+ek*c*pow(clamp(1.-abs(dot(normalize(vWN),normalize(cameraPosition-vWP))),0.,1.),3.)*(.2+.4*uMid);diffuseColor.rgb=c;`});
 /** cut of the vigilante's coat; another hero hands in another cut and cloth */
 const CUT={tab:TAB,top:322,slit:432,gap:.085,close:4,fold:.011,hem:(s,u)=>lerp(647,606,Math.pow(u,.8)),mat:()=>mat||=leather()};
+/** the coat of his other suits: closed a little less far down, and as long as the boots allow */
+export const cuts=U=>{const m=leather(U);return[{...CUT,mat:()=>m},{...CUT,slit:404,hem:(s,u)=>lerp(652,644,u),mat:()=>m}]};
 export class Coat{constructor(J,cut=CUT){this.J=J;this.cut=cut;const c=N*2;this.c=c;this.n=c*M;this.p=new Float32Array(this.n*3);this.v=new Float32Array(this.n*3);this.r=new Float32Array(this.n*3);this.g=new Float32Array(this.n*3);this.ox=new Float32Array(this.n*3);this.top=new V3;this.wing=0;this.t=0;this.reset=true;
   const o=new V3;for(let q=0;q<c;q++){const s=q<N?1:-1,u=(q%N)/(N-1);for(let i=0;i<M;i++){rest(cut,s,u,i/(M-1),o);const k=(q*M+i)*3;this.r[k]=o.x;this.r[k+1]=o.y-.98;this.r[k+2]=o.z}}
   this.dv=new Float32Array(this.n);this.dh=new Float32Array(this.n);const d=(a,b)=>Math.hypot(this.r[a*3]-this.r[b*3],this.r[a*3+1]-this.r[b*3+1],this.r[a*3+2]-this.r[b*3+2]);for(let q=0;q<c;q++)for(let i=0;i<M;i++){const k=q*M+i;if(i)this.dv[k]=d(k,k-1);if(q%N)this.dh[k]=d(k,k-M)}
