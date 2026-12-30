@@ -113,7 +113,12 @@ const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
 export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',speed:'speedComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-export function loadComic(){return look.ready||=(look.first=put('power',import('./powerhero.js'))).then(a=>put('vigil',import('./vigilhero.js')).then(b=>put('magic',import('./magichero.js')).then(c=>put('stretch',import('./stretchhero.js')).then(d=>put('thor',import('./thorhero.js')).then(e=>put('freya',import('./freyahero.js')).then(f=>put('odin',import('./odinhero.js')).then(g=>put('speed',import('./burnhero.js')).then(i=>a&&b&&c&&d&&e&&f&&g&&i))))))))}
+const FILES={power:()=>import('./powerhero.js'),vigil:()=>import('./vigilhero.js'),magic:()=>import('./magichero.js'),stretch:()=>import('./stretchhero.js'),thor:()=>import('./thorhero.js'),freya:()=>import('./freyahero.js'),odin:()=>import('./odinhero.js'),speed:()=>import('./burnhero.js')},got={};
+/** one hero's comic look, built once; loadComic() builds them all, the one being played first */
+export const comic=k=>got[k]||=put(k,FILES[k]());
+export function loadComic(){return look.ready||=(async()=>{look.first=comic(look.now);let all=await look.first;for(const k in FILES)all=await comic(k)&&all;return all})()}
+/** everything drawn of a hero who is not being played: his body and what hangs from it. main.js sends it to the graphics card ahead of time */
+export function parts(k){const c=COMIC[k],f=made[c];if(!f||k===look.now)return[];if(k==='stretch'){f.coat=elastic;if(!elastic.arms)elastic.make()}const o=LOOK[c].cape,q=f.coat||(o?f.cape||=new Cape(o):null);return q?[f.root,q.mesh]:[f.root]}
 /** change between the comic look and the stand-in while playing */
 export function setLook(on){look.comic=on;if(COMIC[look.now])wear(look.now)}
 export function wear(k){look.now=k;if(look.comic&&made[COMIC[k]])k=COMIC[k];let f=made[k];if(!f)f=made[k]=build(k);fig.clear();fig.add(f.root);L=f.J;fresh();f.root.scale.setScalar(LOOK[k].tall||1);cape=null;cloth.clear();const o=LOOK[k].cape;if(k.startsWith('stretch'))f.coat=elastic;if(f.coat)cape=f.coat;else if(o)cape=made[k].cape||(made[k].cape=new Cape(o));if(cape){cape.reset=true;cloth.add(cape.mesh)}}

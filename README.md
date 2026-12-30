@@ -96,6 +96,8 @@ These need Node, Playwright and Google Chrome. Some paths at the top of the scri
 
 - `node padtest.mjs`: controller
 - `node shot.mjs index.html 640x360 @tests.js`: doors, stairs, lifts, flight, traffic
+- `node swapcost.mjs`: what the first pictures after each hero change cost, once all heroes are ready; every line should look like "usual". `node picktest.mjs`: picking a hero who is not ready yet. `node swaptest.mjs`: the same with the game running by itself. `node rovetest.mjs PLACE` (town, sky, isle, black, rooms, drive): looks for stutters while crossing the city
+- Heroes are made ready before they are picked (`dressAll`, `GEAR` in main.js): body, pictures and effects go to the graphics card a little per frame through `warm` in realm.js. A new hero, or a new effect of a hero, belongs in `GEAR`, or the game stops for a moment the first time it is seen
 - `node roam.mjs 45 1`: three robot walkers roam the city and report any place they stick, sink or get thrown (seconds, seed)
 - `node shot.mjs index.html 160x90 @isletest.js`: Brickhaven: rooms, doors, steps, bridge ramp, cars and people; `node roam.mjs 45 1 0 isle` keeps the robot walkers there
 - `node shot.mjs index.html 160x90 @blacktest.js`: Blackwater Island: rooms, doors, cell block stairs, dry dock, gangway, a ride on the ferry, people; `node roam.mjs 45 1 0 black` keeps the robot walkers there

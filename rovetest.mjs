@@ -1,0 +1,21 @@
+// looks for stutters while somebody crosses the city: every frame is timed, and what it sent to the graphics card is noted. node rovetest.mjs PLACE [seconds] [hero]   PLACE: town, sky, isle, black, rooms, drive
+import {createRequire} from 'module';const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');import http from 'http';import fs from 'fs';
+const mt={html:'text/html',js:'text/javascript',webp:'image/webp',mp3:'audio/mpeg'};const srv=http.createServer((q,s)=>{const f=(process.env.SITE||'site')+q.url.split('?')[0];if(!fs.existsSync(f)||!fs.statSync(f).isFile()){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':mt[f.split('.').pop()]||'text/plain'});fs.createReadStream(f).pipe(s)}).listen(0);await new Promise(r=>srv.once('listening',r));
+const b=await chromium.launch({executablePath:fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});const p=await b.newPage({viewport:{width:160,height:90}});p.setDefaultTimeout(400000);
+let bad=0;p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});p.on('console',m=>{if(/warn|error/.test(m.type())&&!/GPU stall|GL Driver|404/.test(m.text()))console.log(m.type(),m.text().slice(0,300))});
+// everything that makes a graphics card wait: programs linked, pictures and shapes sent
+await p.addInitScript(()=>{const P=WebGL2RenderingContext.prototype,c=self.gl_={prog:0,tex:0,buf:0,mb:0};const w=(k,f)=>{const a=P[k];P[k]=function(...q){f(q);return a.apply(this,q)}};w('linkProgram',()=>c.prog++);for(const k of['texImage2D','texSubImage2D'])w(k,q=>{const s=q[q.length-1];if(s&&(s.width||s.byteLength)){c.tex++;c.mb+=(s.width?s.width*s.height*4:s.byteLength)/1e6}});w('bufferData',q=>{if(q[1]?.byteLength>2e4){c.buf++;c.mb+=q[1].byteLength/1e6}})});
+await p.goto(`http://localhost:${srv.address().port}/index.html`);await p.waitForFunction('window.ready');
+const place=process.argv[2]||'town',secs=+(process.argv[3]||30),who=process.argv[4]||'power';
+console.log(await p.evaluate(async([place,secs,who])=>{self.__stop=1;const S=n=>new Promise(r=>setTimeout(r,n));G.begin();if(G.ready)for(const h of G.H.ORDER)await G.ready(h);G.pickHero(who,true);await S(2500);const {pl,key,K,P}=G,k=key,F=[];
+ const R0={town:[60,60,0],sky:[0,-300,0],isle:[1240,-300,0],black:[-1290,20,-1.57],rooms:[0,0,0],drive:[0,200,0]}[place];if(place!=='rooms')G.drop(R0[0],R0[1],P.G(R0[0],R0[1])+.3,R0[2]);
+ if(place==='sky'){pl.fly=true;pl.y+=70;pl.yaw=Math.PI/2}
+ const doors=G.doors.filter(b=>b.x0>-600&&b.x1<1000).sort((a,b)=>(a.id*7919)%1009-(b.id*7919)%1009);let di=0;
+ for(let i=0;i<6;i++){G.sim(1/30);G.draw()}
+ let g={...gl_},old=new Set(G.R.info.programs.map(p=>p.cacheKey)),fresh=[];const N=secs*30;for(let i=0;i<N;i++){
+  if(place==='rooms'){if(i%30===0){const b=doors[di++];G.goLobby(b)}else if(i%30===15){try{G.goUp(doors[di-1],2)}catch{}}pl.yaw+=.12}
+  else{k.KeyW=1;k.ShiftLeft=1;if(place!=='sky'&&i%90===60)pl.yaw+=Math.PI/2;if(place==='sky'){pl.fly=true;pl.y=Math.max(pl.y,60)}}
+  const t0=performance.now();G.sim(1/30);const t1=performance.now();G.draw();const t2=performance.now();F.push({i,s:t1-t0,d:t2-t1,p:gl_.prog-g.prog,t:gl_.tex-g.tex,b:gl_.buf-g.buf,mb:gl_.mb-g.mb,at:[pl.x|0,pl.y|0,pl.z|0]});if(gl_.prog>g.prog)for(const p of G.R.info.programs)if(!old.has(p.cacheKey)){old.add(p.cacheKey);fresh.push('#'+i+' '+p.cacheKey.split(',')[0]+'/'+p.cacheKey.split(',').at(-1).slice(0,40))}g={...gl_};await S(0)}
+ const q=(k,f)=>{const a=F.map(x=>x[k]).sort((x,y)=>x-y);return a[a.length*f|0].toFixed(1)};const fm=f=>`#${f.i} sim ${f.s|0} draw ${f.d|0} ms ${f.p}p ${f.t}t ${f.b}b ${f.mb.toFixed(1)}MB @${f.at}`;
+ return fresh.join(' ; ')+'\n'+place+' '+who+`: sim median ${q('s',.5)} 95% ${q('s',.95)} | draw median ${q('d',.5)} 95% ${q('d',.95)}; programs ${F.reduce((a,f)=>a+f.p,0)}; MB ${F.reduce((a,f)=>a+f.mb,0)|0}\n worst sim: `+[...F].sort((a,b)=>b.s-a.s).slice(0,6).map(fm).join('\n   ')+'\n worst draw: '+[...F].sort((a,b)=>b.d-a.d).slice(0,6).map(fm).join('\n   ')+'\n most sent: '+[...F].sort((a,b)=>b.mb-a.mb).slice(0,5).map(fm).join('\n   ')},[place,secs,who]));
+await b.close();srv.close();process.exit(bad?1:0);
