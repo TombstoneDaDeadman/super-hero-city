@@ -7,6 +7,7 @@ import * as P from './plan.js';
 import {world,lod,chunk,addMesh,drape,curb,solid,box,building,sign,solidsNear,bridgeY} from './build.js';
 import {outdoor,road,parkMat} from './shaders.js';
 import {scatter,shape,mk,joinTraffic,park,lights,PAINT} from './props.js';
+import {onPath} from './woods.js';
 import {farShore,courts} from './shore.js';
 import {clutter} from './clutter.js';
 import {loose} from './bodies.js';
@@ -138,7 +139,7 @@ const speck=(c,w,h,n,cols)=>{for(let i=0;i<n;i++){c.fillStyle=R.p(cols);c.global
 const trees=[[],[],[]],lampL=[],parkL=[],bench=[];
 const post=(x,z,h=6,r=.14)=>box(x-r,G(x,z)-.2,z-r,x+r,G(x,z)+h,z+r);
 const free=(x,z,r=1)=>{for(const o of solidsNear(x,z))if(o.y1>G(x,z)+.3&&o.y0<G(x,z)+3&&x+r>o.x0&&x-r<o.x1&&z+r>o.z0&&z-r<o.z1)return false;return true};
-const plantTree=(x,z,s=[.8,1.3],k)=>{const t={x,z,y:G(x,z),r:R()*6.3,s:R.r(...s),h:R.r(.85,1.15),sol:post(x,z,4,.2)};trees[k??(R.c(.16)?2:R.c(.5)?1:0)].push(t);return t};
+const plantTree=(x,z,s=[.8,1.3],k)=>{const t={x,z,y:G(x,z),r:R()*6.3,s:R.r(...s),h:R.r(.85,1.15)},l=trees[k??(R.c(.16)?2:R.c(.5)?1:0)];if(!onPath(x,z)){t.sol=post(x,z,4,.2);l.push(t)}return t};
 function square(){const b=blocks.find(b=>b.d==='square'),{x0,z0,x1,z1}=b,w=x1-x0,h=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;painted(x0,z0,x1,z1,7,.15,(c)=>{c.fillStyle='#4f7030';c.fillRect(0,0,w,h);speck(c,w,h,120,['#5b7a34','#46652b','#64803a']);c.strokeStyle='#a89a84';c.lineCap='round';const L=(...p)=>{c.beginPath();for(const [x,y] of p)c.lineTo(x,y);c.stroke()};c.lineWidth=4;L([0,0],[w,h]);L([w,0],[0,h]);L([w/2,0],[w/2,h]);c.lineWidth=3;c.strokeRect(1.5,1.5,w-3,h-3);c.beginPath();c.ellipse(w/2,h/2,34,42,0,0,7);c.stroke();c.fillStyle='#b5a893';c.beginPath();c.arc(w/2,h/2,14,0,7);c.fill()});
  const O=chunk(cx,cz).o,y=G(cx,cz)+.15,st=C('#b3a995');for(const [r,v] of[[5.4,.35],[4,.7],[2.6,1.1]])O.cyl(cx,y-.4,y+v,cz,r,r,24,st,0);O.box(cx-1.3,y+1.1,cz-1.3,cx+1.3,y+4,cz+1.3,st,0);O.box(cx-1.6,y+4,cz-1.6,cx+1.6,y+4.4,cz+1.6,tint(st,1.1),0,0,'');box(cx-1.6,y,cz-1.6,cx+1.6,y+4.4,cz+1.6);for(const r of[5,3.7])box(cx-r*.8,y-.4,cz-r*.8,cx+r*.8,y+(r>4?.35:.7),cz+r*.8);
  /* a bronze ironworker with a hammer on the shoulder */const bz=C('#3f4a3c');for(const s of[-1,1]){O.cyl(cx+s*.22,y+4.4,y+5.5,cz,.2,.17,8,bz,5);O.ball(cx+s*.22,y+4.5,cz+.12,.2,.13,.34,bz,5)}O.cyl(cx,y+5.4,y+6.7,cz,.34,.46,10,bz,5);O.ball(cx,y+7.2,cz,.25,.31,.27,bz,5);O.cyl(cx,y+7.3,y+7.42,cz,.4,.34,10,bz,5);O.beam([cx-.45,y+6.55,cz],[cx-.7,y+5.9,cz+.15],.2,bz,5);O.beam([cx-.7,y+5.9,cz+.15],[cx-.35,y+5.6,cz+.5],.18,bz,5);O.beam([cx+.45,y+6.55,cz],[cx+.75,y+6.2,cz+.35],.2,bz,5);O.beam([cx+.75,y+6.2,cz+.35],[cx+.5,y+6.75,cz+.3],.18,bz,5);O.beam([cx+.72,y+5.9,cz+.6],[cx+.3,y+7.4,cz-.35],.08,bz,5);O.box(cx+.05,y+7.25,cz-.65,cx+.5,y+7.65,cz-.2,bz,5,0,'');sign('LINDEN SQUARE',[cx-1.15,y+2.6,cz+1.32],[2.3,0],.29,['#8a7f68','#2a261e']);

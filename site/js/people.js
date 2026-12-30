@@ -1,5 +1,5 @@
 // The people of the city: they walk the pavements, wait for the lights to cross, look up at heroes and run from trouble.
-import * as T from 'three';
+import {ROUNDS} from './woods.js';import * as T from 'three';
 import {RNG,clamp,lerp} from './util.js';
 import * as P from './plan.js';
 import {Crowd,citizen,crew,load,ease,loiter,glance} from './wardrobe.js';export {load};
@@ -27,7 +27,8 @@ const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)ring
  add([-600,287.8,-517,316.2],9,5);add([-730.5,278.4,-601,325.6],9,7);add([-727,325.6,-603,372.6],9,5);add([-810,282.6,-764,321.4],9,2);add([-471.5,281,-435,323],9,3);K.plan();for(let i=0;i<6;i++)rings.push(K.ring);add([-518,225.4,-434.5,378.6],9,3);
  for(const h of HALLS)add([h.x0+6.7,h.z0+3,h.x1-6.7,h.z1-3],9,2);
  for(const s of[-1,1])for(let z=-930;z<930;z+=58){const e=s<0?P.westX:P.eastX,q=(o,a)=>[e(a)-s*o,a],c=[q(2.4,z),q(5.9,z),q(5.9,z+54),q(2.4,z+54)],X=c.map(p=>p[0]);rings.push({pad:Object.assign([Math.min(...X),z,Math.max(...X),z+54],{c}),c:-9,r:-9,w:s<0&&z>-60&&z<620?1.7:.7,park:1,fest:1})}
- for(const s of[-1,1])for(let z=-470;z<700;z+=58){if(s<0&&z>410)continue;const J=P.isle,e=s<0?J.west:J.east,q=(o,a)=>[e(a)-s*o,a],c=[q(2.4,z),q(5.9,z),q(5.9,z+54),q(2.4,z+54)],X=c.map(p=>p[0]);rings.push({pad:Object.assign([Math.min(...X),z,Math.max(...X),z+54],{c}),c:-9,r:-9,w:.6,park:1,fest:1})}}
+ for(const s of[-1,1])for(let z=-470;z<700;z+=58){if(s<0&&z>410)continue;const J=P.isle,e=s<0?J.west:J.east,q=(o,a)=>[e(a)-s*o,a],c=[q(2.4,z),q(5.9,z),q(5.9,z+54),q(2.4,z+54)],X=c.map(p=>p[0]);rings.push({pad:Object.assign([Math.min(...X),z,Math.max(...X),z+54],{c}),c:-9,r:-9,w:.6,park:1,fest:1})}
+ /* and through the wood */for(const c of ROUNDS){const X=c.map(p=>p[0]),Z=c.map(p=>p[1]);rings.push({pad:Object.assign([Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)],{c}),c:-9,r:-9,w:.8,park:1,fest:1})}}
 const gy=(x,z)=>P.onPier(x,z)?PR:G(x,z)+.15;
 let cand=[],cx0=1e9,cz0=1e9;const nearby=(x,z)=>{if(Math.hypot(x-cx0,z-cz0)>12){cx0=x;cz0=z;cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<118)}return cand.length?cand:rings};
 const byCell=(c,r)=>rings.find(b=>b.c===c&&b.r===r);

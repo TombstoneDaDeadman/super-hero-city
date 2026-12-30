@@ -7,6 +7,7 @@ import {addMesh,box,chunk,movers,sign} from './build.js';
 import {outdoor} from './shaders.js';
 import {hails} from './harbor.js';
 import {pl} from './player.js';
+import {S as bike} from './moto.js';
 const L2=23,W2=6,DECK=3.45,TOP=6.4,EDGE=14,V=12,STOP=20,RAMP=11;
 export const boats=[];let A=0,Z=0,len=0,trip=0;
 const X0=()=>P.westX(P.FERRY)-EDGE,X1=-1240;
@@ -57,5 +58,5 @@ export function ferry(){A=X0()-L2-.12;Z=X1+L2+.12;len=Math.abs(Z-A);trip=(len-V*
 function place(b){const f=clamp(way(b.t)/len,0,1),[x,z]=lane(b.west?f:1-f,b.west?1:-1);b.x=x;b.z=z;b.m.position.set(x,0,z);b.yaw=b.west?-Math.PI/2:Math.PI/2;b.box.x0=x-L2-4;b.box.x1=x+L2+4;b.box.z0=z-W2-4;b.box.z1=z+W2+4;for(const o of b.l){const s=o.s;o.x0=x+s[0];o.x1=x+s[3];o.z0=z+s[2];o.z1=z+s[5]}}
 /** both boats go on; he goes with the one he stands on, also while he jumps on it */
 export function step(dt,eye,play){for(const b of boats){const ox=b.x,oz=b.z;if(b.wait>0){b.wait-=dt;if(b.wait<=0)b.t=0;b.v=0}else{b.t+=dt;b.v=V*clamp(Math.min(b.t,trip-b.t)/RAMP,0,1);if(b.t>=trip){b.t=0;b.west=!b.west;b.wait=STOP}}
-  const inside=play&&!pl.up&&!pl.ride&&!pl.swim&&Math.abs(pl.x-ox)<L2&&Math.abs(pl.z-oz)<W2+.1&&pl.y>DECK-.3&&pl.y<TOP+9,was=b.has;b.has=inside&&!pl.fly&&(pl.ground||was);place(b);if(b.has){pl.x+=b.x-ox;pl.z+=b.z-oz}
+  const inside=play&&!pl.up&&!pl.ride&&!pl.swim&&Math.abs(pl.x-ox)<L2&&Math.abs(pl.z-oz)<W2+.1&&pl.y>DECK-.3&&pl.y<TOP+9,was=b.has;b.has=inside&&!pl.fly&&(pl.ground||was);place(b);if(b.has){pl.x+=b.x-ox;pl.z+=b.z-oz}/* and so does the motorcycle, ridden or parked */if(bike.out&&Math.abs(bike.x-ox)<L2&&Math.abs(bike.z-oz)<W2&&bike.y>DECK-.3&&bike.y<TOP+3){bike.x+=b.x-ox;bike.z+=b.z-oz}
   b.m.visible=Math.hypot(b.x-eye.x,b.z-eye.z)<2600}}
