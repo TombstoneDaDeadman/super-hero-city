@@ -22,7 +22,7 @@ function use(on){if(pad.active===on)return;pad.active=on;document.body.classList
 addEventListener('keydown',()=>use(false));addEventListener('pointerdown',()=>use(false));
 
 // ---- menus ----
-const items=s=>[...s.querySelectorAll('button,select,input[type=range]')].filter(e=>!e.disabled&&e.offsetParent!==null);
+const items=s=>[...s.querySelectorAll('button,select,input[type=range]')].filter(e=>!e.disabled&&e.offsetParent!==null&&!e.closest('.nopad'));
 function mark(e){sel?.classList.remove('sel');sel=e;if(e){e.classList.add('sel');e.scrollIntoView({block:'nearest'})}}
 function go(d){const L=items(open);if(!L.length)return;let i=L.indexOf(sel);if(sel?.type==='range'&&(d==='l'||d==='r')){sel[d==='r'?'stepUp':'stepDown']();sel.dispatchEvent(new Event('input'));return}if(sel?.tagName==='SELECT'&&(d==='l'||d==='r')){const n=clamp(sel.selectedIndex+(d==='r'?1:-1),0,sel.options.length-1);if(n!==sel.selectedIndex){sel.selectedIndex=n;sel.dispatchEvent(new Event('change'))}return}
   if(d==='u')i=i<=0?L.length-1:i-1;else if(d==='d')i=(i+1)%L.length;else return;mark(L[i])}
@@ -35,12 +35,13 @@ function menus(dt,hit,ax){const s=[...document.querySelectorAll('section')].find
   if(s!==open){open=s;dir='';mark(s&&s.id!=='tree'?items(s)[0]:null);if(s){s.scrollTop=0;$('#toast').hidden=true}useCross=false;if(s?.id==='map')[cx,cy]=h.where()}
   if(!s)return false;
   if(s.id==='tree')return tree(dt,hit,ax);
-  if(s.id==='map'){const m=stick(ax[0],ax[1],.16,1.6);if(m[0]||m[1]){if(!useCross){useCross=true;mark(null)}cx=clamp(cx+m[0]*dt*.55,0,1);cy=clamp(cy+m[1]*dt*.3,0,1)}}
+  if(s.id==='map'){const m=stick(ax[0],ax[1],.16,1.6);if(m[0]||m[1]){if(!useCross){useCross=true;mark(null)}const r=$('#bigmap').getBoundingClientRect(),x=cx+m[0]*dt*.55,y=cy+m[1]*dt*.55*Math.min(1.6,r.width/r.height);cx=clamp(x,0,1);cy=clamp(y,0,1);/* at the edge the sheet moves on */if(x!==cx||y!==cy)h.panMap(x-cx,y-cy)}if(pad.b[R2]||pad.b[L2])h.zoomMap(Math.exp((pad.b[R2]?1:-1)*dt*1.5),useCross?cx:.5,useCross?cy:.5)}
   const b=pad.b,st=s.id!=='map';const d=b[UP]||st&&ax[1]<-.55?'u':b[DOWN]||st&&ax[1]>.55?'d':b[LEFT]||st&&ax[0]<-.6?'l':b[RIGHT]||st&&ax[0]>.6?'r':'';
   if(d!==dir){dir=d;rep=.38;if(d){useCross=false;go(d)}}else if(d&&(rep-=dt)<0){rep=.11;go(d)}
   const y=stick(ax[2],ax[3],.16,1.4)[1];if(y)s.scrollTop+=y*900*dt;
   cross();
-  if(hit(X)){if(useCross){if(!h.goMap(cx,cy))toast('That spot is in the water')}else if(sel?.tagName==='BUTTON')sel.click()}
+  if(hit(X)){if(useCross){if(!h.goMap(cx,cy))toast('That spot is in the water.')}else if(sel?.tagName==='BUTTON')sel.click()}
+  else if(s.id==='map'&&hit(SQUARE))h.jumpThere();else if(s.id==='map'&&hit(TRI))h.noWay();
   else if(hit(CIRCLE)||hit(OPTIONS)&&s.id==='help'||hit(TOUCH)&&s.id==='map'||hit(SHARE)&&s.id==='brief')s.querySelector('.close,.x').click();
   for(const e of document.querySelectorAll('#keysPad [data-b]'))e.classList.toggle('lit',e.dataset.b.split(' ').some(i=>pad.b[i]));
   return true}
