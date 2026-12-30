@@ -56,6 +56,8 @@ export function cast(x,z,yaw,pose=0){let best=null,b=-1;for(const p of folk){if(
 /** back to ordinary life: walk on along the pavement, or where there is none, stay until the hero has gone */
 export function letGo(p,m=5){if(!p?.act)return;let b=null;for(const r of rings){if(r.park)continue;const q=r.pad,d=Math.max(q[0]-p.x,p.x-q[2],q[1]-p.z,p.z-q[3],Math.min(p.x-q[0],q[2]-p.x,p.z-q[1],q[3]-p.z)-6);if(d<m&&open(r,0,1)&&open(r,1,1)&&open(r,2,1)&&open(r,3,1)){m=d;b=r}}
  if(!b){p.act.free=true;return}p.act=null;p.ring=b;p.dir=1;p.pose=0;p.fear=0;p.d=clamp(p.d||3,2.25,3.75);const k=[0,1,2,3].map(k=>[k,cornerAt(b.pad,k,p.d)]).sort((u,w)=>Math.hypot(u[1][0]-p.x,u[1][1]-p.z)-Math.hypot(w[1][0]-p.x,w[1][1]-p.z))[0];p.k=(k[0]+3)%4;p.to=k[1]}
+/** whoever rode a motorcycle that a hero takes or hits: jumps clear, gets up and runs */
+export function jumpOff(x,z,yaw){const p=Math.hypot(x-lx,z-lz)<140&&cast(x,z,yaw);if(!p)return;letGo(p,9);p.fall=1.6;p.fear=8}
 /** everybody near who has seen it is glad */
 export function cheer(x,z,r=26){for(const p of folk)if(p.on&&!p.act&&!p.under&&!p.sit&&!p.cross&&Math.hypot(p.x-x,p.z-z)<r&&p.look<.85){p.fear=p.fall=0;p.t=R.r(3,7);p.pose=9}}
 const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),SC=new T.Vector3();
