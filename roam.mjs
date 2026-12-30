@@ -1,5 +1,5 @@
 // A robot walker roams the whole city and reports every place it sinks, sticks or gets thrown.
-// node roam.mjs [seconds per worker] [seed] [hero 0-7] [isle: only across the bridge, black: only on Blackwater Island]   (three browsers side by side)
+// node roam.mjs [seconds per worker] [seed] [hero 0-8] [isle: only across the bridge, black: only on Blackwater Island]   (three browsers side by side)
 import {spawn} from 'child_process';import fs from 'fs';
 const secs=+(process.argv[2]||45),seed=+(process.argv[3]||1),src=fs.readFileSync('roam.js','utf8');
 const run=w=>new Promise(r=>{const f=`/tmp/roam${w}.js`;fs.writeFileSync(f,src.replace('__SEED__',seed*100+w).replace('__SECS__',secs).replace('__W__',w).replace('__HERO__',process.argv[4]||0).replace('=__ISLE__',{isle:'=1',black:'=2'}[process.argv[5]]||'=0'));let o='';const p=spawn('node',['shot.mjs','index.html','160x90','@'+f]);p.stdout.on('data',d=>o+=d);p.on('close',()=>r(o))});

@@ -58,6 +58,7 @@ export const STAND={
  stretch:{w:.15,l:.03,r:-.06,tl:.25,tr:.3,arm:[.0,.13,.22],bx:.0,sway:1.6,breath:1,rate:.25},
  thor:{w:.215,l:-.05,r:.06,tl:.36,tr:.42,arm:[-.04,.16,.30],bx:.05,sway:.8,breath:1.35,rate:.19},
  freya:{w:.125,l:.05,r:-.05,tl:.24,tr:.18,arm:[-.02,.12,.24],bx:.03,sway:1.25,breath:1,rate:.22},
+ hela:{w:.15,l:-.06,r:.06,tl:.20,tr:.34,arm:[-.04,.22,.36],bx:.045,sway:.7,breath:.9,rate:.17},
  odin:{w:.19,l:-.05,r:.05,tl:.3,tr:.4,arm:[-.02,.14,.24],bx:.03,sway:.5,breath:1.2,rate:.16}};
 /** ready to fight: one foot ahead, knees soft */
 export const READY={w:.16,l:-.20,r:.20,tl:.10,tr:.62};
@@ -84,6 +85,6 @@ export const DO={
  hipR:{d:7,k:[[1,{...hipsR,bz:-.05,hz:.08,by:-.08}],[5.8,{...hipsR,bz:-.05,hz:.06,by:-.08}]]},
  bowlook:{d:4.4,k:[[.9,{lax:.55,lay:-.35,laz:-.12,le:1.0,hx:-.36,hy:.30,by:-.08}],[2.6,{lax:.62,lay:-.25,laz:-.12,le:1.05,hx:-.30,hy:.34,by:-.08}],[3.4,{hx:.1,hy:-.1}]]},
  nod:{d:3.6,k:[[.9,{hx:-.26,hy:.10}],[1.9,{hx:-.22,hy:-.06}],[2.6,{hx:.10}]]}};
-export const HABITS={power:['proud','fist','roll','sky','scan'],speed:['jog','shake','watch','twist','roll'],vigil:['scan','glove','cross','roll','sky'],magic:['palm','weave','sky','scan'],stretch:['reachUp','twist','proud','fist','shake'],thor:['beard','rollL','sky','scan'],freya:['hair','hipR','bowlook','sky'],odin:['beard','nod','scan','sky']};
+export const HABITS={power:['proud','fist','roll','sky','scan'],speed:['jog','shake','watch','twist','roll'],vigil:['scan','glove','cross','roll','sky'],magic:['palm','weave','sky','scan'],stretch:['reachUp','twist','proud','fist','shake'],thor:['beard','rollL','sky','scan'],freya:['hair','hipR','bowlook','sky'],odin:['beard','nod','scan','sky'],hela:['palm','scan','weave','roll']};
 /** put a small thing to do over a pose: P the numbers, t seconds since it began */
 export function perform(g,t,P){const L=g.L||(g.L=(()=>{const o={};for(const [s,q]of g.k)for(const n in q)(o[n]||=[]).push([s,q[n]]);return o})());for(const n in L){const p=L[n],i=I[n],base=P[i];let a=[0,base],b=null;for(const q of p){if(t<q[0]){b=q;break}a=q}b||=[g.d,base];P[i]=lerp(a[1],b[1],sm(a[0],b[0],t))}}
