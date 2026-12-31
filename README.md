@@ -2,7 +2,7 @@
 
 A browser-based superhero game, played with keyboard and mouse or a PlayStation 4 controller. Everything is made in code with three.js r180, which is included in `site/lib`.
 
-- **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and four times of day.
+- **The city:** 1,379 buildings (1,112 can be entered), an underground subway, an elevated sky rail, a festival pier, and a continuous day and night cycle.
 - **Nine playable characters:** Atlas, Afterburn (the speedster, `speed` in the code), Blackline (`vigil` in the code), Sigil (the magic wielder, `magic` in the code), Elastic Man, Thor, Freya, Odin and Hela, each with their own powers.
 - **Things to do:** missions, and robberies and attacks that break out while you explore. Atlas, Thor and Odin can also fly to the Moon and the Sun.
 - **The trailer:** `trailer/` holds the sets, shots and edit of "The Fall of Asgard".
@@ -10,6 +10,14 @@ A browser-based superhero game, played with keyboard and mouse or a PlayStation 
 ## Run it
 
 Serve the `site` folder with any web server and open it, for example `npx serve site`. Opening `index.html` straight from disk does not work, because browsers block code modules there.
+
+## City clock
+
+Open **Controls** with H or Options. Under **City clock**, choose Automatic (36 minutes per day), Extended (60 minutes), or Manual. The browser remembers the setting. The city starts at dusk. Press **T** or use the time button to jump between the four familiar lighting presets. Resting at home also skips ahead.
+
+In either timed mode, the clock pauses in menus, hidden tabs, space and other realms. The opening story borrows daylight and returns to the previous hour. Nighttime fireworks hold the sky until the show ends. The clock does not change combat speed, mission timers or traffic.
+
+The lighting anchors are in `site/js/daynight.js`. Run `daynighttest.js` in a fresh game after `ready` to check both cycle lengths, the twelve stages and manual time. Capture mode (`__shots`) starts in Manual for repeatable shots.
 
 ## Where things are
 

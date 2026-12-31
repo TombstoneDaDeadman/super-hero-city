@@ -290,14 +290,24 @@ export const sky=new T.ShaderMaterial({uniforms:moonU,side:T.BackSide,depthWrite
   vec2 ls=normalize(uSun.xz+1e-4)*.16;float s2=fbm(vec2((p.x+ls.x)*.55+(p.y+ls.y)*.35,(p.y+ls.y)*2.1-(p.x+ls.x)*.6)*1.5+vec2(uTime*.004,2.))+.35*fbm((p+ls)*3.5+5.)-.17+uGlo*.5;float lt=clamp(.62+(s-s2)*2.6-cl*.18,0.25,1.25);vec3 cc=mix(uCloud*mix(.55,1.,lt)+uMid*.12*(1.-lt),uGlow*1.25,pow(max(dot(d,uSun),0.),4.)*.65*lt);if(uGlo>0.){float dk=fbm(p*.9+vec2(uTime*.02,-uTime*.013))*.7+.5*fbm(p*2.6-uTime*.03);cc=mix(cc,uCloud*(.18+2.*dk*dk),uGlo*.92);cc+=vec3(.5,.66,1.)*uFla*(.35+1.3*dk*dk);}c=mix(c,cc,cl*mix(.72,.985,uGlo));
   vec2 sc=vec2(ang(d.z,d.x)*150.,d.y*190.),si=floor(sc);float sr=h21(si);float st=step(.994,sr)*(1.-smoothstep(.02,.16,length(fract(sc)-.5)));c+=st*smoothstep(.92,1.,uNight)*(1.-cl)*(.15+.5*h21(si+3.));
   {float b=dot(d,uMD)*300.,q=b*b-(90000.-36.);if(q>0.&&b>0.){vec3 N=normalize(d*(b-sqrt(q))-uMD*300.);c+=moonLit(N,uSS,uMT,fwidth(N.x)+fwidth(N.y))*mix(.5,2.2,uNight)*(1.-cl*.75);}}
-  float sd=dot(d,uSun);c+=(1.-step(.99,uNight))*mix(uGlow,vec3(1.),.6)*smoothstep(.99962,.99985,sd)*mix(1.2,9.,uDay)*(1.-cl*.7);}
+  float sd=dot(d,uSun);c+=(1.-smoothstep(.95,.99,uNight))*mix(uGlow,vec3(1.),.6)*smoothstep(.99962,.99985,sd)*mix(1.2,9.,uDay)*(1.-cl*.7);}
   if(uWhi>0.){vec3 w=normalize(vec3(d.x,.015,d.z));c=mix(c,skyCol(w)*(.94+.12*fbm(d.xz/(abs(d.y)+.5)*3.+uTime*.25)),uWhi*(.97-.25*max(d.y,0.)));}
   gl_FragColor=vec4(mix(c,uCloud*(.35+.65*uDay)+uMid*.2,uVeil),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});Object.assign(moonU,U);
-export function applyPreset(a,b,t,L){const A=PRESETS[a],B=PRESETS[b],m=(k)=>c3(A[k]).lerp(c3(B[k]),t),n=k=>A[k]+(B[k]-A[k])*t;U.uZen.value=m('zen');U.uMid.value=m('mid');U.uHor.value=m('hor');U.uGlow.value=m('glow');U.uCloud.value=m('cloud');
- U.uSun.value.copy(A.sun).lerp(B.sun,t).normalize();U.uNight.value=n('night');U.uLit.value=n('lit');U.uFog.value=n('fog');U.uDay.value=1-n('night');L.sun.intensity=n('si');L.sun.color=m('sc');L.hemi.intensity=n('hemi');L.hemi.color=m('hs');L.hemi.groundColor=m('hg');return n('exp')*gloom(L)}
+export function applyPreset(a,b,t,L){
+ const A=typeof a==='number'?PRESETS[a]:a,B=typeof b==='number'?PRESETS[b]:b;
+ // Copy before applying storm tint. Never mutate the clock or realm palettes.
+ const color=(dest,k)=>{dest.set(A[k]);if(A!==B)dest.lerp(SL.set(B[k]),t)};
+ const n=k=>A[k]+(B[k]-A[k])*t;
+ color(U.uZen.value,'zen');color(U.uMid.value,'mid');color(U.uHor.value,'hor');
+ color(U.uGlow.value,'glow');color(U.uCloud.value,'cloud');
+ U.uSun.value.copy(A.sun).lerp(B.sun,t).normalize();U.uNight.value=n('night');U.uLit.value=n('lit');
+ U.uFog.value=n('fog');U.uDay.value=1-n('night');L.sun.intensity=n('si');color(L.sun.color,'sc');
+ L.hemi.intensity=n('hemi');color(L.hemi.color,'hs');color(L.hemi.groundColor,'hg');
+ return n('exp')*gloom(L)
+}
 const LU=c=>c.r*.3+c.g*.59+c.b*.11,SL=new T.Color();
 /** clouds over the whole sky: colours go to slate, the sun fades, windows and lamps come on. fog: set by weather.js */
 export const cloudy={fog:1};

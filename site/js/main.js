@@ -18,10 +18,79 @@ function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRe
 addEventListener('resize',size);
 
 // ---- time of day ----
-let tA=1,tB=1,tK=1,expo=1;const L={sun,hemi};function setTime(i){if(inAs()){if(Mi.M.on)return;const m=Rm();m.set(m.S.state+1);$('#time b').textContent=m.STATES[m.S.state];return}tA=tB;tB=((i%4)+4)%4;tK=0;$('#time b').textContent=M.PRESETS[tB].name}
-function stepSky(dt){if(tK<1){tK=Math.min(1,tK+dt/2.5);const k=tK*tK*(3-2*tK);expo=M.applyPreset(tA,tB,k,L);R.shadowMap.needsUpdate=true;if(tK>=1||tK>.5&&!half){half=tK<1;if(!inAs())farShadow(R,B.world,Pr.moving3)}}}
+import {advance,citySky,jumps,shortcut,stage} from './daynight.js';
+const skyClock=citySky(M.PRESETS),L={sun,hemi},cycle=$('#cycle');
+let minutes=36,hour=17.5,tB=1,tK=1,expo=1,storyDay=false,shadowAge=0;
+try{const v=localStorage.getItem('shc-cycle');if(['0','36','60'].includes(v))minutes=+v}catch{}
+if(self.__shots)minutes=0;
+cycle.value=String(minutes);
+const targetSky=()=>minutes?skyClock.at(hour):skyClock.fixed[tB];
+let current=targetSky(),fromSky,toSky;
+const shadowDirection=current.sun.clone();
+let autoShadow=true,frameCost=.016;
+function refreshCityShadow(){
+  const automatic=shadeCity===2;
+  shadeCity=0;shadowAge=0;shadowDirection.copy(current.sun);
+  const start=performance.now();
+  farShadow(R,B.world,Pr.moving3);
+  // Avoid repeating a costly map pass. Explicit jumps and realm returns still refresh.
+  if(automatic&&performance.now()-start>12)autoShadow=false;
+}
+function distantStrength(){
+  if(!minutes||inAs()||tK<1)return 1;
+  // Fade the cached map as the light drifts 3 to 9 degrees from its original direction.
+  return clamp((current.sun.dot(shadowDirection)-.9877)/.0109,0,1);
+}
+const timeLabel=()=>storyDay||!minutes?M.PRESETS[tB].name:stage(hour);
+function labelCity(){
+  const b=$('#time b'),label=timeLabel();
+  if(b.textContent!==label)b.textContent=label;
+}
+function transition(){
+  fromSky=current;toSky=targetSky();current={};tK=0;half=false;
+  skyClock.blend(fromSky,toSky,0,current);
+  if(!inAs())labelCity();
+}
+cycle.onchange=()=>{
+  minutes=+cycle.value;
+  try{localStorage.setItem('shc-cycle',cycle.value)}catch{}
+  if(!storyDay)transition();
+  timeSays();
+};
+function setTime(i){
+  if(inAs()){if(Mi.M.on)return;const m=Rm();m.set(m.S.state+1);$('#time b').textContent=m.STATES[m.S.state];return}
+  if(storyDay)return;
+  tB=((i%4)+4)%4;hour=jumps[tB];transition();
+}
+function paintSky(){expo=M.applyPreset(current,current,1,L)}
+function stepSky(dt,elapsed){
+  if(inAs())return;
+  if(tK<1){
+    tK=Math.min(1,tK+dt/2.5);
+    skyClock.blend(fromSky,toSky,tK*tK*(3-2*tK),current);
+    paintSky();R.shadowMap.needsUpdate=true;
+    if(tK>=1||tK>.5&&!half){half=tK<1;shadeCity=1;shadowAge=0}
+  }else if(minutes&&playing&&!storyDay&&!isOpen()&&!Sp.S.mode&&!document.hidden){
+    if(!(Fw.show.on&&M.U.uNight.value>.5)){
+      hour=advance(hour,elapsed,minutes);tB=shortcut(hour);
+      skyClock.at(hour,current);labelCity();paintSky();
+      // The distant map covers the whole city. Near shadows still follow stepSun.
+      shadowAge+=elapsed;
+      if(!shadeCity&&autoShadow&&level<3&&frameCost<.032&&shadowAge>=8&&
+         current.sun.dot(shadowDirection)<.99985)shadeCity=2;
+    }
+  }
+}
+function missionLight(saved){
+  if(saved==null){
+    const prior={hour,tB};
+    storyDay=true;tB=0;current=skyClock.fixed[0];
+    tK=1;paintSky();shadeCity=1;labelCity();return prior;
+  }
+  storyDay=false;hour=saved.hour;tB=saved.tB;transition();
+}
 let half=false;let sf=0;const sp=new T.Vector3();
-function stepSun(){if(sf++%3&&!self.__shots)return;const q=M.U.uSun.value,s=2*SR/2048*8;const f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const cx=Math.round((cam.position.x+f.x*70)/s)*s,cz=Math.round((cam.position.z+f.z*70)/s)*s;const cy=Sp.S.mode?pl.y:pl.y>60?Math.round(pl.y/20)*12:P.G(cx,cz);M.U.uFC.value.set(cx,cz,level<3?SR:.01,1);sun.target.position.set(cx,cy,cz);sun.position.copy(sun.target.position).addScaledVector(q,520);R.shadowMap.needsUpdate=true}
+function stepSun(){if(sf++%3&&!self.__shots)return;const q=M.U.uSun.value,s=2*SR/2048*8;const f=new T.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();const cx=Math.round((cam.position.x+f.x*70)/s)*s,cz=Math.round((cam.position.z+f.z*70)/s)*s;const cy=Sp.S.mode?pl.y:pl.y>60?Math.round(pl.y/20)*12:P.G(cx,cz);M.U.uFC.value.set(cx,cz,level<3?SR:.01,distantStrength());sun.target.position.set(cx,cy,cz);sun.position.copy(sun.target.position).addScaledVector(q,520);R.shadowMap.needsUpdate=true}
 
 // ---- interiors: the rooms nearest to you exist; the rest wait ----
 const doors=[];let scan=0;const queue=[];
@@ -51,7 +120,7 @@ function look(){act=null;const inside=pl.phase?null:inRoom();pl.indoor=!!inside;
    if(!act&&!Fw.show.on&&!Mi.M.on&&Math.hypot(pl.x+778.5,pl.z-302)<7)act={text:'Start the fireworks',go:()=>{if(M.U.uNight.value<.5)setTime(3);Fw.start();D.toast('Look out over the water.')}}}
   if(Mo.S.on)act=Math.abs(Mo.S.v)<3&&pl.ground?{text:'Get off',go:()=>H.press('tri')}:null;else if(!act&&Mo.near())act={text:'Get on the motorcycle',go:()=>Mo.mount()};{const g=De.street();if(g)act=g}if(pl.ghost)act=null;const p=$('#act');if(act&&!act.quiet&&menu.hidden){p.hidden=false;p.querySelector('span').textContent=act.text}else p.hidden=true}
 /** what there is to do at home */
-function atHome(h,q){if(q.go==='lights'){const v=Hr.lights(!Hr.lights());Sfx.cue('door',.12,2.2,.25);D.toast(v?'Lights on.':'Lights off.')}else if(q.go==='rest')ask('Rest until',[...M.PRESETS.map((p,i)=>[p.name,()=>setTime(i),i===tB]),['Get up',()=>{}]]);else D.toast(h.words[q.go]||'')}
+function atHome(h,q){if(q.go==='lights'){const v=Hr.lights(!Hr.lights());Sfx.cue('door',.12,2.2,.25);D.toast(v?'Lights on.':'Lights off.')}else if(q.go==='rest')ask('Rest until',[...M.PRESETS.slice(0,4).map((p,i)=>[p.name,()=>setTime(i),i===tB]),['Get up',()=>{}]]);else D.toast(h.words[q.go]||'')}
 /** the hero's own home is made ready first, others when somebody comes near */
 function homes(dt){Hr.stepLights(dt);const c=M.U.uTime.value;for(const a of pl.up?[pl.up]:K.active.values())if(a.home&&a.step)a.step(c,dt);if(!playing||Mi.M.cine||Sp.S.mode)return;const soon=[],d=e=>Math.hypot(e.b.door[0]-pl.x,e.b.door[1]-pl.z),o=Ho.of(H.hero);if(o)soon.push(o);for(const e of Ho.HOMES)if(e!==o&&d(e)<170)soon.push(e);Hr.ahead(soon,pl.speed>60?1.2:2.4,pl.up||inRoom())}
 const menu=$('#menu');
@@ -111,7 +180,7 @@ const RL={asgard:{name:'Asgard',file:()=>import('./asgard.js'),box:{c:[3000,0,-9
  niflheim:{name:'Niflheim',file:()=>import('./niflheim.js'),box:{c:[4700,0,-60],x:[4390,5010],y:[-16,145],z:[-385,265]},ap:{x0:-300,z0:-495,w:600,h:870},sea:'#4f5f6f'},
  /* no realm of its own: Odin's hall, behind the gates in Asgard */valhalla:{name:'Valhalla',file:()=>import('./valhalla.js'),box:{c:[25600,0,-60],x:[25290,25910],y:[-6,150],z:[-385,265]},ap:{x0:-300,z0:-495,w:600,h:870},sea:'#6d5a30'}};
 /** Asgard is fetched and built in small portions while the game goes on (realm.js): from the moment Freya is picked, or when it is asked for */
-function getRealm(id){Score.prepare(id);const r=RL[id];return r.job||=(async()=>{const m=await r.file();m.init(scene,cam,{drop:(...a)=>drop(...a),shadow:()=>farShadow(R,m.group,m.noSun||new Set(),r.box),lights:q=>{if(q)R.shadowMap.needsUpdate=true},veil:()=>Sfx.cue('air',.4,.6)});r.realm={name:id,sky:m.X.sky,ground:m.ground,step:m.step,say:m.say,leave(){m.leave();shadeCity=1;$('#time b').textContent=M.PRESETS[tB].name;places()}};const rt=level<2&&comp?shot.rt:null;await warm(R,scene,cam,Po.group,rt);await m.load(R,()=>{},rt);if((level<2&&comp?shot.rt:null)!==rt)await shaders(R,scene,cam,m.group,level<2&&comp?shot.rt:null);Pe.alsoScare(m.scare);/* its map is drawn now, not in the first moment there */await breath();asMap(r,m);await breath();r.m=m;if(id==='asgard')self.G.As=As=m;else self.G[{vanaheim:'Va',alfheim:'Al',helheim:'He',muspelheim:'Ms',jotunheim:'Jo',niflheim:'Ni',valhalla:'Vh'}[id]]=m;return m})().catch(e=>{console.error(e.stack);r.job=null;throw e})}const getAsgard=()=>getRealm('asgard');
+function getRealm(id){Score.prepare(id);const r=RL[id];return r.job||=(async()=>{const m=await r.file();m.init(scene,cam,{drop:(...a)=>drop(...a),shadow:()=>farShadow(R,m.group,m.noSun||new Set(),r.box),lights:q=>{if(q)R.shadowMap.needsUpdate=true},veil:()=>Sfx.cue('air',.4,.6)});r.realm={name:id,sky:m.X.sky,ground:m.ground,step:m.step,say:m.say,leave(){m.leave();shadeCity=1;labelCity();places()}};const rt=level<2&&comp?shot.rt:null;await warm(R,scene,cam,Po.group,rt);await m.load(R,()=>{},rt);if((level<2&&comp?shot.rt:null)!==rt)await shaders(R,scene,cam,m.group,level<2&&comp?shot.rt:null);Pe.alsoScare(m.scare);/* its map is drawn now, not in the first moment there */await breath();asMap(r,m);await breath();r.m=m;if(id==='asgard')self.G.As=As=m;else self.G[{vanaheim:'Va',alfheim:'Al',helheim:'He',muspelheim:'Ms',jotunheim:'Jo',niflheim:'Ni',valhalla:'Vh'}[id]]=m;return m})().catch(e=>{console.error(e.stack);r.job=null;throw e})}const getAsgard=()=>getRealm('asgard');
 let shadeCity=0,back=null;
 function enterRealm(id){if(Sp.S.mode===4&&Sp.S.on===id)return;const r=RL[id],m=r.m;if(Sp.S.mode)Sp.reset();Sp.realm(r.realm);Score.arrive(id);m.enter(L);shadeCity=0;Po.home({...m.HOME,realm:id,look:id==='valhalla'&&via?Po.REALM.asgard:Po.REALM.earth,go:()=>{if(id==='valhalla'&&via){toRealm('asgard',null,'gates');return}const b=back||[P.ax(5)-12.6,P.S[13].z+13,null,0];drop(...b)}});$('#time b').textContent=m.STATES[m.S.state];places();R.shadowMap.needsUpdate=true}
 /** sets you down in a realm. s: which of its states (Asgard: 0 before the fall, 1 fallen, 2 healing; Jotunheim: 0 storm, 1 northern lights); to: a named place there */
@@ -153,7 +222,7 @@ const mv=new T.Vector3();let goKind=null,goOn=false;
 function brief(o={}){if(Mi.M.on&&Mi.M.kind&&!o.head){const q=Mi.LIST[Mi.M.kind];o={head:q.title,text:q.brief,tip:q.tip,kind:Mi.M.kind}}document.exitPointerLock?.();if(!Mi.LIST[H.hero]&&!o.kind)o={...o,kind:'fight'};const k=o.kind||H.hero,L=Mi.LIST[k],on=Mi.M.on,b=$('#brief');b.querySelector('h2').textContent=o.head||L.title;b.querySelector('p').textContent=o.text||L.brief;b.querySelector('p+p').textContent=o.tip??L.tip;goKind=o.kind||null;goOn=!!o.cont;$('#mFight').hidden=on||!!o.kind;$('#mStory').hidden=on||!!o.kind||H.hero!=='power';$('#mThor').hidden=$('#mOpen').hidden=$('#mStory').hidden;$('#mCall').hidden=on||!!o.kind||!!Mi.M.ev;$('#mGo').textContent=o.go||(on?'Start again':'Start mission');$('#mEnd').hidden=!on;b.querySelector('.close').textContent=on?'Keep playing':'Back to the city';b.hidden=false}
 $('#mGo').onclick=()=>{$('#brief').hidden=true;pl.ride=null;D.pad.boost=false;if(goOn)Br.again();goOn=false;Mi.start(H.hero,goKind);lock()};$('#mFight').onclick=()=>{goKind='fight';$('#mGo').click()};$('#mOpen').onclick=()=>{goKind='opening';$('#mGo').click()};$('#mStory').onclick=()=>{goKind='bridge';$('#mGo').click()};$('#mThor').onclick=()=>{goKind='bridge';Br.skip();$('#mGo').click()};$('#mCall').onclick=()=>{$('#brief').hidden=true;if(!Ev.call())D.toast('Go outside first.');lock()};$('#mEnd').onclick=()=>{$('#brief').hidden=true;Mi.stop();lock()};$('#bMission').onclick=()=>brief();
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');let best={};try{best=JSON.parse(localStorage.getItem('shc-best')||'{}')}catch{}
-Mi.init({/* a story that needs daylight: gives back the time it was, to be set again afterwards */daylight:t=>{const was=tB;if(t==null){if(!was&&tK>=1)return null;t=0}tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);shadeCity=1;$('#time b').textContent=M.PRESETS[t].name;return was},drop:(...a)=>drop(...a),toDoor:b=>toDoor(b),rumble:D.rumble,kit:()=>kit(),warm:async g=>{if(self.__shots)return;scene.add(g);try{await warm(R,scene,cam,g,level<2&&comp?shot.rt:null)}finally{scene.remove(g)}},ask:(...a)=>ask(...a),toast:D.toast,storms,won:(k,t,kind)=>{Mu.result(true);if(kind==='opening'){for(const q in key)key[q]=0;brief({head:'The old warehouse',kind,text:'He used to come here when he was a boy, when nobody was supposed to.',tip:'What he remembers when he opens that door is the next chapter. It is not built yet.',go:'Play it again'});return}if(kind==='bridge'){for(const q in key)key[q]=0;brief({head:Br.S.lost?'He is gone':'The bridge holds',kind,text:Br.report(),tip:Br.S.lost?'Nobody could have won that one. The story goes on from here.':'Atlas keeps what he learned. Play it again to choose the other lesson.',go:'Play it again'});return}const id=k+(kind||''),was=best[id],rec=!was||t<was;if(rec){best[id]=t;try{localStorage.setItem('shc-best',JSON.stringify(best))}catch{}}for(const q in key)key[q]=0;brief({head:'Mission complete',kind,text:Mi.LIST[kind||k].title+' done in '+mmss(t)+'.'+(rec&&was?' Your best yet.':was&&!rec?' Your best is '+mmss(was)+'.':''),tip:'Every hero has a mission of their own, and the street fight is open to all of them.',go:'Play it again'})},lost:(k,m,kind)=>{Mu.result(false);for(const q in key)key[q]=0;brief({head:'Mission failed',text:m,kind,tip:Mi.LIST[kind||k].tip,go:'Try again'})}});
+Mi.init({daylight:missionLight,drop:(...a)=>drop(...a),toDoor:b=>toDoor(b),rumble:D.rumble,kit:()=>kit(),warm:async g=>{if(self.__shots)return;scene.add(g);try{await warm(R,scene,cam,g,level<2&&comp?shot.rt:null)}finally{scene.remove(g)}},ask:(...a)=>ask(...a),toast:D.toast,storms,won:(k,t,kind)=>{Mu.result(true);if(kind==='opening'){for(const q in key)key[q]=0;brief({head:'The old warehouse',kind,text:'He used to come here when he was a boy, when nobody was supposed to.',tip:'What he remembers when he opens that door is the next chapter. It is not built yet.',go:'Play it again'});return}if(kind==='bridge'){for(const q in key)key[q]=0;brief({head:Br.S.lost?'He is gone':'The bridge holds',kind,text:Br.report(),tip:Br.S.lost?'Nobody could have won that one. The story goes on from here.':'Atlas keeps what he learned. Play it again to choose the other lesson.',go:'Play it again'});return}const id=k+(kind||''),was=best[id],rec=!was||t<was;if(rec){best[id]=t;try{localStorage.setItem('shc-best',JSON.stringify(best))}catch{}}for(const q in key)key[q]=0;brief({head:'Mission complete',kind,text:Mi.LIST[kind||k].title+' done in '+mmss(t)+'.'+(rec&&was?' Your best yet.':was&&!rec?' Your best is '+mmss(was)+'.':''),tip:'Every hero has a mission of their own, and the street fight is open to all of them.',go:'Play it again'})},lost:(k,m,kind)=>{Mu.result(false);for(const q in key)key[q]=0;brief({head:'Mission failed',text:m,kind,tip:Mi.LIST[kind||k].tip,go:'Try again'})}});
 {const e=$('#o_home');e.value=Ho.show.on?'1':'0';e.onchange=()=>Ho.setShow(e.value==='1')}Ho.icon($('#hearth canvas').getContext('2d'),24,25,17);Pol.init({toast:D.toast,hunt:Ev.hunt});War.init({toast:D.toast,rumble:D.rumble});Ev.init({drop:(...a)=>drop(...a),rumble:D.rumble,toast:D.toast});{const e=$('#evs'),say=()=>{const t=$('#evn').textContent=Ev.LEVELS[+e.value].name;e.setAttribute('aria-valuetext',t)};e.value=Ev.level();say();e.oninput=()=>{Ev.set(+e.value);say()}}
 /** seconds until each of Sigil's spells can be cast again, and the violet edge of the world while she is out of her body */
 function spellHud(){const e=$('#veil');e.hidden=!pl.ghost||isOpen();const wt=H.hero==='magic'?Sg.S.wait:H.hero==='speed'?Bn.S.wait:H.hero==='hela'?Hl.S.wait:H.hero==='vigil'?Gd.S.wait:null;if(!wt)return;for(const r of document.querySelectorAll('#kit [data-k]')){const w=wt[r.dataset.k];if(w===undefined)continue;const t=w>0?Math.ceil(w)+' s':'';if(r.lastChild.textContent!==t){r.lastChild.textContent=t;r.classList.toggle('wait',w>0)}}}
@@ -261,14 +330,14 @@ function fine(c,h,k){lodView(h,c.fov,k);const {x:ex,y:ey,z:ez}=c.position;for(co
 const paint=()=>{if(level<2&&comp)comp.render();else R.render(scene,cam)};
 function draw(){if(De.S.on){const v=!!De.S.view&&!De.S.view.ward;De.hush(v);if(!v){De.render();return}}stepRelief(cam.position,level<3&&!pl.up);fine(cam,innerHeight*R.getPixelRatio(),[1,1.25,1.5,2][level]);paint()}
 import * as Score from './score.js';
-function sim(dt){const w=dt*H.st.slow*Mi.M.slow,low=!(Sp.S.mode&&pl.y>2600||Sp.S.mode>1);clock+=w;M.U.uTime.value=clock;stepSky(dt);{const sp=We.step(w,cam.position,low&&!Sp.S.mode||inAs());M.cloudy.fog=We.now.f;if(sp&&tK>=1&&!upHigh)expo=M.applyPreset(tA,tB,1,L)}D.poll(dt);if(low){Fe.step(w,cam.position,playing);Tr.stepTrains(w,cam.position);{const q=De.body(),k=q?De.eyeCam():cam;Pr.stepTraffic(w,clock,q||(playing&&!pl.up?pl:null),k.position,k)}}if(playing)step(dt*Mi.M.slow);else H.still(dt);gates(w);L0.stepBodies(w,cam.position);Mo.step(w);if(Mo.S.on!==biked){biked=Mo.S.on;kit()}if(playing&&!isOpen()){Mi.step(w,dt);Ev.step(dt);War.step(w,inAs()?Sp.S.on:null);Pol.step(w,!!Sp.S.mode);Score.update(dt,pl,H,Mi.M,Mo.S,De.S,inRoom(),Sp.S,War.S,Br.S,D.pad.boost)}if(low){const q=De.body(),k=q?De.eyeCam():cam;Pe.stepPeople(w,clock,q||(playing?pl:idle),k.position,H.st,k)}F.light.v=lerp([1,.5,.5,.16][tA],[1,.5,.5,.16][tB],clamp(tK,0,1))*(1-.45*We.now.g);Li.view(cam,innerHeight);Li.step(w);F.stepFx(w);stepRooms();homes(dt);stepDoors(dt,K.active.values(),pl);
+function sim(dt,elapsed=dt){const w=dt*H.st.slow*Mi.M.slow,low=!(Sp.S.mode&&pl.y>2600||Sp.S.mode>1);clock+=w;M.U.uTime.value=clock;stepSky(dt,elapsed);{const sp=We.step(w,cam.position,low&&!Sp.S.mode||inAs());M.cloudy.fog=We.now.f;if(sp&&tK>=1&&!upHigh)paintSky()}D.poll(dt);if(low){Fe.step(w,cam.position,playing);Tr.stepTrains(w,cam.position);{const q=De.body(),k=q?De.eyeCam():cam;Pr.stepTraffic(w,clock,q||(playing&&!pl.up?pl:null),k.position,k)}}if(playing)step(dt*Mi.M.slow);else H.still(dt);gates(w);L0.stepBodies(w,cam.position);Mo.step(w);if(Mo.S.on!==biked){biked=Mo.S.on;kit()}if(playing&&!isOpen()){Mi.step(w,dt);Ev.step(dt);War.step(w,inAs()?Sp.S.on:null);Pol.step(w,!!Sp.S.mode);Score.update(dt,pl,H,Mi.M,Mo.S,De.S,inRoom(),Sp.S,War.S,Br.S,D.pad.boost)}if(low){const q=De.body(),k=q?De.eyeCam():cam;Pe.stepPeople(w,clock,q||(playing?pl:idle),k.position,H.st,k)}F.light.v=(1-.84*current.night)*(1-.45*We.now.g);Li.view(cam,innerHeight);Li.step(w);F.stepFx(w);stepRooms();homes(dt);stepDoors(dt,K.active.values(),pl);
   if(playing)Sfx.step(dt,pl,H,We.now,Tr.trains,Pr.cars,Sp.S.mode,!inAs()&&(!P.onLand(pl.x,pl.z)||P.onPier(pl.x,pl.z)||P.inFest(pl.x,pl.z)),isOpen(),Me.combo.charge,Fr.S,P.PARK,inAs()?Rm().waterNear(pl.x,pl.y,pl.z):null);
   if(playing){look();K.camera(cam,dt,first);const ci=Mi.M.cine;if(!!ci!==wasCine)document.body.classList.toggle('cine',wasCine=!!ci);if(ci){cam.position.set(...ci.p);cam.lookAt(...ci.l);K.fig.visible=!pl.gone}else if(Mi.M.roll||H.st.roll)cam.rotateZ((Mi.M.roll||0)-(H.st.roll||0));hud(dt);missionHud(dt);hearth();gps(dt);slotCard(D.pad.slots&&$('#kit').dataset.any&&!isOpen()&&!Mi.M.cine);const q=H.st;q.shake=Math.max(0,q.shake-dt*2.2);if(q.shake>0){const a=q.shake*q.shake*.35;cam.position.x+=(Math.random()-.5)*a;cam.position.y+=(Math.random()-.5)*a;cam.position.z+=(Math.random()-.5)*a}fov1=lerp(fov1,q.fov,1-Math.exp(-dt*6));if(Math.abs(cam.fov-fov0-fov1)>.02){cam.fov=fov0+fov1;cam.updateProjectionMatrix()}cloth.visible=K.fig.visible;if(De.aim(cam))K.fig.visible=cloth.visible=false}
   else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=cloth.visible=false}W.stepWater(w,cam.position.x,cam.position.y,cam.position.z);if(low){stepHarbor(w,clock,cam.position);stepRides(w,clock,cam.position);stepBeam(clock);const was=Fw.show.on;Fw.step(w,clock,cam.position,Mi.M.on||!playing,R.domElement.height);if(!was&&Fw.show.on&&Math.hypot(pl.x+800,pl.z-302)>60)D.toast('Fireworks over Lantern Pier.')}
-  if(playing)Po.step(dt);const x=Sp.step(dt,cam,{a:tA,b:tB,k:clamp(tK,0,1)},L,dome);if(Sp.S.note){D.toast(Sp.S.note);Sp.S.note=null}if(x==null&&upHigh){expo=M.applyPreset(tA,tB,clamp(tK,0,1),L);R.shadowMap.needsUpdate=true}upHigh=x!=null;if(x==null)hemi.intensity=hemi.base+We.now.fla*2.4;R.toneMappingExposure=(x??expo)*(Mi.M.dim??1);if(shadeCity&&!inAs()){shadeCity=0;farShadow(R,B.world,Pr.moving3)}stepSun()}
+  if(playing)Po.step(dt);const x=Sp.step(dt,cam,{sky:current,b:minutes?Math.floor(hour):tB,k:tK},L,dome);if(Sp.S.note){D.toast(Sp.S.note);Sp.S.note=null}if(x==null&&upHigh){paintSky();R.shadowMap.needsUpdate=true}upHigh=x!=null;if(x==null)hemi.intensity=hemi.base+We.now.fla*2.4;R.toneMappingExposure=(x??expo)*(Mi.M.dim??1);if(shadeCity&&!inAs())refreshCityShadow();stepSun()}
 let upHigh=false;
 let fpsN=0,fpsT=0,fov1=0;const idle={x:0,y:500,z:0,under:false,speed:0};
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);sim(dt);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
 /** one step down by itself. From fine to smooth and to fastest every shader changes (no light effects behind the picture, no shadows): they are made ready first, a few at a time, or the picture would stand still for seconds */
 let lowering=false;async function lower(){if(lowering)return;const l=level+1;lowering=true;try{if(l>1)await shaders(R,scene,cam,scene,null,null,()=>{const c=sun.castShadow;sun.castShadow=l<3;return()=>{sun.castShadow=c}});if(!locked&&level===l-1){quality(l);$('#qual').value=level}}finally{lowering=false;slow=0}}
 let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
@@ -289,7 +358,7 @@ async function boot(saved){try{
   Ho.init();drawMap();await say('Turning on the lights',.93);
   $('#facts').textContent=`${P.buildings.length.toLocaleString()} buildings, ${E.length.toLocaleString()} you can walk into (${Math.round(E.length/P.buildings.length*100)}%)`;
   {const at=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=()=>lead(f(),true);return e};cityPlaces=[...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k);return at(n,()=>tBuilding(b,n))}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>at(tStation(s).name,()=>tStation(s))),...FAR.map(([n,f])=>at(n,()=>tSpot(n,f)))]}Nv.init();places();
-  M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);await Pe.load();Pe.people();Pr.moving3.add(Pe.group);Object.assign(L0.env,{traffic:Pr.cars,take:c=>{const t=Pr.takeCar(c);if(t&&c.k===3)Pe.jumpOff(t.x+Math.cos(t.r)*1.3,t.z-Math.sin(t.r)*1.3,t.r);return t},water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{if(s>2)Sfx.at('metal',x,y,z,Math.min(.35,s/55),55,.56,.18);Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});De.init({scene,cam,R,world:B.world,hemi,sun,dome,cloth,fx:F.group,extra:H.extra,bike:Mo.group,toast:D.toast,exit:leaveUp,lod:fine,paint,rt:()=>level<2&&comp?shot.rt:null,enter:u=>{leaveUp();pl.ride=null;pl.swim=false;scene.add(u.g);pl.up=u}});H.init(cam,{rumble:D.rumble,toast:D.toast,heal:n=>{Mi.M.hp=Math.min(100,Mi.M.hp+n)}});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);expo=M.applyPreset(1,1,1,L);quality(level);farShadow(R,B.world,Pr.moving3);We.above(R,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
+  M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);await Pe.load();Pe.people();Pr.moving3.add(Pe.group);Object.assign(L0.env,{traffic:Pr.cars,take:c=>{const t=Pr.takeCar(c);if(t&&c.k===3)Pe.jumpOff(t.x+Math.cos(t.r)*1.3,t.z-Math.sin(t.r)*1.3,t.r);return t},water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{if(s>2)Sfx.at('metal',x,y,z,Math.min(.35,s/55),55,.56,.18);Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});De.init({scene,cam,R,world:B.world,hemi,sun,dome,cloth,fx:F.group,extra:H.extra,bike:Mo.group,toast:D.toast,exit:leaveUp,lod:fine,paint,rt:()=>level<2&&comp?shot.rt:null,enter:u=>{leaveUp();pl.ride=null;pl.swim=false;scene.add(u.g);pl.up=u}});H.init(cam,{rumble:D.rumble,toast:D.toast,heal:n=>{Mi.M.hp=Math.min(100,Mi.M.hp+n)}});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);paintSky();labelCity();quality(level);farShadow(R,B.world,Pr.moving3);We.above(R,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
   /* everything the first minutes need is made ready behind the loading picture: shaders for the target the game really draws into, his costume, and one look round in the places below */
   await say('Warming up',.95);if(self.__shots)loadComic();await Promise.race([comic(H.hero),new Promise(r=>setTimeout(r,6000))]);{const t=R.getRenderTarget();let j;try{R.setRenderTarget(level<2&&comp?shot.rt:null);j=R.compileAsync?.(scene,cam)}finally{R.setRenderTarget(t)}await Promise.race([Promise.resolve(j).catch(()=>{}),new Promise(r=>setTimeout(r,15000))])}
@@ -299,4 +368,4 @@ async function boot(saved){try{
 self.claude?.hot?.snapshot?.(()=>({x:inAs()?null:pl.x,y:pl.up?pl.up.b.y:pl.y,z:pl.z,yaw:pl.yaw,t:tB,on:playing,hero:H.hero}));
 if(self.claude?.hot?.ready)self.claude.hot.ready(d=>boot(d));else boot(self.claude?.hot?.data);
 self.G={Hl,War,toMuspelheim,toNiflheim,toValhalla,Gd,Nv,Hu,lead,pick,zoomMap,panMap,jumpThere,mapView:V,paintMap,Ho,Hr,dressed,ready,waiting,De,Mo,Fe,Bw,Op,RL,getRealm,toRealm,toJotunheim,toVanaheim,toAlfheim,toHelheim,Yg,slotCard,Sg,Bn,Bo:L0,Pol,Wd,Thg,Od,Br,Fd,getAsgard,pace,toAsgard,Fr,Po,GATES,portal,Li,Mu,We,Th,pass:()=>shot,D,Fw,RIDES,Fi:{cape:getCape,dress:dressIn,suitOf,eye,hand,joints,load:loadComic,style},first:()=>first,open:isOpen,time:()=>tB,pl,cam,scene,P,Tr,K,B,R,M,Pr,I,doors,setTime,drop,toDoor,toStation,goUp,goRoof,goLobby,begin,sim,draw,quality,key,look,act:()=>act,openLift,fly,jump,Mi,brief,H,F,W,Wi,Pe,Sp,Me,El,Ev,L:L0,/* the tools do not wait for a hero to be ready; players do */pickHero:(k,now=true)=>pickHero(k,now),
- now(t){tA=tB=t;tK=1;expo=M.applyPreset(t,t,1,L);farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};
+ now(t){tB=t;hour=jumps[t];tK=1;current=skyClock.blend(skyClock.fixed[t],skyClock.fixed[t],1);paintSky();farShadow(R,B.world,Pr.moving3)},info:()=>shot?.info,relief:reliefInfo,level:()=>level,rooms:()=>stepRooms(true)};
