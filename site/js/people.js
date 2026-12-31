@@ -31,7 +31,16 @@ const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)ring
  /* no pavement there: haunts.js */for(const n of Hu.plan())rings.push(n.ring);
  /* how much room there is along each side, open ones only */for(const b of rings){if(b.net)continue;if(b.roam){b.len=900;b.max=250;continue}b.side=[0,1,2,3].map(k=>{const u=cornerAt(b.pad,k,3),v=cornerAt(b.pad,k+1,3);return open(b,k,1)?Math.hypot(u[0]-v[0],u[1]-v[1]):0});b.len=b.side[0]+b.side[1]+b.side[2]+b.side[3];/* never more than one to five metres, on quiet streets fewer */b.n=0;b.max=Math.ceil(b.len*Math.min(b.w,1.7)/8.5)}}
 const gy=(x,z)=>P.onPier(x,z)?PR:G(x,z)+.15;
-let cand=[],cx0=1e9,cz0=1e9;const nearby=(x,z)=>{if(Math.hypot(x-cx0,z-cz0)>12){cx0=x;cz0=z;cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<118)}return cand.length?cand:rings};
+// Open water can have no reachable pavement. Keep that empty result for
+// this position, then check again as soon as we move toward land.
+let cand=[],cx0=1e9,cz0=1e9;
+const nearby=(x,z)=>{
+  if(cand.length ? Math.hypot(x-cx0,z-cz0)>12 : x!==cx0||z!==cz0){
+    cx0=x;cz0=z;
+    cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<=118);
+  }
+  return cand;
+};
 const byCell=(c,r)=>rings.find(b=>b.c===c&&b.r===r);
 function place(p,x,z,min,max,yaw=0){const near_=nearby(x,z);let all=0;for(const b of near_)if((OWN.has(b.d)?b.d:undefined)===p.home&&!(b.n>=b.max))all+=b.len*Math.min(b.w,1.7);if(!all){p.on=false;return false}for(let k=0;k<14;k++){/* every metre of pavement has the same chance, so nobody crowds round the short ends */let u=R()*all,b=null;for(const q of near_){if((OWN.has(q.d)?q.d:undefined)!==p.home||q.n>=q.max)continue;b=q;if((u-=q.len*Math.min(q.w,1.7))<0)break}const cx=clamp(x,b.pad[0],b.pad[2]),cz=clamp(z,b.pad[1],b.pad[3]);if(Math.hypot(cx-x,cz-z)>max)continue;if(p.lead?.mate===p)p.lead.mate=null;p.lead=p.mate=null;p.sit=p.ip=0;p.gr=p.bench=null;
   if(b.net){const hid=(cx-x)*Math.sin(yaw)-(cz-z)*Math.cos(yaw);void hid;p.on=false;p.pose=0;p.idle=0;p.fear=0;p.ring=b;if(!b.net.put(p,x,z,min,max,folk)||ev&&!(late>0)&&Math.hypot(p.x-ev.x,p.z-ev.z)<ev.r)continue;p.on=true;b.n++;p.dir=1;p.under=false;p.wait=p.cross=p.fall=p.t=0;p.off=0;p.phone=R.c(.12);return true}
