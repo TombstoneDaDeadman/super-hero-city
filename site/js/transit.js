@@ -54,7 +54,13 @@ export function buildTransit(){
    const top=G(X0+k*11.7,s.z+9.6)+.15,n=26,run=13;for(let i=0;i<n;i++){const u=hz0+i*run/n,yy=lerp(y,top,(i+1)/n);w(hx0,yy-(top-y)/n-.02,u,hx1,yy,hz1,C('#7f7b74'),10,0,'b');w(hx0,yy-.03,u-.03,hx1,yy+.004,u+.05,C('#c9b45a'),5)}
    ramps.push({x0:hx0,x1:hx1,z0:hz0,z1:hz0+run,axis:'z',a:y,b:top});ramps.push({x0:hx0,x1:hx1,z0:hz0+run,z1:hz1+.4,axis:'z',a:top,b:top});
    const inn=k>0?hx0:hx1,out=k>0?hx1:hx0,Tg=z=>G(X0+k*11.7,z)+.15;
-   for(let i=0;i<5;i++){const u=lerp(hz0,hz1,i/5),v=lerp(hz0,hz1,(i+1)/5);const face=(x,d)=>{const a=d>0?u:v,b=d>0?v:u;B.quad([x,y,b],[x,y,a],[x,Tg(a)+0,a],[x,Tg(b),b],tile,3)};face(hx0,-1);face(hx1,1)}
+   // The tile must face into the stairwell all the way to the pavement.
+   for(let i=0;i<5;i++){
+     const u=lerp(hz0,hz1,i/5),v=lerp(hz0,hz1,(i+1)/5);
+     const face=(x,a,b)=>B.quad([x,y,a],[x,y,b],[x,Tg(b),b],[x,Tg(a),a],tile,3);
+     face(hx0,v,u); // +X
+     face(hx1,u,v); // -X
+   }
    {const x=inn-k*.12;w(Math.min(x,inn),y,hz0,Math.max(x,inn),c,hz1,tile,3);box(Math.min(x,inn),y,hz0,Math.max(x,inn)+.001,Tg(hz1)+1,hz1);box(Math.min(out,out+k*.12),y,hz0,Math.max(out,out+k*.12),Tg(hz1)+1,hz1);w(Math.min(x,out),y,hz1,Math.max(x,out),c,hz1+.12,tile,3);box(Math.min(inn,out),y,hz1,Math.max(inn,out),top-1,hz1+.2)}
    const yb=Tg(hz0);B.quad([hx0,c,hz0],[hx1,c,hz0],[hx1,yb,hz0],[hx0,yb,hz0],tile,3);
    // railing, lamp globes and name board at street level
@@ -77,13 +83,18 @@ export function buildTransit(){
      Q(-h,-.2,h,-.2,C('#37342f'),10);Q(h,-.2,h,3.9,C('#5f5b54'),10);Q(h,3.9,-h,3.9,C('#4a4742'),10);Q(-h,3.9,-h,-.2,C('#5f5b54'),10);Q(h-.02,1.5,h-.02,1.62,C('#8a4a2a'),5);Q(h-.02,1.8,h-.02,1.86,C('#222'),5);
      if(Math.floor(a.s/14)!==Math.floor(b.s/14)){const e=A(b,h-.1,3);w(e[0]-.12,e[1]-.12,e[2]-.12,e[0]+.12,e[1]+.12,e[2]+.12,C('#fff0cf'),6,2.4,'')}}
    if(prev)for(const x of[-.72,.72]){const a=prev,b=cur;B.beam([a.p[0]+a.r[0]*x,a.p[1]-.06,a.p[2]+a.r[1]*x],[b.p[0]+b.r[0]*x,b.p[1]-.06,b.p[2]+b.r[1]*x],.12,C('#a59d92'),5)}prev=cur}}
- addMesh(B.geo(),indoor,{recv:false});addMesh(O.geo(),outdoor,{cast:true,dist:450});
+ addMesh(B.geo(),indoor,{recv:false}).name='Meridian stations and tunnels';addMesh(O.geo(),outdoor,{cast:true,dist:450});
  // ===== sky rail =====
  const K=new Builder(),D=new Builder(),n=skyPts.length,beamC=C('#c9c7c1'),dk=C('#6d7072');
  const at=(i,x,y)=>{i=(i+n)%n;const m=nrm(i),p=skyPts[i];return[p[0]+m[0]*x,skyY[i]+y,p[1]+m[1]*x]};
- for(let i=0;i<n;i++){const q=(x0,y0,x1,y1,c,m,e)=>K.quad(at(i,x0,y0),at(i,x1,y1),at(i+1,x1,y1),at(i+1,x0,y0),c,m,e);
+ // Travel first, then across: the exposed top faces up, the soffit down.
+ for(let i=0;i<n;i++){const q=(x0,y0,x1,y1,c,m,e)=>K.quad(at(i,x0,y0),at(i+1,x0,y0),at(i+1,x1,y1),at(i,x1,y1),c,m,e);
   for(const t of[-2.2,2.2]){const a=t-.85,b=t+.85;q(b,-.15,a,-.15,dk,1);q(a,-1.5,b,-1.5,beamC,1);q(a,-.15,a+.2,-1.5,beamC,1);q(b-.2,-1.5,b,-.15,beamC,1);for(const r of[-.6,.6]){q(t+r+.07,0,t+r-.07,0,C('#a7a9a8'),5);q(t+r-.07,0,t+r-.07,-.15,C('#777'),5);q(t+r+.07,-.15,t+r+.07,0,C('#777'),5)}}
-  q(.9,-.45,-.9,-.45,dk,5);q(-.9,-.55,.9,-.55,dk,5);for(const s of[-1,1]){D.beam(at(i,s*3.15,.55),at(i+1,s*3.15,.55),.05,C('#59656a'),5);D.beam(at(i,s*3.12,-.12),at(i,s*3.15,.55),.05,C('#59656a'),5)}}
+  // Join the two sloping track beams with a continuous central walkway.
+  const inner=depth=>2.2-.85+.2*(depth-.15)/1.35;
+  q(inner(.45),-.45,-inner(.45),-.45,dk,5);
+  q(-inner(.55),-.55,inner(.55),-.55,dk,5);
+  for(const s of[-1,1]){D.beam(at(i,s*3.15,.55),at(i+1,s*3.15,.55),.05,C('#59656a'),5);D.beam(at(i,s*3.12,-.12),at(i,s*3.15,.55),.05,C('#59656a'),5)}}
  // piers in the median, skipping crossings
  const inter=(x,z)=>P.S.some(s=>Math.abs(z-s.z)<s.road+1.2)&&[0,1,2,3,4,5,6,7].some(i=>Math.abs(x-ax(i))<P.ROAD+1.2);let last=-9;
  for(let i=0;i<n;i++){const p=skyPts[i];if(i-last<6||inter(p[0],p[1]))continue;if(skySt.some(s=>s.axis&&Math.hypot(s.x-p[0],s.z-p[1])<1))continue;last=i;const m=nrm(i),alongZ=Math.abs(m[0])>.7,y0=G(p[0],p[1])-.5,y1=skyY[i]-1.5;const hx=alongZ?.7:.9,hz=alongZ?.9:.7;
@@ -102,7 +113,7 @@ export function buildTransit(){
    // back rail with a gap at the stairs
    const gap=[1.8,6];for(const [a,b] of[[-23,gap[0]],[gap[1],23]]){R(K,a,k*7.98,y,b,k*8.06,y+1.15,gl,11);R(K,a,k*7.94,y+1.15,b,k*8.1,y+1.22,st,5);Sx(a,k*7.95,y,b,k*8.1,y+1.4)}for(const a of[-23,23]){R(K,a-.05,k*3.7,y,a+.05,k*8.1,y+1.2,st,5);Sx(a-.05,k*3.7,y,a+.05,k*8.1,y+1.5)}
    // stairs down to the pavement
-   R(K,1.8,k*8.1,y-.35,6,k*11.7,y,pc,9);Sx(1.8,k*8.1,y-.35,6,k*11.7,y);const bt=wx(21,k*10.7),g=G(...bt)+.15,N=30;for(let i=0;i<N;i++){const a=lerp(6,21,i/N),yy=lerp(y,g,(i+1)/N);R(K,a,k*9.75,yy-.18,a+15/N+.05,k*11.65,yy,pc,1);R(D,a,k*9.75,yy,a+.05,k*11.65,yy+.01,C('#d9a514'))}
+   R(K,1.8,k*8.1,y-.35,6,k*11.7,y,pc,9);Sx(1.8,k*8.1,y-.35,6,k*11.7,y);const bt=wx(21,k*10.7),g=G(...bt)+.15,N=30;for(let i=0;i<N;i++){const a=lerp(6,21,i/N),yy=lerp(y,g,(i+1)/N);R(K,a,k*9.75,yy-(y-g)/N-.02,a+15/N+.05,k*11.65,yy,pc,1);R(D,a,k*9.75,yy,a+.05,k*11.65,yy+.01,C('#d9a514'))}
    {const p=wx(6,k*9.75),q=wx(21,k*11.65),r={x0:Math.min(p[0],q[0]),x1:Math.max(p[0],q[0]),z0:Math.min(p[1],q[1]),z1:Math.max(p[1],q[1]),axis:s.axis==='z'?'z':'x',a:y,b:g};ramps.push(r)}
    for(const c of[9.72,11.68]){const p=wx(6,k*c),q=wx(21,k*c);K.beam([p[0],y-.35,p[1]],[q[0],g-.3,q[1]],.35,st,5);K.beam([p[0],y+1,p[1]],[q[0],g+1,q[1]],.07,st,5);for(let i=0;i<=8;i++){const t=i/8,x=lerp(p[0],q[0],t),z=lerp(p[1],q[1],t),yy=lerp(y,g,t);K.box(x-.025,yy,z-.025,x+.025,yy+1,z+.025,st,5)}for(let i=0;i<7;i++){const a=lerp(6,21,i/7),b=lerp(6,21,(i+1)/7);Sx(a,k*c-.06,lerp(y,g,(i+1)/7)-.4,b,k*c+.06,lerp(y,g,i/7)+1)}}
    R(K,1.8,k*11.6,y,6,k*11.7,y+1.1,gl,11);Sx(1.8,k*11.6,y,6,k*11.7,y+1.4);R(K,1.8,k*8.1,y,1.9,k*11.7,y+1.1,gl,11);Sx(1.8,k*8.1,y,1.9,k*11.7,y+1.4);R(K,5.9,k*8.1,y,6,k*9.75,y+1.1,gl,11);Sx(5.9,k*8.1,y,6,k*9.7,y+1.4);
@@ -111,7 +122,7 @@ export function buildTransit(){
    const sg=(a,c,yy,L,h,txt,sty,dirIn)=>{const p=wx(a-L/2,c),q=wx(a+L/2,c);const f=(s.axis==='z')?(dirIn>0):(dirIn<0);const A=f?p:q,E=f?q:p;sign(txt,[A[0],yy,A[1]],[E[0]-A[0],E[1]-A[1]],h,sty)};
    sg(-12,k*7.9,y+2.3,5,.6,s.name,ST.sky,k);R(K,-14.6,k*7.92,y+2.2,-9.4,k*7.97,y+3,C('#0c4a4a'),5);sg(-12,k*8.0,y+2.3,5,.6,s.name,ST.sky,-k);
    {const p=wx(21.1,k*9.72),q=wx(21.1,k*11.68);for(const v of[p,q])K.box(v[0]-.06,g,v[1]-.06,v[0]+.06,g+2.9,v[1]+.06,st,5);const m=(s.axis==='z')===(k>0)?[p,q]:[q,p];sign('Skyline Loop',[m[0][0],g+2.4,m[0][1]],[m[1][0]-m[0][0],m[1][1]-m[0][1]],.42,ST.sky);sign('Skyline Loop',[m[1][0],g+2.4,m[1][1]],[m[0][0]-m[1][0],m[0][1]-m[1][1]],.42,ST.sky)}}}
- addMesh(K.geo(),outdoor,{cast:true});addMesh(D.geo(),outdoor,{dist:2500});
+ addMesh(K.geo(),outdoor,{cast:true}).name='Skyline viaduct';addMesh(D.geo(),outdoor,{dist:2500});
  makeTrains()}
 
 // ---- trains ----
