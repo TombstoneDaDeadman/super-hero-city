@@ -18,7 +18,7 @@ function read(g){const t=i=>{const b=g.buttons[i];if(!b)return 0;const v=b.value
 function stick(x,y,dead,pow){const m=Math.hypot(x,y);if(m<dead)return[0,0];const k=Math.pow(Math.min(1,(m-dead)/(.95-dead)),pow)/m;return[x*k,y*k]}
 export function rumble(strong,weak,ms){if(!pad.active||opt.rumble!=='1')return;const g=navigator.getGamepads?.()[cur];g?.vibrationActuator?.playEffect?.('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:strong,weakMagnitude:weak})?.catch?.(()=>{})}
 export function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;toastT=5}
-function use(on){if(pad.active===on)return;pad.active=on;document.body.classList.toggle('pad',on);if(!on){mark(null);$('#cross').hidden=true}}
+function use(on){if(pad.active===on)return;pad.active=on;document.body.classList.toggle('pad',on);if(!on){for(const e of document.querySelectorAll('#keysPad .lit'))e.classList.remove('lit');mark(null);$('#cross').hidden=true}}
 addEventListener('keydown',()=>use(false));addEventListener('pointerdown',()=>use(false));
 
 // ---- menus ----
@@ -54,12 +54,14 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
   let best=null;for(const g of list){const r=read(g),busy=r.b.some(Boolean)||r.ax.some(a=>Math.abs(a)>.35);if(busy)seen.set(g.index,performance.now());if(!best||(seen.get(g.index)||0)>(seen.get(best.g.index)||0))best={g,r,busy}}
   const was=pad.on;pad.on=!!best;
   if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.gas=pad.brake=0;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
-  if(!was)toast('Controller connected. Press Options to see the buttons.');
+  if(!was)toast('Controller connected. Press Options to pause and see controls.');
   const {g,r,busy}=best;if(cur!==g.index||!was){cur=g.index;$('#padState').textContent='Controller connected. Press a button to see it light up.'}
   if(busy)use(true);pad.b=r.b;const hit=i=>pad.b[i]&&!prev[i],ax=r.ax;
   pad.gas=pad.brake=0;pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.fire=pad.aim=pad.melee=pad.gale=pad.travel=pad.slots=false;
   if(!h.playing()){if(hit(X)||hit(OPTIONS))$('#go').hidden||$('#go').click()}
-  else if(!menus(dt,hit,ax)){$('#cross').hidden=true;
+  else if(!menus(dt,hit,ax)){
+    if(hit(OPTIONS)){mod=0;recentre=null;h.help();prev=pad.b.slice();return}
+    $('#cross').hidden=true;
     pad.move=stick(ax[0],ax[1],.15,1.25);const l=stick(ax[2],ax[3],.12,1.9),k=[.6,1,1.5][+opt.look]??1;pad.look=[l[0]*3.1*k*dt,l[1]*2*k*dt*(opt.flip==='1'?-1:1)];
     if(l[0]||l[1])recentre=null;h.turn(pad.look[0],pad.look[1]);
     /* L1 held opens the four special powers, a tap centres the view */const L=pad.b[L1];for(const i of eat)if(!pad.b[i])eat.delete(i);if(hit(L1)){mod=1;modT=0}if(L){modT+=dt;if(modT>.35)mod=2;for(const [i,n]of SLOT)if(hit(i)){mod=2;eat.add(i);h.spell(n)}}else{if(mod===1)recentre=h.face();mod=0}
@@ -68,6 +70,6 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
     if(tap(X))h.jump();if(tap(CIRCLE))h.down();if(tap(SQUARE))h.press('melee');if(tap(TRI))h.hands();
     if(hit(L2))h.press('aim');if(hit(R2))h.press('fire');if(hit(R1))h.press('a3');
     if(hit(L3)){pad.boost=!pad.boost;if(pad.boost)rumble(.25,.5,130)}if(hit(R3))h.first();if(hit(UP))h.call();if(hit(DOWN))h.self();if(hit(LEFT))h.hero(-1);if(hit(RIGHT))h.hero(1);
-    if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();else if(hit(OPTIONS))h.help();
+    if(hit(TOUCH))h.map();else if(hit(SHARE))h.mission();
     pad.gas=r.gas;pad.brake=r.brake;pad.fire=pad.b[R2];pad.aim=pad.b[L2];pad.travel=pad.b[R1];pad.melee=down(SQUARE);pad.rise=down(X);pad.sink=down(CIRCLE)}
   prev=pad.b.slice()}

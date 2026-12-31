@@ -132,14 +132,22 @@ menu.querySelector('.x').onclick=()=>{menu.hidden=true;lock()};
 // ---- input ----
 const key={};let first=false,playing=false,drag=null;const view=$('#view');
 function lock(){if(touch||!playing||D.pad.active)return;try{const p=view.requestPointerLock?.();p?.catch?.(()=>{})}catch{}}
-const isOpen=()=>Yg.S.on||!menu.hidden||!$('#who').hidden||!$('#brief').hidden||!$('#map').hidden||!$('#help').hidden;
+const controls=$('#help');
+const paused=()=>!controls.hidden;
+const isOpen=()=>Yg.S.on||!menu.hidden||!$('#who').hidden||!$('#brief').hidden||!$('#map').hidden||paused();
 /** the World Tree with the keyboard */
 function treeKey(k){key[k]=0;const d={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]}[k];if(d)Yg.move(...d);else if(k==='Space'||k==='Enter')Yg.pick();else if(k==='KeyE')Yg.turn();else if(k==='KeyV'||k==='KeyC')Yg.close()}
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&(Yg.S.on||k!=='Enter'&&!isOpen()))e.preventDefault();if(e.repeat)return;key[k]=1;
-  if(De.S.view&&!isOpen()&&De.key(k)){if(/^(Arrow|Space|Back)/.test(k))e.preventDefault();return}if(Yg.S.on&&k!=='Escape'){treeKey(k);return}if(k==='Escape'){Yg.close(true);menu.hidden=true;$('#map').hidden=true;$('#help').hidden=$('#who').hidden=$('#brief').hidden=true}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&(Yg.S.on||k!=='Enter'&&!isOpen()))e.preventDefault();if(e.repeat)return;
+  if(paused()){
+    if(k==='Escape'||k==='KeyH')controls.querySelector('.close').click();
+    if(k==='KeyU')D.toast('Music: '+Mu.next());
+    return;
+  }
+  key[k]=1;
+  if(De.S.view&&!isOpen()&&De.key(k)){if(/^(Arrow|Space|Back)/.test(k))e.preventDefault();return}if(Yg.S.on&&k!=='Escape'){treeKey(k);return}if(k==='Escape'){Yg.close(true);menu.hidden=true;$('#map').hidden=true;$('#who').hidden=$('#brief').hidden=true}
   if(k==='KeyU')D.toast('Music: '+Mu.next());if(k==='KeyM')toggleMap();if(isOpen())return;if(k==='KeyF')self_();if(k==='KeyE')hands();if(k==='KeyC')H.down();if(k==='KeyN')brief();if(k==='KeyT')setTime(tB+1);if(k==='KeyY')first=!first;if(k==='KeyB')sky();{const n='ZXGV'.indexOf(k.slice(3))+1;if(k.length===4&&n)spell(n)}if(k==='KeyH')help();if(k==='Space'&&!pl.fly)jump();if(k==='KeyQ')H.press('melee');if(k==='KeyR')H.press('a3');const n=+k.slice(5);if(k.startsWith('Digit')&&n>0&&n<=H.ORDER.length)pickHero(H.ORDER[n-1])});
 addEventListener('keyup',e=>{key[e.code]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
-const turn=(dx,dy,s=.0022)=>{if(De.turn(dx*s,dy*s))return;pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
+const turn=(dx,dy,s=.0022)=>{if(paused())return;if(De.turn(dx*s,dy*s))return;pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
 view.addEventListener('pointerdown',e=>{if(!playing||e.pointerType==='touch')return;if(document.pointerLockElement!==view){lock();drag=[e.clientX,e.clientY,performance.now(),0]}else if(De.S.view)key[e.button===2?'aim':'fire']=1;else if(!isOpen()){if(e.button===0){key.fire=1;H.press('fire')}else if(e.button===2){key.aim=1;H.press('aim')}else if(e.button===1){e.preventDefault();key.mid=1;H.press('melee')}}});view.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerup',e=>{if(drag&&performance.now()-drag[2]<220&&drag[3]<6&&fired&&!isOpen()&&!De.S.view)H.press('fire');if(drag)fired=true;drag=null;if(e.button===2)key.aim=0;else if(e.button===1)key.mid=0;else key.fire=0});let fired=false;addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(document.pointerLockElement===view)turn(clamp(e.movementX,-200,200),clamp(e.movementY,-200,200));else if(drag){turn(e.clientX-drag[0],e.clientY-drag[1],.004);drag[3]+=Math.abs(e.clientX-drag[0])+Math.abs(e.clientY-drag[1]);drag[0]=e.clientX;drag[1]=e.clientY}});
 const fly=H.fly,jump=H.jump;
@@ -147,7 +155,7 @@ const fly=H.fly,jump=H.jump;
 const stick=[0,0];if(touch){document.body.classList.add('touch');let ml=null,rl=null;const knob=$('#stick i');view.addEventListener('pointerdown',e=>{if(!playing)return;if(e.clientX<innerWidth*.42&&!ml)ml={id:e.pointerId,x:e.clientX,y:e.clientY};else rl={id:e.pointerId,x:e.clientX,y:e.clientY}});
   addEventListener('pointermove',e=>{if(ml?.id===e.pointerId){stick[0]=clamp((e.clientX-ml.x)/50,-1,1);stick[1]=clamp((e.clientY-ml.y)/50,-1,1);knob.style.transform=`translate(${stick[0]*30}px,${stick[1]*30}px)`}else if(rl?.id===e.pointerId){turn(e.clientX-rl.x,e.clientY-rl.y,.005);rl.x=e.clientX;rl.y=e.clientY}});
   const up=e=>{if(ml?.id===e.pointerId){ml=null;stick[0]=stick[1]=0;knob.style.transform=''}if(rl?.id===e.pointerId)rl=null};addEventListener('pointerup',up);addEventListener('pointercancel',up)}
-const hold=(q,k)=>{const b=$(q);b.addEventListener('pointerdown',e=>{e.preventDefault();key[k]=1;if(k==='Space'&&!pl.fly)jump()});for(const v of['pointerup','pointercancel','pointerleave'])b.addEventListener(v,()=>key[k]=0)};hold('#bUp','Space');hold('#bDn','KeyC');hold('#bGo','ShiftLeft');hold('#bFire','fire');hold('#bAim','aim');hold('#b_melee','KeyQ');hold('#b_a3','KeyR');hold('#b_s1','KeyZ');for(const n of[1,2,3,4])$('#b_s'+n).addEventListener('pointerdown',e=>{e.preventDefault();spell(n)});$('#bAim').addEventListener('pointerdown',()=>H.press('aim'));$('#bFire').addEventListener('pointerdown',()=>H.press('fire'));$('#b_tri').addEventListener('pointerdown',e=>{e.preventDefault();hands()});for(const k of['melee','a3'])$('#b_'+k).addEventListener('pointerdown',e=>{e.preventDefault();H.press(k)});$('#bFly').onclick=fly;$('#act').onclick=openLift;$('#time').onclick=()=>setTime(tB+1);$('#bSky').onclick=sky;$('#mini').onclick=$('#bMap').onclick=toggleMap;$('#bHelp').onclick=()=>help();$('#hTime').onclick=()=>{setTime(tB+1);timeSays()};$('#bDn').addEventListener('pointerdown',()=>H.down());for(const b of document.querySelectorAll('.close'))b.onclick=()=>{b.closest('section').hidden=true;lock()};
+const hold=(q,k)=>{const b=$(q);b.addEventListener('pointerdown',e=>{e.preventDefault();key[k]=1;if(k==='Space'&&!pl.fly)jump()});for(const v of['pointerup','pointercancel','pointerleave'])b.addEventListener(v,()=>key[k]=0)};hold('#bUp','Space');hold('#bDn','KeyC');hold('#bGo','ShiftLeft');hold('#bFire','fire');hold('#bAim','aim');hold('#b_melee','KeyQ');hold('#b_a3','KeyR');hold('#b_s1','KeyZ');for(const n of[1,2,3,4])$('#b_s'+n).addEventListener('pointerdown',e=>{e.preventDefault();spell(n)});$('#bAim').addEventListener('pointerdown',()=>H.press('aim'));$('#bFire').addEventListener('pointerdown',()=>H.press('fire'));$('#b_tri').addEventListener('pointerdown',e=>{e.preventDefault();hands()});for(const k of['melee','a3'])$('#b_'+k).addEventListener('pointerdown',e=>{e.preventDefault();H.press(k)});$('#bFly').onclick=fly;$('#act').onclick=openLift;$('#time').onclick=()=>setTime(tB+1);$('#bSky').onclick=sky;$('#mini').onclick=$('#bMap').onclick=toggleMap;$('#bHelp').onclick=()=>help();$('#hTime').onclick=()=>{setTime(tB+1);timeSays()};$('#bDn').addEventListener('pointerdown',()=>H.down());for(const b of document.querySelectorAll('.close'))b.onclick=()=>{const section=b.closest('section');if(section===controls)resume();else section.hidden=true;lock()};
 
 const thud=v=>{if(v>3)Sfx.cue(v>21?'boom':'hit0',Math.min(.5,v/55),v>21?1.55:.8);if(v>9)D.rumble(clamp(v/45,.15,1),clamp(v/30,.2,1),clamp(v*9,90,320))};
 /** gas, brake and steering of the motorcycle, as in a racing game: R2, L2 and the left stick, which does nothing but steer. On the keyboard W, S, A, D */
@@ -159,7 +167,26 @@ function step(dt){const bike=Mo.S.on;if(bike)trig=true;else if(trig&&!D.pad.fire
   else H.drive(dt,{f,s,run:!!(key.ShiftLeft||key.ShiftRight||D.pad.boost),up:on(key.Space,D.pad.rise),dn:on(key.KeyC,key.ControlLeft,D.pad.sink),reins:bike?reins(off):null,fire:on(key.fire,!trig&&D.pad.fire,bike&&(key.KeyQ||D.pad.melee)&&!Mo.close()),aim:on(key.aim,!trig&&D.pad.aim),travel:on(key.KeyR,D.pad.travel),melee:on(key.KeyQ,key.mid,D.pad.melee),gale:H.hero==='thor'&&!Mi.M.cine&&on(key.KeyZ,D.pad.gale)},{thud});if(!isFinite(pl.x+pl.y+pl.z))spawn()}
 /** the time of day is not a hero's power: it lives on the Controls screen (and on T) */
 const timeSays=()=>{$('#hTime').textContent=(inAs()?RL[Sp.S.on].name+': ':'Time of day: ')+$('#time b').textContent};
-function help(){document.exitPointerLock?.();timeSays();$('#help').hidden=false}
+let behindControls=[];
+function help(){
+  if(isOpen())return;
+  document.exitPointerLock?.();
+  drag=null;
+  for(const k in key)key[k]=0;
+  timeSays();
+  controls.hidden=false;
+  controls.scrollTop=0;
+  $('#toast').hidden=true;
+  behindControls=[...document.body.children].filter(e=>e!==controls&&!e.inert);
+  for(const e of behindControls)e.inert=true;
+  Sfx.pause(true);
+}
+function resume(){
+  controls.hidden=true;
+  for(const e of behindControls)e.inert=false;
+  behindControls=[];
+  Sfx.pause(false);
+}
 /** Triangle and E, the hands: put down, a lift or a ride, or pick up */
 function hands(){if(Mi.M.cine||De.S.busy)return;if(!H.st.hold&&act)openLift();else H.press('tri')}
 /** D-pad down and F: what a hero changes about himself */
@@ -333,14 +360,22 @@ function fine(c,h,k){lodView(h,c.fov,k);const {x:ex,y:ey,z:ez}=c.position;for(co
 const paint=()=>{if(level<2&&comp)comp.render();else R.render(scene,cam)};
 function draw(){if(De.S.on){const v=!!De.S.view&&!De.S.view.ward;De.hush(v);if(!v){De.render();return}}stepRelief(cam.position,level<3&&!pl.up);fine(cam,innerHeight*R.getPixelRatio(),[1,1.25,1.5,2][level]);paint()}
 import * as Score from './score.js';
-function sim(dt,elapsed=dt){const w=dt*H.st.slow*Mi.M.slow,low=!(Sp.S.mode&&pl.y>2600||Sp.S.mode>1);clock+=w;M.U.uTime.value=clock;stepSky(dt,elapsed);{const sp=We.step(w,cam.position,low&&!Sp.S.mode||inAs());M.cloudy.fog=We.now.f;if(sp&&tK>=1&&!upHigh)paintSky()}D.poll(dt);if(low){Fe.step(w,cam.position,playing);Tr.stepTrains(w,cam.position);{const q=De.body(),k=q?De.eyeCam():cam;Pr.stepTraffic(w,clock,q||(playing&&!pl.up?pl:null),k.position,k)}}if(playing)step(dt*Mi.M.slow);else H.still(dt);gates(w);L0.stepBodies(w,cam.position);Mo.step(w);if(Mo.S.on!==biked){biked=Mo.S.on;kit()}if(playing&&!isOpen()){Mi.step(w,dt);Ev.step(dt);War.step(w,inAs()?Sp.S.on:null);Pol.step(w,!!Sp.S.mode);Score.update(dt,pl,H,Mi.M,Mo.S,De.S,inRoom(),Sp.S,War.S,Br.S,D.pad.boost)}if(low){const q=De.body(),k=q?De.eyeCam():cam;Pe.stepPeople(w,clock,q||(playing?pl:idle),k.position,H.st,k,Sp.S.mode||pl.up?null:K.active)}F.light.v=(1-.84*current.night)*(1-.45*We.now.g);Li.view(cam,innerHeight);Li.step(w);F.stepFx(w);stepRooms();homes(dt);stepDoors(dt,K.active.values(),pl);
+function sim(dt,elapsed=dt){
+  // Keep reading menu input, but never simulate either edge of an Options press.
+  const wasPaused=paused();
+  D.poll(dt);
+  if(wasPaused||paused())return;
+  const w=dt*H.st.slow*Mi.M.slow,low=!(Sp.S.mode&&pl.y>2600||Sp.S.mode>1);clock+=w;M.U.uTime.value=clock;stepSky(dt,elapsed);{const sp=We.step(w,cam.position,low&&!Sp.S.mode||inAs());M.cloudy.fog=We.now.f;if(sp&&tK>=1&&!upHigh)paintSky()}if(low){Fe.step(w,cam.position,playing);Tr.stepTrains(w,cam.position);{const q=De.body(),k=q?De.eyeCam():cam;Pr.stepTraffic(w,clock,q||(playing&&!pl.up?pl:null),k.position,k)}}if(playing)step(dt*Mi.M.slow);else H.still(dt);gates(w);L0.stepBodies(w,cam.position);Mo.step(w);if(Mo.S.on!==biked){biked=Mo.S.on;kit()}if(playing&&!isOpen()){Mi.step(w,dt);Ev.step(dt);War.step(w,inAs()?Sp.S.on:null);Pol.step(w,!!Sp.S.mode);Score.update(dt,pl,H,Mi.M,Mo.S,De.S,inRoom(),Sp.S,War.S,Br.S,D.pad.boost)}if(low){const q=De.body(),k=q?De.eyeCam():cam;Pe.stepPeople(w,clock,q||(playing?pl:idle),k.position,H.st,k,Sp.S.mode||pl.up?null:K.active)}F.light.v=(1-.84*current.night)*(1-.45*We.now.g);Li.view(cam,innerHeight);Li.step(w);F.stepFx(w);stepRooms();homes(dt);stepDoors(dt,K.active.values(),pl);
   if(playing)Sfx.step(dt,pl,H,We.now,Tr.trains,Pr.cars,Sp.S.mode,!inAs()&&(!P.onLand(pl.x,pl.z)||P.onPier(pl.x,pl.z)||P.inFest(pl.x,pl.z)),isOpen(),Me.combo.charge,Fr.S,P.PARK,inAs()?Rm().waterNear(pl.x,pl.y,pl.z):null);
   if(playing){look();K.camera(cam,dt,first);const ci=Mi.M.cine;if(!!ci!==wasCine)document.body.classList.toggle('cine',wasCine=!!ci);if(ci){cam.position.set(...ci.p);cam.lookAt(...ci.l);K.fig.visible=!pl.gone}else if(Mi.M.roll||H.st.roll)cam.rotateZ((Mi.M.roll||0)-(H.st.roll||0));hud(dt);missionHud(dt);hearth();gps(dt);slotCard(D.pad.slots&&$('#kit').dataset.any&&!isOpen()&&!Mi.M.cine);const q=H.st;q.shake=Math.max(0,q.shake-dt*2.2);if(q.shake>0){const a=q.shake*q.shake*.35;cam.position.x+=(Math.random()-.5)*a;cam.position.y+=(Math.random()-.5)*a;cam.position.z+=(Math.random()-.5)*a}fov1=lerp(fov1,q.fov,1-Math.exp(-dt*6));if(Math.abs(cam.fov-fov0-fov1)>.02){cam.fov=fov0+fov1;cam.updateProjectionMatrix()}cloth.visible=K.fig.visible;if(De.aim(cam))K.fig.visible=cloth.visible=false}
   else{orb+=dt*.02;const a=2.86+orb;cam.position.set(80+Math.sin(a)*560,215,-60-Math.cos(a)*0-520+orb*60);cam.lookAt(40,115,260);K.fig.visible=cloth.visible=false}W.stepWater(w,cam.position.x,cam.position.y,cam.position.z);if(low){stepHarbor(w,clock,cam.position);stepRides(w,clock,cam.position);stepBeam(clock);const was=Fw.show.on;Fw.step(w,clock,cam.position,Mi.M.on||!playing,R.domElement.height);if(!was&&Fw.show.on&&Math.hypot(pl.x+800,pl.z-302)>60)D.toast('Fireworks over Lantern Pier.')}
   if(playing)Po.step(dt);const x=Sp.step(dt,cam,{sky:current,b:minutes?Math.floor(hour):tB,k:tK},L,dome);if(Sp.S.note){D.toast(Sp.S.note);Sp.S.note=null}if(x==null&&upHigh){paintSky();R.shadowMap.needsUpdate=true}upHigh=x!=null;if(x==null)hemi.intensity=hemi.base+We.now.fla*2.4;R.toneMappingExposure=(x??expo)*(Mi.M.dim??1);if(shadeCity&&!inAs())refreshCityShadow();stepSun()}
 let upHigh=false;
 let fpsN=0,fpsT=0,fov1=0;const idle={x:0,y:500,z:0,under:false,speed:0};
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;
+  // Update last even while paused so closing the menu never replays paused time.
+  if(paused()){sim(clamp(raw,0,.05));draw();return}
+  if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
 /** one step down by itself. From fine to smooth and to fastest every shader changes (no light effects behind the picture, no shadows): they are made ready first, a few at a time, or the picture would stand still for seconds */
 let lowering=false;async function lower(){if(lowering)return;const l=level+1;lowering=true;try{if(l>1)await shaders(R,scene,cam,scene,null,null,()=>{const c=sun.castShadow;sun.castShadow=l<3;return()=>{sun.castShadow=c}});if(!locked&&level===l-1){quality(l);$('#qual').value=level}}finally{lowering=false;slow=0}}
 let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
