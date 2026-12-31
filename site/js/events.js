@@ -42,7 +42,7 @@ const free=()=>!pl.up&&!pl.ride&&!pl.under&&!pl.indoor&&!pl.swim&&!Sp.S.mode&&pl
 const base=(x,z)=>P.onPier(x,z)?P.PIER.y:K.terrain(x,z);
 /** a free spot to stand, at most r metres from (x,z): [x,y,z] or null */
 function spot(x,z,r,taken=[],gap=1.3){for(let k=0;k<60;k++){const a=R(0,6.283),d=Math.sqrt(Math.random())*r*Math.min(1,.3+k/30),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(taken.some(q=>Math.hypot(q[0]-X,q[2]-Z)<gap)||!K.inland(X,Z))continue;const b=base(X,Z),L=K.solidsAt(X,Z),y=K.groundAt(X,Z,b+.4,L);if(Math.abs(y-b)>.6||!K.clear(X,y+.03,Z,L,.02)||L.some(o=>o.b&&!o.poly&&X>o.x0-.4&&X<o.x1+.4&&Z>o.z0-.4&&Z<o.z1+.4&&o.y1>y+2))continue;const q=[X,y,Z];taken.push(q);return q}return null}
-const SHOPS=new Set(['diner','cafe','books','grocery','bar','clothes','laundry','pizza','electronics','records','florist','arcade','pharmacy','noodles','bakery','comics','hardware','bank']);
+import {SHOPS,alarms} from './occupants.js';
 const OUT=[[0,1],[0,-1],[1,0],[-1,0]];let shops=null;
 const outside=b=>{const d=OUT[b.dir];return[b.door[0]+d[0]*2.6,b.door[1]+d[1]*2.6]};
 /** the avenue or street next to a spot */
@@ -77,13 +77,13 @@ function robbery(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir],ev={},name=b
   const keeper=Pe.cast(L[0][0],L[0][2],Math.atan2(d[0],-d[1]),3);if(keeper)ev.cast.push(keeper);
   const men=gang(ev,L,[x,z],n,{k,bring:BRING.robbery,r:3.4,at:{x:L[0][0],z:L[0][2]}});if(!men.length)lose('');const thief=men[men.length-1],sack=bag();thief.m.userData.J.al.fore.add(sack);
   /* the alarm over the door */let a=0;ev.each=()=>{a+=Mi.tick;if(from(x,z)<160&&a%1<.5)F.puff(b.door[0]+d[0]*.5,b.y+3.3,b.door[1]+d[1]*.5,{once:1,n:1,v:0,r:0,size:1.5,c:[5,.35,.2],a:.8,add:1})};
-  try{hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,'The robbers at '+name+' got away.');
+  try{alarms.add(b.id);hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,'The robbers at '+name+' got away.');
    let t=0;while(alive(men)){t+=Mi.tick;ev.each();if(!thief.dead&&!thief.run&&t>1.6){thief.run=6.6;thief.head=thief.yaw;M.big='He is running with the money'}
     if(thief.run&&!thief.dead){ev.site.set(thief.p.x,thief.p.y,thief.p.z);if(thief.p.distanceTo(pl)>150)ev.lostT=(ev.lostT||0)+Mi.tick;else ev.lostT=0;if(ev.lostT>12)lose('The thief got away with the money.')}
     if(from(ev.site.x,ev.site.z)>320)lose('The robbers got away.');
     const near=men.filter(f=>!f.dead).sort((p,q)=>p.p.distanceTo(pl)-q.p.distanceTo(pl))[0];goal(thief.run&&!thief.dead?'Catch the one with the money':'Stop the robbers',(thief.run&&!thief.dead?thief:near).p);M.pips=[men.length-alive(men),men.length];
     if(thief.dead&&!ev.paid){ev.paid=1;F.puff(thief.p.x,thief.p.y+1,thief.p.z,{n:36,v:4,dir:[0,3,0],life:2.4,size:.14,c:[.32,.5,.3],a:1,g:3,drag:1.6,shape:1,floor:thief.p.y+.03})}yield}
-   ev.site.set(x,y,z);yield* thanks(ev)}finally{sack.removeFromParent();sack.geometry.dispose()}}})}
+   ev.site.set(x,y,z);yield* thanks(ev)}finally{alarms.delete(b.id);sack.removeFromParent();sack.geometry.dispose()}}})}
 const TROUBLE=[{n:1,text:'Mugging',gone:'The muggers got away.',won:'Nobody gets mugged today.'},{n:2,text:'A gang is threatening people',gone:'The gang moved on.',won:'The gang will think twice.'},{n:1,text:'Someone needs help',gone:'The gang moved on.',won:'Safe and sound.'},{n:2,boss:1,text:'A gang boss is collecting money',gone:'The boss got the money and left.',won:'The boss will not be back.'}];
 function trouble(q){const [x,y,z]=q,w=pick(TROUBLE);
  return open({kind:'crime',name:w.text,site:site(x,y,z,70),won:w.won,*play(ev){const L=[];for(let i=0;i<w.n;i++){const s=spot(x,z,.9+i,L,.8);if(s){const p=Pe.cast(s[0],s[2],R(0,6.28),3);if(p)ev.cast.push(p)}}
