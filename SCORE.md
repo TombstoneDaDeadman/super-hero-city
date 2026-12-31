@@ -25,3 +25,10 @@ Keep these as future placements until the story exposes the corresponding events
 | Finale and credits | Reintroduce both Heroic Ascension pieces in full once the final edit gives exact timings. |
 
 The branch uses stereo full mixes and timed crossfades. The music ducks for M.talk. Long non-city situations replay their own track at the end. Future work includes authored loop points and final cutscene timings.
+
+## Transition pass 2
+
+* Realm preparation caches the destination music. Crossing the portal selects the realm directly. Between Worlds enters 5.25 seconds into the source to bring the first low accent forward. Helheim and Niflheim use Cold Iron. Active realm battles take priority.
+* Travel changes wait for stable motion. A boost enters at higher speed than it exits. Combat holds for 6.2 seconds through lulls. Short directional changes no longer switch cues on every threshold crossing.
+* The player estimates pulse boundaries from the original MP3s. Travel can wait for a four-pulse boundary, action waits at most 450 ms for a pulse, and portals and outcomes skip the queue. Separate volume curves control the old and new mixes. These are approximate timing cues, without tempo stretching or independent stems.
+* Regression route: finish or abandon Rooftop War, travel to Asgard, fly over the city there, return to Earth, then try a short boost and a sustained one. Confirm the city alert only returns for an actual nearby event. Compare at the same U setting.
