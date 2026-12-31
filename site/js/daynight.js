@@ -6,6 +6,10 @@ const stages=[[0,'Midnight'],[2,'Deep night'],[5,'Predawn'],[6,'Sunrise'],[7,'Mo
   [10,'Late morning'],[12,'High noon'],[14,'Afternoon'],[17,'Golden hour'],
   [18,'Sunset'],[19,'Twilight'],[20,'Evening'],[23,'Midnight']];
 export const advance=(hour,dt,minutes)=>minutes?(hour+dt/(minutes*2.5))%24:hour;
+export function cityTime(hour){
+  const total=Math.floor(hour*60+1e-8)%1440;
+  return (Math.floor(total/60)%12||12)+':'+String(total%60).padStart(2,'0')+(total<720?' AM':' PM');
+}
 export const stage=h=>stages.findLast(([start])=>h>=start)[1];
 export const shortcut=h=>h<6||h>=20?3:h<17?0:h<18?1:2;
 const dir=(az,el)=>new T.Vector3().setFromSphericalCoords(1,(90-el)*Math.PI/180,(180-az)*Math.PI/180);

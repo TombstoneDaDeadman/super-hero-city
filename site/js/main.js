@@ -18,7 +18,7 @@ function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRe
 addEventListener('resize',size);
 
 // ---- time of day ----
-import {advance,citySky,jumps,shortcut,stage} from './daynight.js';
+import {advance,citySky,cityTime,jumps,shortcut,stage} from './daynight.js';
 const skyClock=citySky(M.PRESETS),L={sun,hemi},cycle=$('#cycle');
 let minutes=36,hour=17.5,tB=1,tK=1,expo=1,storyDay=false,shadowAge=0;
 try{const v=localStorage.getItem('shc-cycle');if(['0','36','60'].includes(v))minutes=+v}catch{}
@@ -314,9 +314,12 @@ function spawn(){drop(P.ax(5)-12.6,P.S[13].z+13,null,Math.PI*.02)}
 // ---- hud ----
 let cityPlaces=[];/** the buttons beside the map: places in the world you stand in */
 function places(){$('#map h2').textContent=inAs()?RL[Sp.S.on].name:'City map';$('#map .key').style.display=inAs()?'none':'';$('#map').classList.toggle('realm',inAs());$('#places').replaceChildren(...(inAs()?Rm().PLACES.map(([n,k])=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{$('#map').hidden=true;toRealm(Sp.S.on,null,k);lock()};return e}):cityPlaces))}
+const cityClock=$('#cityClock');
 let ht=0,where='';function hud(dt){ht-=dt;if(ht>0)return;ht=.15;drawMini();const a=clamp(Math.round((pl.x-P.ax(0))/P.PITCH),0,7);let j=0;for(let k=0;k<=P.NR;k++)if(Math.abs(P.S[k].z-pl.z)<Math.abs(P.S[j].z-pl.z))j=k;let t,u;
   const near=Tr.stations.find(s=>Math.abs(s.x-pl.x)<(s.axis==='x'?26:14)&&Math.abs(s.z-pl.z)<(s.axis==='x'?14:44)&&(s.line==='sub'?pl.under:pl.y>s.y-1&&pl.y<s.y+3));const rm=inRoom();
   if(pl.ride?.seat){t=pl.ride.seat.name;u='Lantern Pier'}else if(Fe.on()&&!Sp.S.mode){({t,u}=Fe.say(Fe.on()))}else if(pl.ride){const q=pl.ride.t;t=q.line==='sub'?'Meridian Line':'Skyline Loop';u=(q.dwell>0?'At ':'Next stop: ')+q.stops[q.next].name}else if(pl.up?.say)[t,u]=pl.up.say;else if(pl.up?.home||rm?.home){const h=pl.up||rm;t=h.name;u=h.home.place}else if(pl.up){t=pl.up.b.name||'Apartment house';u=nth(pl.up.floor+1)+' floor'}else if(rm){t=rm.b.name||'Private house';u='Inside'}else if(near){t=near.name+' station';u=near.label}else if(pl.under&&!B.holes.some(h=>pl.x>h[0]&&pl.x<h[2]&&pl.z>h[1]&&pl.z<h[3])){t='Subway tunnel';u='Meridian Line'}else if(Sp.S.mode){({t,u}=Sp.say())}else if(P.onPier(pl.x,pl.z)){t='Lantern Pier';u=pl.x<-760?'Pier head':pl.x<-600?'Festival deck':'Food stalls'}else if(P.inFest(pl.x,pl.z)){t='Lantern Pier';u=pl.x>-498&&pl.x<-469&&pl.z<283?'Harbor Market Hall':pl.x>-498&&pl.x<-469&&pl.z>321?'Tidewater Arcade':'Festival plaza'}else if(isle()&&P.onLand(pl.x,pl.z)){const [i,j]=P.isle.corner(pl.x,pl.z),d=P.districtAt(pl.x,pl.z),edge=!P.isle.on(pl.x,pl.z,14);t=edge?pl.x<1040&&pl.z>P.isle.DOCK.z0&&pl.z<P.isle.DOCK.z1?'Brickhaven Docks':'Brickhaven Shore':P.DNAME[d];u=edge?'Brickhaven':P.isle.AVE[i]+' and '+P.isle.streetName(j)}else if(pl.x<P.black.MID&&P.onLand(pl.x,pl.z)){[t,u]=onBlack()}else if(P.onLand(pl.x,pl.z)&&!K.inland(pl.x-9,pl.z)||P.onLand(pl.x,pl.z)&&!K.inland(pl.x+9,pl.z)){t='The Harborwalk';u=pl.x<0?'Harbor side':'River side'}else if(pl.x<-515&&pl.x>-612&&pl.z>418&&pl.z<510){t='Tidewater Marina';u='The harbor'}else if(!P.onLand(pl.x,pl.z)){t=pl.x>0?'East River Bridge':'The harbor';u='Outside the city'}else{t=P.DNAME[P.districtAt(pl.x,pl.z)];u=P.AVE[a]+' and '+P.streetName(j)}
+  const time=Sp.S.mode?'':cityTime(storyDay?jumps[0]:hour);
+  if(cityClock.textContent!==time)cityClock.textContent=time;
   if(t+u!==where){where=t+u;$('#where b').textContent=t;$('#where span').textContent=u}
   $('#mode').textContent=Sp.S.mode?(pl.fly?Math.round(pl.speed*2.237).toLocaleString()+' mph':'')+(D.pad.boost?', boost on':''):pl.fly?Math.round(pl.speed*2.237)+' mph, '+Math.max(0,Math.round((pl.y-P.G(pl.x,pl.z))*3.281))+' ft up'+(D.pad.boost?', boost on':''):D.pad.boost?'Fast run on':'';{const t=Po.open()?'Close portal':'Portal',b=$('#bPort b');if(b.textContent!==t)b.textContent=t}$('#bFly').textContent=H.cur().tall?H.tall()?'Shrink':'Grow':pl.fly?'Land':'Fly';if(!pl.fly&&pl.speed>22||Mo.S.on)$('#mode').textContent=Math.round(pl.speed*2.237)+' mph';
   const g=$('#grab'),n=H.st.near;g.hidden=!(n||H.st.hold)||isOpen();if(!g.hidden)g.querySelector('span').textContent=H.st.hold?'Put down':(H.hero==='magic'||H.hero==='stretch'?'Take hold of the ':'Pick up the ')+n.name;$('#aim').hidden=!H.aiming()||pl.up||pl.ride||isOpen()}

@@ -1,7 +1,11 @@
 // Browser regression test. Run in a fresh game after ready, like spacetest.js.
 (async()=>{
-  const {advance,stage,citySky,shortcut}=await import('./js/daynight.js');
+  const {advance,stage,cityTime,citySky,shortcut}=await import('./js/daynight.js');
   const sky=citySky(G.M.PRESETS),check=(ok,name)=>{if(!ok)throw Error(name)};
+  for(const [h,expected] of [[0,'12:00 AM'],[7.05,'7:03 AM'],[11+59/60,'11:59 AM'],[12,'12:00 PM'],[17.5,'5:30 PM'],[24,'12:00 AM']]){
+    check(cityTime(h)===expected,'clock at '+h);
+  }
+  const clock=()=>document.querySelector('#where #cityClock').textContent;
   const sample={},phases=new Set();
   for(const duration of [36,60]){
     let h=0,previous=sky.at(0);
@@ -23,10 +27,12 @@
   try{
     G.begin();
     mode('0');G.setTime(0);settle();G.sim(.01,1800);
-    check(G.M.U.uNight.value===0,'manual noon');
+    check(G.M.U.uNight.value===0&&clock()==='12:00 PM','manual noon');
     mode('36');G.sim(.01,900);
+    G.sim(.2,0);check(clock()==='10:00 PM','evening clock');
     check(G.time()===3&&G.M.U.uNight.value===1,'automatic evening');
     mode('60');G.sim(.01,2100);
+    G.sim(.2,0);check(clock()==='12:00 PM','extended clock');
     check(G.time()===0&&G.M.U.uNight.value===0,'extended noon');
     return 'PASS: 12 stages, four full days, manual hold and both speeds';
   }finally{
