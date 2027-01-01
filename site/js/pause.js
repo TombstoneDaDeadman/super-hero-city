@@ -31,7 +31,7 @@ const categories={
     ['City Clock','cycle','Choose a 36- or 60-minute day, or Manual to keep the current light.'],
     ['Time of Day','hTime','Skip to the next or previous lighting preset.'],
     ['Hero Appearance','suit','Switch between comic suits and stand-in models.']],
-  Display:[['Graphics Quality','qual','Choose Fast for smoother play or Best for the most detail.']],
+  Display:[['Graphics Quality','qual','Auto adjusts to your screen and frame rate. Manual choices last until reload.']],
   Audio:[['Music Volume','music','Adjust the soundtrack independently of sound effects.'],['Sound Effects','effects','Adjust the volume of game sounds.']],
   Camera:[['Look Speed','o_look','Adjust how quickly the right stick turns the camera.'],['Vertical Look','o_flip','Flipped reverses up and down on the right stick.']],
   Interface:[['Home Marker','o_home','Show the way to your hero’s home.'],['Navigation Arrows','o_arrows','Show arrows on the road when following a route.']],

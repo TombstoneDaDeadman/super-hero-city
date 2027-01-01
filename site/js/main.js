@@ -12,7 +12,22 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.12,7500),sun=new T.D
 const SR=130;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-SR,right:SR,top:SR,bottom:-SR,near:1,far:1100});sun.shadow.bias=-.0003;sun.shadow.normalBias=.35;
 const dome=new T.Mesh(new T.SphereGeometry(10,32,24),M.sky);dome.frustumCulled=false;dome.renderOrder=5;scene.add(dome);
 let comp,shot,bloom,level=touch?2:0,fov0=62;
-function size(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,[1.75,1.1,1,.72][level]);R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=fov0=w<h?74:62;cam.updateProjectionMatrix();if(comp){comp.setPixelRatio(pr);comp.setSize(w,h)}}
+// Auto limits the 3D buffers, not the HUD or menu resolution. Manual presets
+// retain their native pixel ratios. Keep the previous frame while paused.
+let locked=false, redraw=true;
+function size(){
+  const w=innerWidth,h=innerHeight;
+  const budget=locked||self.__shots?Infinity:Math.sqrt((level===3?1280*720:1920*1080)/(w*h));
+  const pr=Math.min(devicePixelRatio||1,[1.75,1.1,1,.72][level],budget);
+  R.setPixelRatio(pr);R.setSize(w,h,false);
+  cam.aspect=w/h;cam.fov=fov0=w<h?74:62;cam.updateProjectionMatrix();
+  if(comp){
+    // Release the large multisample buffers when the finishing passes are idle.
+    comp.setPixelRatio(level<2?pr:1);
+    comp.setSize(level<2?w:4,level<2?h:4);
+  }
+  redraw=true;
+}
 function quality(l){level=clamp(l,0,3);if(level<2&&!comp){const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false});comp=new EffectComposer(R,rt);comp.addPass(shot=new ScenePass(scene,cam));bloom=new UnrealBloomPass(new T.Vector2(4,4),.26,.6,1.1);comp.addPass(bloom);comp.addPass(new FilmPass())}
   if(shot)shot.mx.uniforms.uSSR.value=level<1?1:0;
   sun.castShadow=level<3;M.U.uPool.value=level<2?1:.2;M.U.uMir.value=level<2?1:0;M.U.uDetail.value=level<3?1:.5;Pe.setCrowd([300,240,150,80][level]);Pe.setReach([15,13,10,7][level]);size()}
@@ -149,7 +164,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)retur
   if(De.S.view&&!isOpen()&&De.key(k)){if(/^(Arrow|Space|Back)/.test(k))e.preventDefault();return}if(Yg.S.on&&k!=='Escape'){treeKey(k);return}if(k==='Escape'){Yg.close(true);menu.hidden=true;$('#map').hidden=true;$('#who').hidden=$('#brief').hidden=true}
   if(k==='KeyU')D.toast('Music: '+Mu.next());if(k==='KeyM')toggleMap();if(isOpen())return;if(k==='KeyF')self_();if(k==='KeyE')hands();if(k==='KeyC')H.down();if(k==='KeyN')brief();if(k==='KeyT')setTime(tB+1);if(k==='KeyY')first=!first;if(k==='KeyB')sky();{const n='ZXGV'.indexOf(k.slice(3))+1;if(k.length===4&&n)spell(n)}if(k==='KeyH')help();if(k==='Space'&&!pl.fly)jump();if(k==='KeyQ')H.press('melee');if(k==='KeyR')H.press('a3');const n=+k.slice(5);if(k.startsWith('Digit')&&n>0&&n<=H.ORDER.length)pickHero(H.ORDER[n-1])});
 addEventListener('keyup',e=>{key[e.code]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
-const turn=(dx,dy,s=.0022)=>{if(paused())return;if(De.turn(dx*s,dy*s))return;pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
+const turn=(dx,dy,s=.0022)=>{if(paused())return;if(dx||dy)pace.deferUntil=performance.now()+250;if(De.turn(dx*s,dy*s))return;pl.yaw+=dx*s;pl.pitch=clamp(pl.pitch-dy*s,-1.35,1.3)};
 view.addEventListener('pointerdown',e=>{if(!playing||e.pointerType==='touch')return;if(document.pointerLockElement!==view){lock();drag=[e.clientX,e.clientY,performance.now(),0]}else if(De.S.view)key[e.button===2?'aim':'fire']=1;else if(!isOpen()){if(e.button===0){key.fire=1;H.press('fire')}else if(e.button===2){key.aim=1;H.press('aim')}else if(e.button===1){e.preventDefault();key.mid=1;H.press('melee')}}});view.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerup',e=>{if(drag&&performance.now()-drag[2]<220&&drag[3]<6&&fired&&!isOpen()&&!De.S.view)H.press('fire');if(drag)fired=true;drag=null;if(e.button===2)key.aim=0;else if(e.button===1)key.mid=0;else key.fire=0});let fired=false;addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(document.pointerLockElement===view)turn(clamp(e.movementX,-200,200),clamp(e.movementY,-200,200));else if(drag){turn(e.clientX-drag[0],e.clientY-drag[1],.004);drag[3]+=Math.abs(e.clientX-drag[0])+Math.abs(e.clientY-drag[1]);drag[0]=e.clientX;drag[1]=e.clientY}});
 const fly=H.fly,jump=H.jump;
@@ -178,8 +193,7 @@ const pauseUI=pauseMenu(controls,{
   resetMusic:()=>Mu.setVolume(2),
   resetSuit:()=>{if(!style.comic)controls.querySelector('.suit').click()},
   autoQuality:()=>{
-    locked=false;quality(touch?2:0);$('#qual').value=level;
-    try{localStorage.removeItem('shc-quality')}catch{}
+    applyQuality('auto');
   }
 });
 function help(){
@@ -189,6 +203,8 @@ function help(){
   for(const k in key)key[k]=0;
   timeSays();
   controls.hidden=false;
+  document.body.classList.add('paused');
+  pace.deferUntil=Infinity;
   controls.scrollTop=0;
   pauseUI.show();
   $('#toast').hidden=true;
@@ -198,6 +214,8 @@ function help(){
 }
 function resume(){
   controls.hidden=true;
+  document.body.classList.remove('paused');
+  pace.deferUntil=performance.now()+350;
   for(const e of behindControls)e.inert=false;
   behindControls=[];
   Sfx.pause(false);
@@ -389,19 +407,23 @@ let upHigh=false;
 let fpsN=0,fpsT=0,fov1=0;const idle={x:0,y:500,z:0,under:false,speed:0};
 function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if(self.__stop)return;
   // Update last even while paused so closing the menu never replays paused time.
-  if(paused()){sim(clamp(raw,0,.05));draw();return}
-  if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
+  if(paused()){
+    sim(clamp(raw,0,.05));
+    if(redraw){draw();redraw=false}
+    return;
+  }
+  if(raw<2){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();redraw=false;if(document.visibilityState==='visible'&&raw<1&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.024&&bareGap()>24:raw>.024;if(long)slow+=Math.min(.15,raw);else slow=Math.max(0,slow-raw);if(slow>1.6&&level<3){slow=0;lower()}}}
 /** one step down by itself. From fine to smooth and to fastest every shader changes (no light effects behind the picture, no shadows): they are made ready first, a few at a time, or the picture would stand still for seconds */
-let lowering=false;async function lower(){if(lowering)return;const l=level+1;lowering=true;try{if(l>1)await shaders(R,scene,cam,scene,null,null,()=>{const c=sun.castShadow;sun.castShadow=l<3;return()=>{sun.castShadow=c}});if(!locked&&level===l-1){quality(l);$('#qual').value=level}}finally{lowering=false;slow=0}}
-let locked=false;
-try{
-  const saved=localStorage.getItem('shc-quality');
-  if(/^[0-3]$/.test(saved)){level=+saved;locked=true}
-}catch{}
-$('#qual').onchange=e=>{
-  locked=true;quality(+e.target.value);
-  try{localStorage.setItem('shc-quality',e.target.value)}catch{}
-};
+let lowering=false;async function lower(){if(lowering)return;const l=level+1;lowering=true;try{if(l>1)await shaders(R,scene,cam,scene,null,()=>paused(),()=>{const c=sun.castShadow;sun.castShadow=l<3;return()=>{sun.castShadow=c}});if(!locked&&level===l-1){quality(l);$('#qual').value='auto'}}finally{lowering=false;slow=0}}
+function applyQuality(choice){
+  locked=choice!=='auto';
+  slow=0;
+  quality(locked?Number(choice):(touch?2:0));
+  $('#qual').value=choice;
+}
+// Manual overrides last for this session, so a costly preset cannot trap the
+// player on subsequent launches.
+$('#qual').onchange=e=>applyQuality(e.target.value);
 function begin(){playing=true;setTimeout(()=>kit(),1500);$('#start').hidden=true;document.body.classList.add('play');Mu.start();Sfx.start();const a=Br.saved();/* the page went away in the middle of the bridge fight: offer to go on */if(a&&!Mi.M.on){pickHero('power',true);brief({head:'Your fight on the bridge is saved',kind:'bridge',text:'The page was loaded again in the middle of the fight. You can go on '+(a.wave>6?'against the stranger.':'from wave '+a.wave+' of 5.'),tip:'',go:a.wave>6?a.wave>9?'Go on: hold the line':'Go on from round '+(a.wave-6)+' with the stranger':'Go on from wave '+a.wave,cont:true})}else lock()}
 $('#go').onclick=begin;
 const say=(t,k)=>{$('#load span').textContent=t;$('#load i').style.width=k*100+'%';return new Promise(r=>setTimeout(r,16))};
@@ -419,7 +441,7 @@ async function boot(saved){try{
   Ho.init();drawMap();await say('Turning on the lights',.93);
   $('#facts').textContent=`${P.buildings.length.toLocaleString()} buildings, ${E.length.toLocaleString()} you can walk into (${Math.round(E.length/P.buildings.length*100)}%)`;
   {const at=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=()=>lead(f(),true);return e};cityPlaces=[...PLACES.map(([n,k])=>{const b=P.buildings.find(b=>b.special===k);return at(n,()=>tBuilding(b,n))}),...Tr.stations.filter(s=>s.line==='sub'?s.r===12:s.name==='11th St'&&s.x<0||s.name==='Exchange').map(s=>at(tStation(s).name,()=>tStation(s))),...FAR.map(([n,f])=>at(n,()=>tSpot(n,f)))]}Nv.init();places();
-  M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);await Pe.load();Pe.people();Pr.moving3.add(Pe.group);Object.assign(L0.env,{traffic:Pr.cars,take:c=>{const t=Pr.takeCar(c);if(t&&c.k===3)Pe.jumpOff(t.x+Math.cos(t.r)*1.3,t.z-Math.sin(t.r)*1.3,t.r);return t},water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{if(s>2)Sfx.at('metal',x,y,z,Math.min(.35,s/55),55,.56,.18);Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});De.init({scene,cam,R,world:B.world,hemi,sun,dome,cloth,fx:F.group,extra:H.extra,bike:Mo.group,toast:D.toast,exit:leaveUp,lod:fine,paint,rt:()=>level<2&&comp?shot.rt:null,enter:u=>{leaveUp();pl.ride=null;pl.swim=false;scene.add(u.g);pl.up=u}});H.init(cam,{rumble:D.rumble,toast:D.toast,heal:n=>{Mi.M.hp=Math.min(100,Mi.M.hp+n)}});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);paintSky();labelCity();quality(level);farShadow(R,B.world,Pr.moving3);We.above(R,Pr.moving3);$('#qual').value=level;spawn();K.camera(cam,.1,false);
+  M.U.uPk.value.set(P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1);await Pe.load();Pe.people();Pr.moving3.add(Pe.group);Object.assign(L0.env,{traffic:Pr.cars,take:c=>{const t=Pr.takeCar(c);if(t&&c.k===3)Pe.jumpOff(t.x+Math.cos(t.r)*1.3,t.z-Math.sin(t.r)*1.3,t.r);return t},water:W.waterY,wet:K.wet,floor:K.terrain,splash:W.splash,poly:K.polyPush,hit:(x,y,z,s)=>{if(s>2)Sfx.at('metal',x,y,z,Math.min(.35,s/55),55,.56,.18);Pe.scare(x,z,12+s,3.2,y);const d=Math.hypot(x-pl.x,y-pl.y,z-pl.z);H.st.shake=Math.max(H.st.shake,clamp(s/22,0,1)*clamp(1-d/45,0,1));if(d<40)D.rumble(clamp(s/20*(1-d/40),0,1),clamp(s/16*(1-d/40),0,1),200)}});De.init({scene,cam,R,world:B.world,hemi,sun,dome,cloth,fx:F.group,extra:H.extra,bike:Mo.group,toast:D.toast,exit:leaveUp,lod:fine,paint,rt:()=>level<2&&comp?shot.rt:null,enter:u=>{leaveUp();pl.ride=null;pl.swim=false;scene.add(u.g);pl.up=u}});H.init(cam,{rumble:D.rumble,toast:D.toast,heal:n=>{Mi.M.hp=Math.min(100,Mi.M.hp+n)}});if(saved?.hero)H.choose(saved.hero,true);kit();for(const m of initRelief(B.world))Pr.moving3.add(m);paintSky();labelCity();quality(level);farShadow(R,B.world,Pr.moving3);We.above(R,Pr.moving3);$('#qual').value='auto';spawn();K.camera(cam,.1,false);
   if(saved?.x!=null){Object.assign(pl,{x:saved.x,y:saved.y,z:saved.z,yaw:saved.yaw});if(saved.t!=null)setTime(saved.t);if(saved.on)begin()}
   /* everything the first minutes need is made ready behind the loading picture: shaders for the target the game really draws into, his costume, and one look round in the places below */
   await say('Warming up',.95);if(self.__shots)loadComic();await Promise.race([comic(H.hero),new Promise(r=>setTimeout(r,6000))]);{const t=R.getRenderTarget();let j;try{R.setRenderTarget(level<2&&comp?shot.rt:null);j=R.compileAsync?.(scene,cam)}finally{R.setRenderTarget(t)}await Promise.race([Promise.resolve(j).catch(()=>{}),new Promise(r=>setTimeout(r,15000))])}

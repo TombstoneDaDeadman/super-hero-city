@@ -8,9 +8,9 @@
 #start #go,#load i{background:#0962d9;color:white}
 #start #go:hover{background:#174eaa}
 #start,#help{--hot:#78c8ff}
-body:has(#help:not([hidden]))>.hud,body:has(#help:not([hidden]))>[inert]:not(#view){visibility:hidden}
+body.paused>.hud,body.paused>[inert]:not(#view){visibility:hidden}
 #help{width:100%;height:100%;max-height:none;border-radius:0;padding:0;backdrop-filter:none;background:linear-gradient(105deg,#020c22fc 15%,#061a3cf5 71%,#164488e0 71.1%,#164488e0 71.45%,#04112a55 71.5%);color:#f5f8ff;font-size:clamp(17px,min(1.65vw,3vh),32px);line-height:1.25}
-#help:has(#homeMenu:not([hidden])){background:linear-gradient(106deg,#03112b 7%,#041537f5 44%,#195dae 44.1%,#195dae 44.4%,#0002 44.5%)}
+#help[data-view=home]{background:linear-gradient(106deg,#03112b 7%,#041537f5 44%,#195dae 44.1%,#195dae 44.4%,#0002 44.5%)}
 .sheet{width:69%;padding:5vh 0 3vh 5vw;display:flex;flex-direction:column;min-height:100%;gap:4vh}
 #help header strong{font-weight:800;font-size:.82em;color:#86c6ff;letter-spacing:.17em;text-transform:uppercase}
 #help h2{font-size:clamp(38px,min(6vw,9vh),110px);letter-spacing:-.035em;text-transform:uppercase;font-style:italic;margin:0}
@@ -38,7 +38,7 @@ body:has(#help:not([hidden]))>.hud,body:has(#help:not([hidden]))>[inert]:not(#vi
 .tester span{background:#203967;border-radius:5px;font-size:.75em;padding:.3em .5em}
 #help .lit{background:#98dcff;color:#051433}
 @media(max-width:1050px){
- #help,#help:has(#homeMenu:not([hidden])){background:linear-gradient(100deg,#020d23fa,#031733ee 86%,#062c60aa)}
+ #help,#help[data-view=home]{background:linear-gradient(100deg,#020d23fa,#031733ee 86%,#062c60aa)}
  .sheet{width:95%}#homeMenu{width:min(74vw,360px)}
 }
 @media(max-width:700px){
@@ -61,7 +61,7 @@ body:has(#help:not([hidden]))>.hud,body:has(#help:not([hidden]))>[inert]:not(#vi
  #help button,#help .setting{min-height:40px;padding-block:5px}
  #homeMenu{grid-template-columns:1fr 1fr;width:min(90vw,640px)}
  #homeMenu button{font-size:16px}
- #help:has(#homeMenu:not([hidden])){background:#02112bd9}
+ #help[data-view=home]{background:#02112bd9}
  #start .who span{display:none}
 }
 #help .restore{font-size:.8em;color:#b5cded;border:1px solid #7192bc77;min-height:44px;margin-top:1em}
