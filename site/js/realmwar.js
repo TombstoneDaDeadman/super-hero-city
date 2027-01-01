@@ -95,7 +95,7 @@ const wait=function*(s,each){for(let t=0;t<s;t+=Mi.tick){each?.();yield}};
 export const CAP=110;
 const best=()=>{try{return JSON.parse(localStorage.getItem('shc-war')||'{}')}catch{return{}}};
 /** how hard their blows are for each hero, so that the war is a fight for a god and still one for a man */
-export const ODDS={thor:2,odin:1.25,freya:1.6,hela:1.65,power:.6,magic:.9,stretch:.8,speed:.55,vigil:.35};
+export const ODDS={thor:2,odin:1.25,freya:1.6,hela:1.65,loki:1.3,power:.6,magic:.9,stretch:.8,speed:.55,vigil:.35};
 const odds=()=>(ODDS[H.hero]||1)/clamp(H.takes(),.18,1)/* some of them shrug off most of a blow */,/* and how much one of them can take */tough=()=>H.hero==='vigil'?.7:H.hero==='speed'?.85:1;
 /** how far he came, and whether that was further than ever before */
 function score(ev){const b=best(),w=S.wave,k=ev.k,top=w>(b.w||0)||w===b.w&&k>(b.k||0);if(top)try{localStorage.setItem('shc-war',JSON.stringify({w,k}))}catch{}return`Struck down in wave ${w}, with ${k} giants beaten. `+(top?'That is your best so far.':`Your best: wave ${b.w}, ${b.k} giants.`)}

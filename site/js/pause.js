@@ -9,7 +9,7 @@ const guide={
     ['Pick up, use or drop','E','△','3'],['Shoot or throw','Left mouse','R2','7'],['Defend or focus','Right mouse','L2','6']],
   Powers:[
     ['Travel ability','R','R1','5'],['Special powers','Z / X / G / V','L1 + □ / △ / ○ / ✕','4'],
-    ['Summon','B','D-pad ↑','12'],['Transform or change gear','F','D-pad ↓','13'],['Switch hero','1 – 9','D-pad ← / →','14 15']],
+    ['Summon','B','D-pad ↑','12'],['Transform or change gear','F','D-pad ↓','13'],['Switch hero','1 – 9, 0','D-pad ← / →','14 15']],
   Motorcycle:[
     ['Mount or dismount','E','△','3'],['Accelerate • brake / reverse','W / S','R2 / L2','7 6'],
     ['Steer','A / D','Left stick','left'],['Turbo','Hold R','Hold R1','5'],['Handbrake turn','Hold C + steer','Hold ○ + steer','1'],

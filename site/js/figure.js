@@ -8,12 +8,13 @@ import {pl,fig,groundAt,solidsAt} from './player.js';
 import {Blend,Spring,foot,cadence,ankle,solve,reach,wrap,sm,drift,breath,perform,CH,I,STAND,READY,DO,HABITS} from './motion.js';
 export const LOOK={
  comic:{cape:{c:'#a3161c',w:.44,flare:.42,len:1.36,comic:1}},
- vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},helaComic:{tall:1.06},speedComic:{},
+ vigilComic:{},magicComic:{},stretchComic:{},thorComic:{tall:1.15},freyaComic:{},odinComic:{tall:1.15},helaComic:{tall:1.06},lokiComic:{tall:1.06},speedComic:{},
  stretch:{suit:'#1d1d1f',trim:'#e0862a',boot:'#17171a',glove:'#17171a',skin:'#d9a684',hair:'#4a2f20',wide:1.08},
  power:{suit:'#20386b',trim:'#d9dde0',boot:'#d9dde0',glove:'#d9dde0',skin:'#c99570',hair:'#1b130e',wide:1.16,cape:{c:'#b8811f',w:.36,flare:.5,len:1.16}},
  thor:{suit:'#43464b',trim:'#8b8f96',boot:'#4a3123',glove:'#5a3a28',skin:'#d8a283',hair:'#a3431b',wide:1.3,tall:1.15,beard:1},
  freya:{suit:'#8f9498',trim:'#5a3826',boot:'#4f3222',glove:'#9a9ea2',skin:'#d3a17e',hair:'#2f2019',leg:'#8e2222',wide:.96,longhair:1},
  odin:{suit:'#b98a68',trim:'#d8a62c',boot:'#c4932c',glove:'#c4932c',skin:'#b98a68',hair:'#e4e6ea',leg:'#c08a22',wide:1.34,tall:1.15,beard:1,cape:{c:'#c98f1e',w:.5,flare:.6,len:1.5}},
+ loki:{wide:1,suit:'#14171c',trim:'#8d9aa6',boot:'#101114',glove:'#6d7a86',skin:'#d7a184',hair:'#0b0b0d',leg:'#121519',longhair:1,cape:{c:'#8f1426',w:.36,flare:.4,len:1.0}},
  hela:{suit:'#10141d',trim:'#3a2c20',boot:'#1c1714',glove:'#121722',skin:'#b99a8c',hair:'#d8dade',leg:'#0c0f16',wide:.95,longhair:1,cape:{c:'#0d1119',w:.42,flare:.5,len:1.42}},
  bot:{suit:'#5a626e',trim:'#a3321f',boot:'#2b2e34',glove:'#8a2b20',skin:'#30343c',hair:'#30343c',wide:1.24,cowl:1,visor:'#ff4a30',armour:1},
  // street criminals: masks, jackets and jeans
@@ -101,7 +102,7 @@ Object.assign(MOVES,{armada:[mv({rl:-.3,rk:-1.1,tw:-.7,dy:-.12,ll:.3,lk:-.5,la:.
 const punchR=mv({ra:1.6,re:.03,ro:0,le:2.3,la:.4,tw:.6,ln:.24,ll:.6,lk:-.7}),punchL=mv({la:1.6,le:.03,lo:0,re:2.3,ra:.4,tw:-.6,ln:.24,ll:.6,lk:-.7}),kickH=mv({rl:1.95,rk:-.05,ll:-.1,ln:-.4,out:.12}),kickL=mv({rl:1.15,rk:-.05,ll:-.1,ln:-.2}),kickW=mv({rl:.9,rk:-1.9,ll:-.1,ln:-.1});
 /** the numbers of a move at this moment: it draws back, the hips go first and the fist last, it goes a little too far, and comes back to the guard */
 const TAU_=Math.PI*2,LEAD=[2.6,2,2.2,2.6,2,2.2,1.3,1.3,1.3,1.3,.62,1,.9,1,1.5];const FP=new Float64Array(15);
-function fight(m){let u=m.u,spin=0,roll=0;const put=(a,b,k)=>{for(let i=0;i<15;i++)FP[i]=lerp(a[i],b[i],k)};
+function fight(m){/* a blow of a wolf or a dragon: Loki's own body is out of sight then */if(!MOVES[m.n]&&!CAPO[m.n]&&m.n!=='flurry'&&m.n!=='kicks')m={...m,n:'jab'};let u=m.u,spin=0,roll=0;const put=(a,b,k)=>{for(let i=0;i<15;i++)FP[i]=lerp(a[i],b[i],k)};
  if(m.n==='flurry')put((m.i??0)%2?punchL:punchR,G0,0);else if(CAPO[m.n]&&!m.hold){/* wind up, stay in the kick as long as it lands, come out of it into the ginga */const [a,b]=MOVES[m.n],k=clamp(u/(m.at[0]*.8),0,1),end=m.n==='martelo'?1:sm(m.at[m.at.length-1]+.04,1.02,u);for(let i=0;i<15;i++)FP[i]=lerp(lerp(a[i],b[i],Math.pow(k,LEAD[i]*.8)),G0[i],end*.8);
   if(m.n==='martelo'){/* the shin whips out and folds again before the next one */const j=Math.min(m.i,m.at.length-1),h=m.at[j],w=clamp((h-u)/.12,0,1);FP[9]=lerp(-.03,-1.9,w);FP[8]=lerp([1.35,1.75,2.15][j],1.1,w)}else if(m.n==='heli'){const e=sm(.04,.92,u);roll=TAU_*e;spin=-TAU_*sm(.1,.95,u);FP[13]=lerp(-.05,.34,Math.sin(Math.PI*e));const v=u*15;FP[6]=1.15*Math.cos(v);FP[8]=-1.15*Math.cos(v)}else spin=(m.n==='armada'?-2:2)*TAU_*sm(.05,.94,u)}
  else if(m.n==='kicks'){const at=m.at[Math.min(m.i,m.at.length-1)];put(u<at-.1?kickW:m.i%2?kickL:kickH,G0,0)}
@@ -112,9 +113,9 @@ function fight(m){let u=m.u,spin=0,roll=0;const put=(a,b,k)=>{for(let i=0;i<15;i
  return{legs:m.hold||pl.speed<7||FP[8]>.8||FP[6]>1.3||m.n==='slam'||m.n==='hamS'||m.n==='odS'||m.n==='bowS'||m.n==='clap'||!!CAPO[m.n],spin,roll,air:m.n==='heli'}}
 const made={};
 /** the heroes from Triune's comics, and whether they are worn; the stand-ins stay available */
-export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',hela:'helaComic',speed:'speedComic'};
+export const look={comic:true,ready:null,now:'power'};const COMIC={power:'comic',vigil:'vigilComic',magic:'magicComic',stretch:'stretchComic',thor:'thorComic',freya:'freyaComic',odin:'odinComic',hela:'helaComic',loki:'lokiComic',speed:'speedComic'};
 const put=(k,p)=>p.then(m=>m.hero(gun)).then(f=>{made[COMIC[k]]=f;if(look.now===k&&look.comic)wear(k);return true}).catch(e=>{console.warn('comic look',k,e.message);return false});
-const FILES={power:()=>import('./powerhero.js'),vigil:()=>import('./vigilhero.js'),magic:()=>import('./magichero.js'),stretch:()=>import('./stretchhero.js'),thor:()=>import('./thorhero.js'),freya:()=>import('./freyahero.js'),odin:()=>import('./odinhero.js'),hela:()=>import('./helahero.js'),speed:()=>import('./burnhero.js')},got={};
+const FILES={power:()=>import('./powerhero.js'),vigil:()=>import('./vigilhero.js'),magic:()=>import('./magichero.js'),stretch:()=>import('./stretchhero.js'),thor:()=>import('./thorhero.js'),freya:()=>import('./freyahero.js'),odin:()=>import('./odinhero.js'),hela:()=>import('./helahero.js'),loki:()=>import('./lokihero.js'),speed:()=>import('./burnhero.js')},got={};
 /** one hero's comic look, built once; loadComic() builds them all, the one being played first */
 export const comic=k=>got[k]||=put(k,FILES[k]());
 export function loadComic(){return look.ready||=(async()=>{look.first=comic(look.now);let all=await look.first;for(const k in FILES)all=await comic(k)&&all;return all})()}

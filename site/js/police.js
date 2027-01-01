@@ -67,7 +67,7 @@ function stepBody(o,dt){const p=o.p;o.hitT=Math.max(0,o.hitT-dt);o.ghost=Math.ma
 // ---- words ----
 /** what they say; one line at a time, and only to somebody who can hear it */
 function tell(o,L,force=false){if(!force&&S.sayT>-1.2||D2(o.p,pl)>42||Math.abs(pl.y-o.p.y)>30)return false;let t=Array.isArray(L)?pick(L.length>1?L.filter(q=>q!==S.last):L):L;S.last=t;S.say={who:'Police officer',text:t};S.sayT=clamp(1.6+t.length*.045,2.4,5);Sfx.at('ui',o.p.x,o.p.y+1,o.p.z,.10,40,.7);return true}
-const GODS=new Set(['thor','freya','odin','hela']);/** 'light': works with them; 'dark': the Vigilante; 'god': nobody knows */
+const GODS=new Set(['thor','freya','odin','hela','loki']);/** 'light': works with them; 'dark': the Vigilante; 'god': nobody knows */
 export const trust=(h=H.hero)=>h==='vigil'?'dark':GODS.has(h)?'god':'light';
 const LINES={
  come:{light:['Police! We have your back!','Backup is here. Watch the crossfire!'],dark:['It’s him. Eyes open, everybody.','Great. He got here first.'],god:['Is that one with us?','Dispatch, there is someone here in armor. Real armor.']},
