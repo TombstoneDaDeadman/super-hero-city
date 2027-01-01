@@ -1,0 +1,87 @@
+/* Multiworld Comics • leave the live city visible at the right edge. */
+.gameTitle,#help header,#help footer{display:flex;gap:1em;align-items:center}
+.mwc{width:clamp(64px,10vh,116px);background:white;border-radius:8%;flex:none}
+.gameTitle{margin-bottom:2vh}
+#start{overflow:auto;justify-content:safe flex-end;background:linear-gradient(0deg,#030e28f7,transparent 95%)}
+#start h1{font-size:clamp(32px,min(8vw,10vh),112px);font-style:italic;text-transform:uppercase;text-shadow:0 3px 12px #001}
+#start button[aria-pressed=true]{box-shadow:inset 4px 0 #ff354d;background:#064eae}
+#start #go,#load i{background:#0962d9;color:white}
+#start #go:hover{background:#174eaa}
+#start,#help{--hot:#78c8ff}
+body.paused>.hud,body.paused>[inert]:not(#view){visibility:hidden}
+#help{width:100%;height:100%;max-height:none;border-radius:0;padding:0;backdrop-filter:none;background:linear-gradient(105deg,#020c22fc 15%,#061a3cf5 71%,#164488e0 71.1%,#164488e0 71.45%,#04112a55 71.5%);color:#f5f8ff;font-size:clamp(17px,min(1.65vw,3vh),32px);line-height:1.25}
+#help[data-view=home]{background:linear-gradient(106deg,#03112b 7%,#041537f5 44%,#195dae 44.1%,#195dae 44.4%,#0002 44.5%)}
+.sheet{width:69%;padding:5vh 0 3vh 5vw;display:flex;flex-direction:column;min-height:100%;gap:4vh}
+#help header strong{font-weight:800;font-size:.82em;color:#86c6ff;letter-spacing:.17em;text-transform:uppercase}
+#help h2{font-size:clamp(38px,min(6vw,9vh),110px);letter-spacing:-.035em;text-transform:uppercase;font-style:italic;margin:0}
+#help button{font:inherit;font-weight:650;color:#dae5f7;text-align:left;min-height:max(44px,6.8vh);padding:.45em .75em;border-radius:0;background:none;outline:none;touch-action:manipulation}
+#help button:hover{background:#ffffff14;color:white}
+#help button[aria-current],#help button[aria-pressed=true]{background:#18407985;color:#9ed8ff;box-shadow:inset 4px 0 #ff344e}
+#help button.sel,#help button:focus-visible{background:linear-gradient(100deg,#0953c0,#096be0);color:white;box-shadow:inset 4px 0 #fff;clip-path:polygon(0 0,97% 0,100% 50%,97% 100%,0 100%)}
+#homeMenu{width:min(31vw,21em);display:grid;gap:.5vh}
+#homeMenu button{font-size:1.18em;text-transform:uppercase;font-style:italic;letter-spacing:.02em}
+#pages{display:grid;grid-template-columns:26% 1fr;gap:3%}
+#pages nav{display:flex;flex-direction:column;border-right:1px solid #9ec1ef55;padding-right:7%}
+#help .setting,.binding{display:flex;align-items:center;justify-content:space-between;gap:.5em;width:100%;border-bottom:1px solid #b4d0ff44;min-height:max(48px,8vh)}
+#help .setting{padding-right:4%}
+.value{display:flex;align-items:center;justify-content:space-between;width:50%;text-align:center;font-size:.94em}
+.value i{font:700 1.45em/1 system-ui;padding:0 .35em}
+.tip,.status,.connection,#hints{color:#c8d7f0;font-size:.85em;line-height:1.45}
+#help .tip{margin:1.1em 0;padding-left:.85em;border-left:3px solid #5cafff}
+#help footer{margin-top:auto;white-space:pre-wrap}
+#help footer button{background:#163461;min-height:44px}
+#help .device{display:flex;gap:.25em;margin-bottom:.6em}
+#help .device button{font-size:.85em;background-color:#ffffff12;flex:1;text-align:center}
+.binding{min-height:2.5em;font-size:.9em;padding:.45em 0}
+.binding b{color:#9bd5ff;flex:none;text-align:right;max-width:47%}
+.tester{display:flex;flex-wrap:wrap;gap:5px;margin:.45em 0}
+.tester span{background:#203967;border-radius:5px;font-size:.75em;padding:.3em .5em}
+#help .lit{background:#98dcff;color:#051433}
+@media(max-width:1050px){
+ #help,#help[data-view=home]{background:linear-gradient(100deg,#020d23fa,#031733ee 86%,#062c60aa)}
+ .sheet{width:95%}#homeMenu{width:min(74vw,360px)}
+}
+@media(max-width:700px){
+ #start{padding:16px}#start .who button{padding:6px}#start .who span{display:none}
+ .sheet{width:100%;padding:24px 16px;gap:22px}
+ #help .mwc,.gameTitle .mwc{width:58px}
+ #help header strong{font-size:12px}
+ #pages{display:flex;flex-direction:column;gap:16px}
+ #pages nav{display:grid;grid-template-columns:repeat(3,1fr);border:0;padding:0;gap:3px}
+ #pages nav button{font-size:14px;text-align:center;padding:4px;background-color:#ffffff0c}
+ #help .setting{padding:8px 4px;font-size:16px;min-height:60px}
+ #help .value{width:53%;flex:none}
+ #help .value i{padding:0 .25em}
+ #help footer{position:sticky;bottom:0;background:#061731}
+ #homeMenu{width:100%}
+}
+@media(max-height:540px){
+ .sheet{gap:10px;padding-block:10px}
+ #help .mwc{width:48px}#help h2{font-size:30px}
+ #help button,#help .setting{min-height:40px;padding-block:5px}
+ #homeMenu{grid-template-columns:1fr 1fr;width:min(90vw,640px)}
+ #homeMenu button{font-size:16px}
+ #help[data-view=home]{background:#02112bd9}
+ #start .who span{display:none}
+}
+#help .restore{font-size:.8em;color:#b5cded;border:1px solid #7192bc77;min-height:44px;margin-top:1em}
+#help[data-view=reference] .sheet{padding-top:3vh;gap:2vh}
+#help[data-view=reference] header .mwc{width:8vh}
+#help[data-view=reference] h2{font-size:clamp(32px,6vh,72px)}
+#help[data-view=reference]{background:linear-gradient(100deg,#020d23fa,#031733f5 70%,#062c6066 85%)}
+#help .modes button{font-size:.78em}
+#help .status{margin:.5em 0}
+@media(min-width:701px){
+ #help[data-view=reference] .sheet{font-size:clamp(16px,min(1.5vw,2.65vh),26px);width:73%}
+ #help[data-view=reference] .binding{min-height:2.15em;padding:.32em 0}
+ #help[data-view=reference] button{min-height:max(38px,5.6vh)}
+ #help[data-view=reference] .tip{margin:.65em 0}
+}
+@media(max-width:700px){
+ #help .setting{padding-inline:12px}
+ #help nav button,#help .device button{min-height:44px}
+ #help .value i{min-width:32px;line-height:44px}
+ #help[data-view=reference]{background:#02122cf7}
+ #help[data-view=reference] header .mwc{width:54px}
+ #help[data-view=reference] h2{font-size:34px}
+}

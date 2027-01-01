@@ -1,6 +1,7 @@
 // What happens in the city between missions: small crimes close by, and now and then an attack on a whole district.
 // Nothing here is a duty. An event that is ignored ends by itself, and the player chooses how often they come.
 // Each event is a generator that runs in missions.js, with the same enemies and the same rules.
+import {result as scoreResult} from './music.js';
 import * as T from 'three';
 import {clamp} from './util.js';
 import * as P from './plan.js';
@@ -41,7 +42,7 @@ const free=()=>!pl.up&&!pl.ride&&!pl.under&&!pl.indoor&&!pl.swim&&!Sp.S.mode&&pl
 const base=(x,z)=>P.onPier(x,z)?P.PIER.y:K.terrain(x,z);
 /** a free spot to stand, at most r metres from (x,z): [x,y,z] or null */
 function spot(x,z,r,taken=[],gap=1.3){for(let k=0;k<60;k++){const a=R(0,6.283),d=Math.sqrt(Math.random())*r*Math.min(1,.3+k/30),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(taken.some(q=>Math.hypot(q[0]-X,q[2]-Z)<gap)||!K.inland(X,Z))continue;const b=base(X,Z),L=K.solidsAt(X,Z),y=K.groundAt(X,Z,b+.4,L);if(Math.abs(y-b)>.6||!K.clear(X,y+.03,Z,L,.02)||L.some(o=>o.b&&!o.poly&&X>o.x0-.4&&X<o.x1+.4&&Z>o.z0-.4&&Z<o.z1+.4&&o.y1>y+2))continue;const q=[X,y,Z];taken.push(q);return q}return null}
-const SHOPS=new Set(['diner','cafe','books','grocery','bar','clothes','laundry','pizza','electronics','records','florist','arcade','pharmacy','noodles','bakery','comics','hardware','bank']);
+import {SHOPS,alarms} from './occupants.js';
 const OUT=[[0,1],[0,-1],[1,0],[-1,0]];let shops=null;
 const outside=b=>{const d=OUT[b.dir];return[b.door[0]+d[0]*2.6,b.door[1]+d[1]*2.6]};
 /** the avenue or street next to a spot */
@@ -53,7 +54,7 @@ const placeName=(x,z)=>P.onPier(x,z)||P.inFest(x,z)?'at Lantern Pier':inPark(x,z
 /** o: {kind, name, site, won, play(ev)} */
 function open(o){const ev={t:0,hot:false,cast:[],...o,play:()=>o.play(ev),
   close(){if(ev.cop&&!ev.cop.gone)Pr.dismiss(ev.cop);ev.cop=null;for(const p of ev.cast)Pe.letGo(p);ev.cast.length=0;const L=LEVELS[lv];if(L.crime){S.crime=Math.max(S.crime,R(...L.crime)*(ev.kind==='attack'?.6:1));if(ev.kind==='attack')S.attack=R(...L.attack);else S.attack=Math.max(S.attack,50)}},
-  end(won,text){if(!won){if(text)hooks.toast(text);return}stopped[ev.kind]++;try{localStorage.setItem('shc-stopped',JSON.stringify(stopped))}catch{}const n=stopped[ev.kind];hooks.toast(ev.won+(ev.kind==='crime'?' Crimes stopped: ':' Attacks beaten: ')+n+'.');hooks.rumble(.3,.6,200)},
+  end(won,text){if(!won){if(text)hooks.toast(text);return}if(ev.kind==='attack')scoreResult(true);stopped[ev.kind]++;try{localStorage.setItem('shc-stopped',JSON.stringify(stopped))}catch{}const n=stopped[ev.kind];hooks.toast(ev.won+(ev.kind==='crime'?' Crimes stopped: ':' Attacks beaten: ')+n+'.');hooks.rumble(.3,.6,200)},
   /* no menu and no starting over: back on your feet a street away */
   knocked(){const s=ev.site,c=[];for(let i=0;i<P.NA;i++)for(let j=0;j<=P.NR;j++)if(P.interAt(i,j))for(const q of[-1,1])c.push([P.ax(i)+q*12.6,P.S[j].z+13]);const [x,z]=c.filter(q=>K.inland(q[0],q[1])).sort((a,b)=>Math.abs(Math.hypot(a[0]-s.x,a[1]-s.z)-85)-Math.abs(Math.hypot(b[0]-s.x,b[1]-s.z)-85))[0];hooks.drop(x,z,null,Math.atan2(s.x-x,-(s.z-z)));M.hurt=0;hooks.toast('Knocked down. Catch your breath and go back in.')}};
  S.last=ev;Mi.open(ev);return ev}
@@ -76,13 +77,13 @@ function robbery(b){const [x,z]=outside(b),y=base(x,z),d=OUT[b.dir],ev={},name=b
   const keeper=Pe.cast(L[0][0],L[0][2],Math.atan2(d[0],-d[1]),3);if(keeper)ev.cast.push(keeper);
   const men=gang(ev,L,[x,z],n,{k,bring:BRING.robbery,r:3.4,at:{x:L[0][0],z:L[0][2]}});if(!men.length)lose('');const thief=men[men.length-1],sack=bag();thief.m.userData.J.al.fore.add(sack);
   /* the alarm over the door */let a=0;ev.each=()=>{a+=Mi.tick;if(from(x,z)<160&&a%1<.5)F.puff(b.door[0]+d[0]*.5,b.y+3.3,b.door[1]+d[1]*.5,{once:1,n:1,v:0,r:0,size:1.5,c:[5,.35,.2],a:.8,add:1})};
-  try{hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,'The robbers at '+name+' got away.');
+  try{alarms.add(b.id);hooks.rumble(.2,.4,140);Pe.scare(x,z,16,0);yield* unseen(ev,men,(big?'Bank robbery at ':'Robbery at ')+name,'The robbers at '+name+' got away.');
    let t=0;while(alive(men)){t+=Mi.tick;ev.each();if(!thief.dead&&!thief.run&&t>1.6){thief.run=6.6;thief.head=thief.yaw;M.big='He is running with the money'}
     if(thief.run&&!thief.dead){ev.site.set(thief.p.x,thief.p.y,thief.p.z);if(thief.p.distanceTo(pl)>150)ev.lostT=(ev.lostT||0)+Mi.tick;else ev.lostT=0;if(ev.lostT>12)lose('The thief got away with the money.')}
     if(from(ev.site.x,ev.site.z)>320)lose('The robbers got away.');
     const near=men.filter(f=>!f.dead).sort((p,q)=>p.p.distanceTo(pl)-q.p.distanceTo(pl))[0];goal(thief.run&&!thief.dead?'Catch the one with the money':'Stop the robbers',(thief.run&&!thief.dead?thief:near).p);M.pips=[men.length-alive(men),men.length];
     if(thief.dead&&!ev.paid){ev.paid=1;F.puff(thief.p.x,thief.p.y+1,thief.p.z,{n:36,v:4,dir:[0,3,0],life:2.4,size:.14,c:[.32,.5,.3],a:1,g:3,drag:1.6,shape:1,floor:thief.p.y+.03})}yield}
-   ev.site.set(x,y,z);yield* thanks(ev)}finally{sack.removeFromParent();sack.geometry.dispose()}}})}
+   ev.site.set(x,y,z);yield* thanks(ev)}finally{alarms.delete(b.id);sack.removeFromParent();sack.geometry.dispose()}}})}
 const TROUBLE=[{n:1,text:'Mugging',gone:'The muggers got away.',won:'Nobody gets mugged today.'},{n:2,text:'A gang is threatening people',gone:'The gang moved on.',won:'The gang will think twice.'},{n:1,text:'Someone needs help',gone:'The gang moved on.',won:'Safe and sound.'},{n:2,boss:1,text:'A gang boss is collecting money',gone:'The boss got the money and left.',won:'The boss will not be back.'}];
 function trouble(q){const [x,y,z]=q,w=pick(TROUBLE);
  return open({kind:'crime',name:w.text,site:site(x,y,z,70),won:w.won,*play(ev){const L=[];for(let i=0;i<w.n;i++){const s=spot(x,z,.9+i,L,.8);if(s){const p=Pe.cast(s[0],s[2],R(0,6.28),3);if(p)ev.cast.push(p)}}
@@ -128,7 +129,7 @@ function getaway(){let a=null;const L=[];for(const i of FAST)for(let j=1;j<P.NR;
   let to=pick(ways(a)),was=a;const q={x:a.x,z:a.z,y:ev.site.y,h:Math.atan2(to.x-a.x,to.z-a.z),p:0,v:6},top=clamp(H.HERO[H.hero].run*.8,10,22),car=foe('getaway',q.x,q.y,q.z,{mesh:Pr.oneCar(k,col),hp:7,R:1.4,eye:.8});
   car.dist=(X,Y,Z)=>{const s=Math.sin(q.h),c=Math.cos(q.h),dx=X-q.x,dz=Z-q.z,u=dx*s+dz*c,w=dx*c-dz*s;return Math.hypot(Math.max(0,Math.abs(u)-2.4),Math.max(0,Math.abs(w)-1),Math.max(0,Math.abs(Y-q.y-.8)-.8))-.1};
   car.onhit=()=>{ev.hot=true;q.v*=.82;F.sparks(car.p.x,car.p.y+.9,car.p.z,.6)};const cop=Pr.squad(pick([0,1])),trail=[];ev.cop=cop;
-  let t=0,left_=strength().wait+45,bump=0,crash=0,shot=2,sir=0;M.big='Getaway car';
+  let t=0,left_=strength().wait+45,bump=0,crash=0,shot=2,sir=0;ev.pursuing=true;M.big='Getaway car';
   while(!car.dead){const dt=Mi.tick;t+=dt;left_-=dt;const D=from(q.x,q.z);if(D<45)ev.hot=true;if(left_<=0||D>380)lose(D>380?'':'The getaway car is gone.');
    /* which way at the next crossing: past the hero at first, later away from them */
    if(Math.hypot(to.x-q.x,to.z-q.z)<11){let o=ways(to).filter(n=>n.i!==was.i||n.j!==was.j);if(!o.length)o=[was];const want=ev.hot?120:35;o=o.map(n=>[Math.abs(from(n.x,n.z)-want)+R(0,45),n]).sort((a,b)=>a[0]-b[0]);was=to;to=o[0][1]}
@@ -141,7 +142,7 @@ function getaway(){let a=null;const L=[];for(const i of FAST)for(let j=1;j<P.NR;
    /* standing in the road: the strong ones stop it dead */bump-=dt;{const dx=pl.x-q.x,dz=pl.z-q.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);if(u>.5&&u<3.4&&w<1.5&&Math.abs(pl.y-q.y)<1.5&&bump<0&&q.v>4){bump=1.5;H.st.shake=.8;hooks.rumble(1,.8,300);if(H.strong()){M.big='Stopped cold';car.hit(99,'heavy')}else if(!H.guard(q.x-pl.x,q.z-pl.z)){Mi.hurt(16,q.x,q.z);q.v*=.5}else{car.hit(3,'shield');q.v*=.3}}}
    goal(ev.hot?'Stop the getaway car':'Getaway car '+placeName(q.x,q.z),car.p);M.boss=ev.hot?{f:car,name:'Getaway car'}:null;yield}
   // it is a wreck now, and can be picked up like any other car
-  M.boss=null;ev.hot=true;const wreck=(m,o,k,v,col)=>{const w=B.spareCar({geo:m.geometry,mat:m.material,col:new T.Color(...col),k,x:o.x,y:o.y+.05,z:o.z,r:o.h});w.v.set(Math.sin(o.h)*v,1,Math.cos(o.h)*v);return w},w=wreck(car.m,q,k,Math.min(q.v*.5,5),col);w.smoke=9;w.w.y=R(-.8,.8);if(cop&&!cop.gone&&t>1.6)Pol.arrive(cop,trail[0],w.p);else if(cop&&!cop.gone)Pr.dismiss(cop);ev.cop=null;
+  ev.pursuing=false;M.boss=null;ev.hot=true;const wreck=(m,o,k,v,col)=>{const w=B.spareCar({geo:m.geometry,mat:m.material,col:new T.Color(...col),k,x:o.x,y:o.y+.05,z:o.z,r:o.h});w.v.set(Math.sin(o.h)*v,1,Math.cos(o.h)*v);return w},w=wreck(car.m,q,k,Math.min(q.v*.5,5),col);w.smoke=9;w.w.y=R(-.8,.8);if(cop&&!cop.gone&&t>1.6)Pol.arrive(cop,trail[0],w.p);else if(cop&&!cop.gone)Pr.dismiss(cop);ev.cop=null;
   yield* wait(.7);const x=w.p.x,z=w.p.z,L2=[[x,0,z]],men=gang(ev,L2,[x,z],Math.min(3,strength().gang),{r:4.5,armed:true,k,bring:BRING.car});for(const f of men)f.calm=null;ev.site.set(x,base(x,z),z);
   while(alive(men)){left(ev);goal('They are out of the car',nearest(men)?.p);M.pips=[men.length-alive(men),men.length];yield}yield* thanks(ev)}})}
 

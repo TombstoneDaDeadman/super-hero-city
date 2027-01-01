@@ -1,6 +1,7 @@
 // The people of the city: they walk the pavements, wait for the lights to cross, look up at heroes and run from trouble.
 import * as T from 'three';
-import {RNG,clamp,lerp} from './util.js';
+import {alarms} from './occupants.js';
+import {RNG,clamp,lerp,C} from './util.js';
 import * as P from './plan.js';
 import {Crowd,citizen,crew,load,ease,loiter,glance} from './wardrobe.js';export {load};
 import {phase} from './props.js';
@@ -21,7 +22,7 @@ const open=(b,k,dir)=>!b.bad||!b.bad[dir>0?(k%4+4)%4:((k-1)%4+4)%4];
 export function people(){for(const b of P.blocks)if(!b.site&&!Hu.laid.has(b.d))rings.push({pad:b.pad,/* sides cut by the diagonal avenue are left out */bad:b.polys&&[0,1,2,3].map(k=>{const a=cornerAt(b.pad,k,3),q=cornerAt(b.pad,k+1,3);for(let t=0;t<=1;t+=.05)if(Math.abs(P.diagDist(lerp(a[0],q[0],t),lerp(a[1],q[1],t)))<17)return true;return false}),c:b.c,r:b.r,w:({heights:.55,uptown:.9,oldtown:.9,lofts:1.1,midtown:1.7,financial:1.3,docks:.35,/* and across the bridge */high:1.7,brown:.95,rows:.8,gables:.55,towers:.9,wharf:.7,works:.4,square:1.6,field:.8})[b.d]||.8,d:b.d});rings.push({pad:[P.PARK.x0,P.PARK.z0,P.PARK.x1,P.PARK.z1],c:-9,r:-9,w:1.6,park:1});
  strolls();
  for(let i=0;i<N;i++)folk.push({i,on:false,x:0,y:0,z:0,yaw:0,ph:R()*6,h:R.r(.92,1.07),sp:R.r(1.15,1.65),d:R.r(2.25,3.75),pose:0,t:0,fear:0,fall:0,look:R(),off:0,under:false});
- for(const p of folk){p.wear=citizen(W);if(p.wear.f)p.h*=.95;if(p.wear.old)p.sp*=.78}/* people with a job, only ever there when a story calls them */for(const k of CREW)folk.push({i:folk.length,crew:k,wear:crew(k),on:false,x:0,y:0,z:0,yaw:0,ph:0,h:1.02,sp:1.5,d:3,pose:0,t:0,fear:0,fall:0,look:.9,off:0,under:false});/* those who belong to one place: prisoners and guards, the men of the yard */for(const [d,k,n] of TEAMS)for(let i=0;i<n;i++)folk.push({i:folk.length,crew:k,home:d,wear:crew(k,i),on:false,x:0,y:0,z:0,yaw:0,ph:i,h:W.r(.96,1.07),sp:W.r(1.05,1.5),d:W.r(2.25,3.75),pose:0,t:0,fear:0,fall:0,look:W(),off:0,under:false});crowdM=new Crowd(folk.map(p=>({look:p.wear})),NC);group.add(crowdM.group);world.add(group);return N}
+ for(const p of folk){p.wear=citizen(W);if(p.wear.f)p.h*=.95;if(p.wear.old)p.sp*=.78}/* people with a job, only ever there when a story calls them */for(const k of CREW)folk.push({i:folk.length,crew:k,wear:crew(k),on:false,x:0,y:0,z:0,yaw:0,ph:0,h:1.02,sp:1.5,d:3,pose:0,t:0,fear:0,fall:0,look:.9,off:0,under:false});/* those who belong to one place: prisoners and guards, the men of the yard */for(const [d,k,n] of TEAMS)for(let i=0;i<n;i++)folk.push({i:folk.length,crew:k,home:d,wear:crew(k,i),on:false,x:0,y:0,z:0,yaw:0,ph:i,h:W.r(.96,1.07),sp:W.r(1.05,1.5),d:W.r(2.25,3.75),pose:0,t:0,fear:0,fall:0,look:W(),off:0,under:false});crowdM=new Crowd(folk.map(p=>({look:p.wear})).concat(roomCapacity()),NC);group.add(crowdM.group);world.add(group);return N}
 /** walks on the waterfront: loops on the pier, in the market halls and along the promenade */
 const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)rings.push({pad,c:-9,r:-9,w,park:1,fest:1,...o})};
  add([-600,287.8,-517,316.2],9,5);add([-730.5,278.4,-601,325.6],9,7);add([-727,325.6,-603,372.6],9,5);add([-810,282.6,-764,321.4],9,2);add([-471.5,281,-435,323],9,3);K.plan();for(let i=0;i<6;i++)rings.push(K.ring);add([-518,225.4,-434.5,378.6],9,3);
@@ -31,7 +32,16 @@ const PR=P.PIER.y;function strolls(){const add=(pad,w,n=1,o={})=>{while(n--)ring
  /* no pavement there: haunts.js */for(const n of Hu.plan())rings.push(n.ring);
  /* how much room there is along each side, open ones only */for(const b of rings){if(b.net)continue;if(b.roam){b.len=900;b.max=250;continue}b.side=[0,1,2,3].map(k=>{const u=cornerAt(b.pad,k,3),v=cornerAt(b.pad,k+1,3);return open(b,k,1)?Math.hypot(u[0]-v[0],u[1]-v[1]):0});b.len=b.side[0]+b.side[1]+b.side[2]+b.side[3];/* never more than one to five metres, on quiet streets fewer */b.n=0;b.max=Math.ceil(b.len*Math.min(b.w,1.7)/8.5)}}
 const gy=(x,z)=>P.onPier(x,z)?PR:G(x,z)+.15;
-let cand=[],cx0=1e9,cz0=1e9;const nearby=(x,z)=>{if(Math.hypot(x-cx0,z-cz0)>12){cx0=x;cz0=z;cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<118)}return cand.length?cand:rings};
+// Open water can have no reachable pavement. Keep that empty result for
+// this position, then check again as soon as we move toward land.
+let cand=[],cx0=1e9,cz0=1e9;
+const nearby=(x,z)=>{
+  if(cand.length ? Math.hypot(x-cx0,z-cz0)>12 : x!==cx0||z!==cz0){
+    cx0=x;cz0=z;
+    cand=rings.filter(b=>Math.hypot(clamp(x,b.pad[0],b.pad[2])-x,clamp(z,b.pad[1],b.pad[3])-z)<=118);
+  }
+  return cand;
+};
 const byCell=(c,r)=>rings.find(b=>b.c===c&&b.r===r);
 function place(p,x,z,min,max,yaw=0){const near_=nearby(x,z);let all=0;for(const b of near_)if((OWN.has(b.d)?b.d:undefined)===p.home&&!(b.n>=b.max))all+=b.len*Math.min(b.w,1.7);if(!all){p.on=false;return false}for(let k=0;k<14;k++){/* every metre of pavement has the same chance, so nobody crowds round the short ends */let u=R()*all,b=null;for(const q of near_){if((OWN.has(q.d)?q.d:undefined)!==p.home||q.n>=q.max)continue;b=q;if((u-=q.len*Math.min(q.w,1.7))<0)break}const cx=clamp(x,b.pad[0],b.pad[2]),cz=clamp(z,b.pad[1],b.pad[3]);if(Math.hypot(cx-x,cz-z)>max)continue;if(p.lead?.mate===p)p.lead.mate=null;p.lead=p.mate=null;p.sit=p.ip=0;p.gr=p.bench=null;
   if(b.net){const hid=(cx-x)*Math.sin(yaw)-(cz-z)*Math.cos(yaw);void hid;p.on=false;p.pose=0;p.idle=0;p.fear=0;p.ring=b;if(!b.net.put(p,x,z,min,max,folk)||ev&&!(late>0)&&Math.hypot(p.x-ev.x,p.z-ev.z)<ev.r)continue;p.on=true;b.n++;p.dir=1;p.under=false;p.wait=p.cross=p.fall=p.t=0;p.off=0;p.phone=R.c(.12);return true}
@@ -79,7 +89,45 @@ let lx=0,lz=0;
 /* the island with no bridge is a lonely place */const lone=(x,n)=>x<P.black.MID?Math.min(n,44):n;
 /** for a scene that looks at another street than the one the player is in: the people are there until focus() ends it */
 let fo=null,late=0;/* back with the player: some are still on their way out there */export const focus=(x,z)=>{if(fo&&x==null&&ev)late=3;fo=x==null?null:{x,z,n:2}};
-export function stepPeople(dt,time,pl,eye,hero,cam){if(!crowdM)return;if(fo){fo.n--;const o=pl;pl=Object.create(o);for(const [k,v] of[['x',fo.x],['y',G(fo.x,fo.z)+30],['z',fo.z],['vx',0],['vy',0],['vz',0],['under',false]])Object.defineProperty(pl,k,{value:v,writable:true})}late--;crowdM.begin(cam);const under=pl.under,far=pl.y>150&&!under;const sig=phase(time),since=((time%40)+40)%40;let seen=0;/* a jump across town brings a new street, already full of people */if(Math.hypot(pl.x-lx,pl.z-lz)>70)for(const p of folk)p.on=p.seen=false;lx=pl.x;lz=pl.z;turn_++;Hu.tick(dt);for(const b of rings)b.n=0;for(const p of folk)if(p.on&&p.ring)p.ring.n++;
+// Share the street renderer, but keep indoor actors out of street routing,
+// random mission casting and traffic. Each room uses each look at most once.
+const uniforms={};
+function roomCapacity(){
+  const r=RNG(5081);
+  function outfit(styles,color){
+    let look;
+    do look=citizen(r);while(!styles.includes(look.far));
+    look.v.set([...C(color),0],12);
+    return look;
+  }
+  uniforms.officer=Array.from({length:6},(_,i)=>crew('guard',i));
+  uniforms.teller=Array.from({length:6},()=>outfit(['fm_suit','ff_blouse'],'#395574'));
+  uniforms.clerk=Array.from({length:10},()=>outfit(['fm_shirt','ff_blouse'],'#257966'));
+  uniforms.public=Array.from({length:40},()=>citizen(r));
+  const looks=Object.values(uniforms).flat().map(look=>({look}));
+  return Array(12).fill(looks).flat();
+}
+function drawRooms(rooms,dt,pl,eye){
+  let seen=0;
+  for(const [id,room] of rooms){
+    if(!room.occupants?.length)continue;
+    const alarm=alarms.has(id);
+    for(const [i,p] of room.occupants.entries()){
+      const pool=uniforms[p.role]||uniforms.public;
+      const wear=pool[(id*7+i)%pool.length];
+      const d=Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z);
+      if(d>48)continue;
+      const dx=pl.x-p.x,dz=pl.z-p.z;
+      const idle=pool===uniforms.public?loiter(p,dt):0;
+      const pose=ease(p,alarm?3:idle,dt,0,4.4,alarm?0:glance(p,dx,dz,Math.hypot(dx,dz),5));
+      M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(E.set(0,-p.yaw,0)),SC.setScalar(p.h));
+      p.near=crowdM.put(wear,M,p.ph,0,pose,d<reach+(p.near?1.5:0),p);
+      seen++;
+    }
+  }
+  return seen;
+}
+export function stepPeople(dt,time,pl,eye,hero,cam,rooms){if(!crowdM)return;if(fo){fo.n--;const o=pl;pl=Object.create(o);for(const [k,v] of[['x',fo.x],['y',G(fo.x,fo.z)+30],['z',fo.z],['vx',0],['vy',0],['vz',0],['under',false]])Object.defineProperty(pl,k,{value:v,writable:true})}late--;crowdM.begin(cam);const under=pl.under,far=pl.y>150&&!under;const sig=phase(time),since=((time%40)+40)%40;let seen=rooms&&!under&&!far?drawRooms(rooms,dt,pl,eye):0;/* a jump across town brings a new street, already full of people */if(Math.hypot(pl.x-lx,pl.z-lz)>70)for(const p of folk)p.on=p.seen=false;lx=pl.x;lz=pl.z;turn_++;Hu.tick(dt);for(const b of rings)b.n=0;for(const p of folk)if(p.on&&p.ring)p.ring.n++;
  for(const p of folk){if(p.act&&p.act.free&&Math.hypot(p.x-pl.x,p.z-pl.z)>60){p.act=null;p.on=false}if(p.act){p.on=!far&&!under&&Math.hypot(p.x-pl.x,p.z-pl.z)<240}else if(!p.home&&(p.crew||p.i>=lone(pl.x,crowd))||far){p.on=false}else if(ev&&!p.on&&(!fo||fo.n<0)&&!(late>0&&p.i%3===0)&&R()>.03){/* an empty district: look for a place only now and then */}else{const D=Math.hypot(p.x-pl.x,p.z-pl.z);if(p.lead&&!p.on)p.lead=null;if(!p.on||p.under!==under&&(under||D>30)||D>128){if(under)p.i<60?platform(p,pl.x,pl.z):p.on=false;else place(p,pl.x,pl.z,fo?1:p.fresh?55:p.on===false&&!p.seen?5:55,fo?62:118,pl.yaw||0);p.seen=true;p.out=0}}
   if(!p.on){p.air=null;p.pc=undefined;p.a=0;continue}seen++;
   let v=0;const dx=pl.x-p.x,dz=pl.z-p.z,d=Math.hypot(dx,dz);p.fear=Math.max(0,p.fear-dt);

@@ -27,8 +27,14 @@ async function load(name){
     buffers.set(name,await ctx.decodeAudioData(await r.arrayBuffer()));
   }catch(e){console.warn('Sound unavailable:',name,e.message)}
 }
+let paused=false;
+export function pause(on){
+  paused=on;
+  if(on)ctx?.suspend().catch(()=>{});
+  else wake();
+}
 function wake(){
-  if(!started||!level||document.hidden)return;
+  if(paused||!started||!level||document.hidden)return;
   try{
     if(!ctx){
       ctx=new (self.AudioContext||self.webkitAudioContext)();
@@ -90,7 +96,7 @@ export async function weatherClap(){
 }
 // Cooldowns and the global voice ceiling keep chain hits and debris bounded.
 export function cue(name,volume=.35,rate=1,gap=.075,pan=0,delay=0){
-  if(!level||!buffers.has(name)||ctx.state!=='running'||voices>=22||document.hidden)return;
+  if(paused||!level||!buffers.has(name)||ctx.state!=='running'||voices>=22||document.hidden)return;
   const t=ctx.currentTime;
   if(t-(last.get(name)??-Infinity)<gap)return;
   last.set(name,t);
