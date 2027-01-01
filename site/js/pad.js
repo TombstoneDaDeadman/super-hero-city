@@ -18,7 +18,7 @@ function read(g){const t=i=>{const b=g.buttons[i];if(!b)return 0;const v=b.value
 function stick(x,y,dead,pow){const m=Math.hypot(x,y);if(m<dead)return[0,0];const k=Math.pow(Math.min(1,(m-dead)/(.95-dead)),pow)/m;return[x*k,y*k]}
 export function rumble(strong,weak,ms){if(!pad.active||opt.rumble!=='1')return;const g=navigator.getGamepads?.()[cur];g?.vibrationActuator?.playEffect?.('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:strong,weakMagnitude:weak})?.catch?.(()=>{})}
 export function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;toastT=5}
-function use(on){if(pad.active===on)return;pad.active=on;document.body.classList.toggle('pad',on);if(!on){for(const e of document.querySelectorAll('#keysPad .lit'))e.classList.remove('lit');mark(null);$('#cross').hidden=true}}
+function use(on){if(pad.active===on)return;pad.active=on;document.body.classList.toggle('pad',on);if(!on){mark(null);$('#cross').hidden=true}}
 addEventListener('keydown',()=>use(false));addEventListener('pointerdown',()=>use(false));
 
 // ---- menus ----
@@ -32,18 +32,26 @@ let far=false;function tree(dt,hit,ax){const b=pad.b,L=Math.hypot(ax[0],ax[1]),K
   const on=!!(x||y);if(on&&!far)rep=0;far=on;if(on&&(rep-=dt)<=0){rep=rep>-1&&dir==='t'?.2:.42;dir='t';if(Yg.move(x,y))rumble(.08,.2,40)}if(!on)dir='';
   if(hit(X))Yg.pick();else if(hit(TRI))Yg.turn();else if(hit(CIRCLE))Yg.close();return true}
 function menus(dt,hit,ax){const s=[...document.querySelectorAll('section')].find(s=>!s.hidden)||null;
-  if(s!==open){open=s;dir='';mark(s&&s.id!=='tree'?items(s)[0]:null);if(s){s.scrollTop=0;$('#toast').hidden=true}useCross=false;if(s?.id==='map')[cx,cy]=h.where()}
+  if(s!==open){open=s;dir='';mark(s&&s.id!=='tree'&&s.id!=='help'?items(s)[0]:null);if(s){s.scrollTop=0;$('#toast').hidden=true}useCross=false;if(s?.id==='map')[cx,cy]=h.where()}
   if(!s)return false;
   if(s.id==='tree')return tree(dt,hit,ax);
   if(s.id==='map'){const m=stick(ax[0],ax[1],.16,1.6);if(m[0]||m[1]){if(!useCross){useCross=true;mark(null)}const r=$('#bigmap').getBoundingClientRect(),x=cx+m[0]*dt*.55,y=cy+m[1]*dt*.55*Math.min(1.6,r.width/r.height);cx=clamp(x,0,1);cy=clamp(y,0,1);/* at the edge the sheet moves on */if(x!==cx||y!==cy)h.panMap(x-cx,y-cy)}if(pad.b[R2]||pad.b[L2])h.zoomMap(Math.exp((pad.b[R2]?1:-1)*dt*1.5),useCross?cx:.5,useCross?cy:.5)}
   const b=pad.b,st=s.id!=='map';const d=b[UP]||st&&ax[1]<-.55?'u':b[DOWN]||st&&ax[1]>.55?'d':b[LEFT]||st&&ax[0]<-.6?'l':b[RIGHT]||st&&ax[0]>.6?'r':'';
-  if(d!==dir){dir=d;rep=.38;if(d){useCross=false;go(d)}}else if(d&&(rep-=dt)<0){rep=.11;go(d)}
+  const move=()=>s.id==='help'?s.navigate(d):go(d);
+  if(d!==dir){dir=d;rep=.38;if(d){useCross=false;move()}}else if(d&&(rep-=dt)<0){rep=.11;move()}
+  if(s.id==='help'){
+    if(hit(OPTIONS))s.querySelector('.close').click();
+    else if(hit(CIRCLE))s.navigate('back');
+    else if(hit(X))s.navigate('ok');
+    else if(hit(L1)||hit(R1))s.navigate(hit(L1)?'prev':'next');
+    s.highlight(pad.b,ax);
+    return true;
+  }
   const y=stick(ax[2],ax[3],.16,1.4)[1];if(y)s.scrollTop+=y*900*dt;
   cross();
   if(hit(X)){if(useCross){if(!h.goMap(cx,cy))toast('That spot is in the water.')}else if(sel?.tagName==='BUTTON')sel.click()}
   else if(s.id==='map'&&hit(SQUARE))h.jumpThere();else if(s.id==='map'&&hit(TRI))h.noWay();
   else if(hit(CIRCLE)||hit(OPTIONS)&&s.id==='help'||hit(TOUCH)&&s.id==='map'||hit(SHARE)&&s.id==='brief')s.querySelector('.close,.x').click();
-  for(const e of document.querySelectorAll('#keysPad [data-b]'))e.classList.toggle('lit',e.dataset.b.split(' ').some(i=>pad.b[i]));
   return true}
 
 export function init(hooks){h=hooks;for(const k in opt){const e=$('#o_'+k);e.value=opt[k];e.onchange=()=>{opt[k]=e.value;save();if(k==='rumble')rumble(.6,.6,180)}}}
@@ -53,7 +61,7 @@ export function poll(dt){if(toastT>0&&(toastT-=dt)<=0)$('#toast').hidden=true;
   // with more than one pad, the last one touched is in charge
   let best=null;for(const g of list){const r=read(g),busy=r.b.some(Boolean)||r.ax.some(a=>Math.abs(a)>.35);if(busy)seen.set(g.index,performance.now());if(!best||(seen.get(g.index)||0)>(seen.get(best.g.index)||0))best={g,r,busy}}
   const was=pad.on;pad.on=!!best;
-  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.gas=pad.brake=0;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
+  if(!best){if(was){toast('Controller disconnected');use(false)}cur=-1;pad.gas=pad.brake=0;pad.b.fill(false);prev.fill(false);pad.move=[0,0];pad.look=[0,0];pad.rise=pad.sink=pad.boost=pad.fire=pad.aim=pad.gale=pad.travel=pad.slots=false;mod=0;eat.clear();if(was||!$('#padState').textContent)$('#padState').textContent='No controller found yet. Plug it in or pair it, then press any button.';return}
   if(!was)toast('Controller connected. Press Options to pause and see controls.');
   const {g,r,busy}=best;if(cur!==g.index||!was){cur=g.index;$('#padState').textContent='Controller connected. Press a button to see it light up.'}
   if(busy)use(true);pad.b=r.b;const hit=i=>pad.b[i]&&!prev[i],ax=r.ax;

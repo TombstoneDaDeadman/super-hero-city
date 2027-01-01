@@ -1,3 +1,4 @@
+import {pauseMenu} from './pause.js';
 import * as Sfx from './sound.js';
 import * as T from 'three';import {view as lodView,thin,bare} from './lod.js';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';import {pace,warm,shaders,busy,bare as bareGap,idle as gateFree,frame as breath} from './realm.js';
@@ -57,8 +58,8 @@ cycle.onchange=()=>{
   if(!storyDay)transition();
   timeSays();
 };
-function setTime(i){
-  if(inAs()){if(Mi.M.on)return;const m=Rm();m.set(m.S.state+1);$('#time b').textContent=m.STATES[m.S.state];return}
+function setTime(i,d=1){
+  if(inAs()){if(Mi.M.on)return;const m=Rm();m.set((m.S.state+d+m.STATES.length)%m.STATES.length);$('#time b').textContent=m.STATES[m.S.state];return}
   if(storyDay)return;
   tB=((i%4)+4)%4;hour=jumps[tB];transition();
 }
@@ -139,8 +140,9 @@ const isOpen=()=>Yg.S.on||!menu.hidden||!$('#who').hidden||!$('#brief').hidden||
 function treeKey(k){key[k]=0;const d={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]}[k];if(d)Yg.move(...d);else if(k==='Space'||k==='Enter')Yg.pick();else if(k==='KeyE')Yg.turn();else if(k==='KeyV'||k==='KeyC')Yg.close()}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&(Yg.S.on||k!=='Enter'&&!isOpen()))e.preventDefault();if(e.repeat)return;
   if(paused()){
-    if(k==='Escape'||k==='KeyH')controls.querySelector('.close').click();
-    if(k==='KeyU')D.toast('Music: '+Mu.next());
+    if(!e.repeat&&k==='KeyH')controls.querySelector('.close').click();
+    else if(pauseUI.key(e))e.preventDefault();
+    if(k==='KeyU'&&!e.repeat){Mu.next();pauseUI.refresh()}
     return;
   }
   key[k]=1;
@@ -168,6 +170,18 @@ function step(dt){const bike=Mo.S.on;if(bike)trig=true;else if(trig&&!D.pad.fire
 /** the time of day is not a hero's power: it lives on the Controls screen (and on T) */
 const timeSays=()=>{$('#hTime').textContent=(inAs()?RL[Sp.S.on].name+': ':'Time of day: ')+$('#time b').textContent};
 let behindControls=[];
+const pauseUI=pauseMenu(controls,{
+  pad:D.pad, hero:()=>H.hero, heroes:H.HERO, bindings:()=>KEYS,
+  mission:()=>Mi.M.on, realm:()=>inAs(), fixed:()=>inAs()?Mi.M.on:storyDay,
+  travelTime:d=>{setTime(tB+d,d);timeSays()},
+  music:d=>Mu.next(d), leave:resume,
+  resetMusic:()=>Mu.setVolume(2),
+  resetSuit:()=>{if(!style.comic)controls.querySelector('.suit').click()},
+  autoQuality:()=>{
+    locked=false;quality(touch?2:0);$('#qual').value=level;
+    try{localStorage.removeItem('shc-quality')}catch{}
+  }
+});
 function help(){
   if(isOpen())return;
   document.exitPointerLock?.();
@@ -176,6 +190,7 @@ function help(){
   timeSays();
   controls.hidden=false;
   controls.scrollTop=0;
+  pauseUI.show();
   $('#toast').hidden=true;
   behindControls=[...document.body.children].filter(e=>e!==controls&&!e.inert);
   for(const e of behindControls)e.inert=true;
@@ -378,7 +393,15 @@ function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;if
   if(raw<.5){fpsN++;fpsT+=raw;if(fpsT>1){$('#fps').textContent=`Running at ${Math.round(fpsN/fpsT)} frames per second.`;fpsN=fpsT=0}}const dt=clamp(raw,0,.05);frameCost+=.05*(Math.min(.2,raw)-frameCost);sim(dt,raw<1?Math.max(0,raw):0);draw();if(document.visibilityState==='visible'&&raw<.5&&!locked&&!De.S.busy){/* while something is being loaded, frames are longer for that reason: then only what the drawing alone takes counts */const long=busy()?raw>.03&&bareGap()>30:raw>.03;if(long)slow+=raw;else slow=Math.max(0,slow-raw*2);if(slow>2.5&&level<3){slow=0;lower()}}}
 /** one step down by itself. From fine to smooth and to fastest every shader changes (no light effects behind the picture, no shadows): they are made ready first, a few at a time, or the picture would stand still for seconds */
 let lowering=false;async function lower(){if(lowering)return;const l=level+1;lowering=true;try{if(l>1)await shaders(R,scene,cam,scene,null,null,()=>{const c=sun.castShadow;sun.castShadow=l<3;return()=>{sun.castShadow=c}});if(!locked&&level===l-1){quality(l);$('#qual').value=level}}finally{lowering=false;slow=0}}
-let locked=false;$('#qual').onchange=e=>{locked=true;quality(+e.target.value)};
+let locked=false;
+try{
+  const saved=localStorage.getItem('shc-quality');
+  if(/^[0-3]$/.test(saved)){level=+saved;locked=true}
+}catch{}
+$('#qual').onchange=e=>{
+  locked=true;quality(+e.target.value);
+  try{localStorage.setItem('shc-quality',e.target.value)}catch{}
+};
 function begin(){playing=true;setTimeout(()=>kit(),1500);$('#start').hidden=true;document.body.classList.add('play');Mu.start();Sfx.start();const a=Br.saved();/* the page went away in the middle of the bridge fight: offer to go on */if(a&&!Mi.M.on){pickHero('power',true);brief({head:'Your fight on the bridge is saved',kind:'bridge',text:'The page was loaded again in the middle of the fight. You can go on '+(a.wave>6?'against the stranger.':'from wave '+a.wave+' of 5.'),tip:'',go:a.wave>6?a.wave>9?'Go on: hold the line':'Go on from round '+(a.wave-6)+' with the stranger':'Go on from wave '+a.wave,cont:true})}else lock()}
 $('#go').onclick=begin;
 const say=(t,k)=>{$('#load span').textContent=t;$('#load i').style.width=k*100+'%';return new Promise(r=>setTimeout(r,16))};
