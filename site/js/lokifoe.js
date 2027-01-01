@@ -77,6 +77,8 @@ function stepBalls(f,dt){for(let i=f.balls.length-1;i>=0;i--){const q=f.balls[i]
 const MOVES={cast:{w:.6,late:1.0},cutR:{w:.44,r:2.2,dmg:8,late:.16,go:12},cutL:{w:.34,r:2.2,dmg:8,late:.2,go:9},cross:{w:.5,r:2.6,dmg:13,late:.9,go:14}};
 const hits=(f,mv,r,h=2.4)=>{const X=pl.x-f.p.x,Z=pl.z-f.p.z,d=Math.hypot(X,Z);if(d<r&&Math.abs(pl.y-f.p.y)<h&&Math.abs(wrap(Math.atan2(X,-Z)-f.yaw))<(mv.round?4:1.3))return strike(f,{dmg:mv.dmg*f.give,load:mv.load??mv.dmg},X,Z,mv.n||'cut')};
 function walk(f,dt){const p=f.p;p.x+=0;const vx=f.vel.x+f.v.x,vz=f.vel.z+f.v.z,k=Math.exp(-dt*5);f.v.x*=k;f.v.z*=k;const step=(a,b)=>{const X=p.x+a*dt,Z=p.z+b*dt,L=K.solidsAt(X,Z),g=K.groundAt(X,Z,p.y+(f.form?1.4:.6),L);if(g>-20&&Math.abs(g-p.y)<(f.form?2:1.1)&&K.clear(X,Math.max(p.y,g)+.08,Z,L)){p.x=X;p.z=Z;p.y=lerp(p.y,g,1-Math.exp(-dt*14));return true}return false};if(!step(vx,vz)&&!step(vx,0)&&!step(0,vz)){f.stuck=(f.stuck||0)+dt;f.ang+=dt*3;f.side=Math.sin(f.ang)>0?1:-1}else f.stuck=0}
+/** whether something solid stands between that place, or where he is now, and the hero */
+function blind(f,x=f.p.x,z=f.p.z){const X=pl.x-x,Y=pl.y+1-f.p.y-1.35,Z=pl.z-z,l=Math.hypot(X,Y,Z)||1,w=K.ray(x,f.p.y+1.35,z,[X/l,Y/l,Z/l],l);return!!w&&w.t<l-.9}
 function self_(f,dt,dx,dz,d,up){let mode='walk',u=0,turn=8;f.gap-=dt;f.snapT-=dt;f.pest??=0;const st=STAGES[f.stage];
  if(f.want&&f.hid<=0){echoes(f,f.want);f.want=0}
  if(f.stag>0){f.stag-=dt;f.vel.multiplyScalar(Math.exp(-dt*6));mode='hurt'}
@@ -87,6 +89,7 @@ function self_(f,dt,dx,dz,d,up){let mode='walk',u=0,turn=8;f.gap-=dt;f.snapT-=dt
  else if(f.late>0){f.late-=dt;f.vel.multiplyScalar(Math.exp(-dt*5));turn=3;if(f.late<=0&&f.queue.length){const n=f.queue.shift();f.act=n;f.wind=MOVES[n].w}}
  else{/* he keeps his distance, walks round, and picks his moment */const w=d>13?7:d<5?-3.5:0,s=(d<18?3.0:0)*f.side;if(Math.random()<dt*.25)f.side*=-1;f.vel.lerp(q1.set(dx/d*w-dz/d*s,0,dz/d*w+dx/d*s),1-Math.exp(-dt*5));
   if(f.stuck>.6||f.snapT<=0&&d<9||d>34){f.snapT=R(6,9);const a=Math.random()<.6?/* right behind you */pl.yaw+PI+R(-.5,.5):R(0,6.28),r=d>34?9:2.6;snap(f,pl.x+Math.sin(a)*r,pl.z-Math.cos(a)*r);f.gap=.1;f.stuck=0}
+  else if(f.gap<=0&&d>=6.5&&blind(f)){/* a car or a corner in the way: he is suddenly somewhere else, where he can see you */let X,Z,n=0;do{const a=R(0,6.28),r=R(7.5,11);X=pl.x+Math.sin(a)*r;Z=pl.z-Math.cos(a)*r}while(blind(f,X,Z)&&++n<12);snap(f,X,Z);f.gap=.35;f.stuck=0}
   else if(f.gap<=0){f.smile=1.5;if(d<6.5&&up<3){f.act='cutR';f.queue=Math.random()<.6?['cutL','cross']:['cross']}else f.act='cast';f.wind=MOVES[f.act].w;f.gap=R(1.0,1.9)}}
  if(turn)f.yaw+=wrap(Math.atan2(dx,-dz)-f.yaw)*Math.min(1,dt*turn);walk(f,dt);
  const sp=Math.hypot(f.vel.x,f.vel.z);if(mode==='walk'){const fw=Math.sin(f.yaw)*f.vel.x-Math.cos(f.yaw)*f.vel.z;f.spd=Math.abs(fw)>.15?(fw<0?-1:1)*sp:sp*.6;if(sp>5.5)mode='run';f.ph+=dt*f.spd/stride(f.spd,TALL,mode==='run')[1]}

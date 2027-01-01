@@ -33,7 +33,7 @@ export function update(dt,pl,H,M,bike,den,room,space,war,bridge,boost,now=perfor
     if(space.mode===2||space.mode===3)return 8;
     if(ev?.hunt || ev?.pursuing && ev.hot || story==='speed' && M.left!=null)return 7;
     if(story==='bridge' && (bridge.brute&&!bridge.brute.dead || bridge.beast&&!bridge.beast.dead || M.boss))return 6;
-    if(M.boss && (M.boss.f?.kind==='colossus'||/great rift/i.test(M.boss.name)))return 6;
+    if(M.boss && (M.boss.f?.kind==='colossus'||M.boss.f?.kind==='loki'||/great rift/i.test(M.boss.name)))return 6;
     if(run && (M.hurt>0 || ev?.hot&&!ev.realm || H.foes.some(f=>!f.dead&&!f.calm&&f.kind!=='bomb'&&f.dist(pl.x,pl.y+1,pl.z)<30)))return realm?10:5;
     if(story==='bridge'||story==='magic'||story==='vigil'||distance<95)return 4;
     if(den.on||pl.up?.home||room?.home)return 11;
