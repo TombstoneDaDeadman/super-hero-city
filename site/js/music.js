@@ -135,8 +135,11 @@ async function kick(){
 }
 function hush(){for(const p of P)p?.el.pause();ctx?.suspend()}
 export function start(){want=true;kick()}
-export function next(){
-  level=(level+1)%LEVELS.length;
+export function next(direction=1){
+  return setVolume((level+(direction===-1?-1:1)+LEVELS.length)%LEVELS.length);
+}
+export function setVolume(n){
+  level=n;
   try{localStorage.setItem('shc-music',level)}catch{}
   label();
   if(level)kick();else if(ctx){sting=0;last=-1;ramp(master.gain,0,.2);setTimeout(()=>{if(!level)hush()},240)}

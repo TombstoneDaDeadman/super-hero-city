@@ -1,3 +1,4 @@
+import {pauseMenu} from './pause.js';
 import * as Sfx from './sound.js';
 import * as T from 'three';import {view as lodView,thin,bare} from './lod.js';
 import {EffectComposer} from '../lib/pp/EffectComposer.js';import {UnrealBloomPass} from '../lib/pp/UnrealBloomPass.js';import {ScenePass,FilmPass,farShadow} from './post.js';import {pace,warm,shaders,busy,bare as bareGap,idle as gateFree,frame as breath} from './realm.js';
@@ -139,8 +140,9 @@ const isOpen=()=>Yg.S.on||!menu.hidden||!$('#who').hidden||!$('#brief').hidden||
 function treeKey(k){key[k]=0;const d={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]}[k];if(d)Yg.move(...d);else if(k==='Space'||k==='Enter')Yg.pick();else if(k==='KeyE')Yg.turn();else if(k==='KeyV'||k==='KeyC')Yg.close()}
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!playing)return;const k=e.code;if(['Space','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&(Yg.S.on||k!=='Enter'&&!isOpen()))e.preventDefault();if(e.repeat)return;
   if(paused()){
-    if(k==='Escape'||k==='KeyH')controls.querySelector('.close').click();
-    if(k==='KeyU')D.toast('Music: '+Mu.next());
+    if(!e.repeat&&k==='KeyH')controls.querySelector('.close').click();
+    else if(pauseUI.key(e))e.preventDefault();
+    if(k==='KeyU'&&!e.repeat){Mu.next();pauseUI.refresh()}
     return;
   }
   key[k]=1;
@@ -168,6 +170,22 @@ function step(dt){const bike=Mo.S.on;if(bike)trig=true;else if(trig&&!D.pad.fire
 /** the time of day is not a hero's power: it lives on the Controls screen (and on T) */
 const timeSays=()=>{$('#hTime').textContent=(inAs()?RL[Sp.S.on].name+': ':'Time of day: ')+$('#time b').textContent};
 let behindControls=[];
+const pauseUI=pauseMenu(controls,{
+  pad:D.pad, hero:()=>H.hero, heroes:H.HERO, bindings:()=>KEYS,
+  mission:()=>Mi.M.on, realm:()=>inAs(), fixed:()=>inAs()?Mi.M.on:storyDay,
+  travelTime:d=>{
+    if(inAs()&&d<0&&!Mi.M.on){
+      const m=Rm();m.set((m.S.state+m.STATES.length-1)%m.STATES.length);
+      $('#time b').textContent=m.STATES[m.S.state];
+    }else setTime(tB+d);
+    timeSays();
+  },
+  music:d=>Mu.next(d), leave:resume,
+  resetMusic:()=>Mu.setVolume(2),
+  resetSuit:()=>{if(!style.comic)controls.querySelector('.suit').click()},
+  automatic:()=>!locked,
+  autoQuality:()=>{locked=false;slow=0;quality(touch?2:0);$('#qual').value=level}
+});
 function help(){
   if(isOpen())return;
   document.exitPointerLock?.();
@@ -176,6 +194,8 @@ function help(){
   timeSays();
   controls.hidden=false;
   controls.scrollTop=0;
+  document.body.classList.add('paused');
+  pauseUI.show();
   $('#toast').hidden=true;
   behindControls=[...document.body.children].filter(e=>e!==controls&&!e.inert);
   for(const e of behindControls)e.inert=true;
@@ -183,6 +203,7 @@ function help(){
 }
 function resume(){
   controls.hidden=true;
+  document.body.classList.remove('paused');
   for(const e of behindControls)e.inert=false;
   behindControls=[];
   Sfx.pause(false);
