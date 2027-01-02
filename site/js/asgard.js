@@ -781,7 +781,7 @@ let odin=null;const HEAD=new T.Matrix4().compose(new V3(-56,31.8,-277),new T.Qua
 let flames,shipL=[],flyL=[],wound,mist,motes,hazeL=[],band,smoke,fallL=[];
 let job=null;
 /** builds the realm once; say(share) tells how far it is */
-export function load(R0,say=()=>{},rt=null){return job||=(async()=>{const {statue}=await import('./asgard-statues.js');await slices(make(say,statue));setSets();group.visible=false;scene_?.add(group);if(scene_){await warm(R0,scene_,cam_,group,rt);const sky=new T.Group();sky.visible=false;sky.add(new T.Mesh(new T.SphereGeometry(1,8,6),X.sky));scene_.add(sky);await warm(R0,scene_,cam_,sky,rt);scene_.remove(sky)}say(1);S.ready=true;return S})()}
+export function load(R0,say=()=>{},rt=null){return job||=(async()=>{const [{statue}]=await Promise.all([import('./asgard-statues.js'),Folk.loadAsgard()]);await slices(make(say,statue));setSets();group.visible=false;scene_?.add(group);if(scene_){await warm(R0,scene_,cam_,group,rt);const sky=new T.Group();sky.visible=false;sky.add(new T.Mesh(new T.SphereGeometry(1,8,6),X.sky));scene_.add(sky);await warm(R0,scene_,cam_,sky,rt);scene_.remove(sky)}say(1);S.ready=true;return S})()}
 function* make(say,statue){const st=[land,wall,bridges,courts,canal,hall,palace,colossus,roots,far,gateCourt,valhalla,rot];for(const [i,f] of st.entries()){yield* f()||[];say((i+1)/st.length*.6);yield}
  for(const [k,p] of parts){if(p.k.empty)continue;const q=new T.Mesh(p.k.geo(),X.solidMat);add(q,p.set);p.k=null;R();yield}parts.clear();say(.7);
  // statues: warriors and Valkyries by turns, three sizes of net each
