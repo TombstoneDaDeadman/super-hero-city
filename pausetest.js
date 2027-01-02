@@ -32,6 +32,12 @@
     press(direction);check(q('#evs').value!==intensity,'adjust intensity');
     press(direction===14?15:14);check(q('#evs').value===intensity,'restore intensity');
     press(5);check(q('[aria-current]').textContent==='Display','next category');
+    const samples=G.pass().rt.samples,ratio=G.R.getPixelRatio();
+    for(const name of ['Best','High','Medium','Fast','Auto']){
+      press(15);
+      check(q('[data-value=qual]').textContent===name,'select '+name);
+      check(G.pass().rt.samples===samples&&G.R.getPixelRatio()===ratio,'no live resize for '+name);
+    }
     press(4);press(1);heading('Paused');
     press(13);press(0);heading('Controls');
     check(q('.tester'),'controller selected');

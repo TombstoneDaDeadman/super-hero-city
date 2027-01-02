@@ -16,7 +16,7 @@ const chan=new MessageChannel(),after=[];chan.port1.onmessage=()=>after.shift()?
 /* the work of whoever has his turn ends when he asks for the next frame, or when he waits for something else */let from=0;const done=()=>{if(from){used+=performance.now()-from;from=0}};
 /** one after the other, whoever waited longest first, until the time for this frame is used up; the rest have their turn in the next one */
 function turn(){asked=false;const n=performance.now();if(last){const g=n-last-used;if(g>0&&n-last<4e3){lately.push(g);if(lately.length>8)lately.shift();gap=Math.min(1500,Math.max(4,Math.min(...lately)))}}last=n;used=0;let left=queue.length;
- const next=()=>{while(left>0&&used<share(pace.ms)){left--;const w=queue.shift();if(!w)break;if(pace.now&&w.low?.()){queue.push(w);continue}from=performance.now();w.r();soon(()=>{done();next()});return}if(queue.length)ask();else last=0};next()}
+ const next=()=>{while(left>0&&used<share(pace.ms)){left--;const w=queue.shift();if(!w)break;if((pace.now||pace.deferBackground?.())&&w.low?.()){queue.push(w);continue}from=performance.now();w.r();soon(()=>{done();next()});return}if(queue.length)ask();else last=0};next()}
 function ask(){if(asked)return;asked=true;let d=false;const f=()=>{if(!d){d=true;turn()}};requestAnimationFrame(()=>setTimeout(f,0));setTimeout(f,document.hidden?120:2500)}
 /** waits until the next frame has been drawn and it is this one's turn. low: says whether it can wait while somebody stands at a portal */
 export const frame=low=>new Promise(r=>{done();call=performance.now();queue.push({r,low});ask()});
