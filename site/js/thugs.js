@@ -105,7 +105,7 @@ for(const k in WHO)BODY[k]=()=>ready()?person(k):null;
 export function machine(x,z,o={}){const f=trooper(x,z,{look:'mech',speed:R(4.8,5.8),tint:MTINT[{gun:2,shield:3,knife:1}[o.role]||0],...o});if(f.m.userData.skin)equip(f,o.role||'bat',true);return f}
 /* the ones a mission asks for by nothing but the word trooper */BODY.auto=f=>{if(f.m.userData.skin){const r=pick(['bat','bat','knife','gun','shield']);f.m.userData.skin.u.uTin.value.set(...MTINT[{gun:2,shield:3,knife:1}[r]||0]);equip(f,r,true)}};
 /** one more body in stock, a different one each call */
-let turn=0;export function stock(){if(!ready())return false;const L=Object.keys(WHO),k=L[turn%L.length];if(turn>=L.length)return true;turn++;if(!pool[k]?.length){const r=person(k);r.dispose()}return false}
+let turn=0;export function stock(){if(!ready())return false;const L=Object.keys(WHO).filter(k=>!WHO[k].look),k=L[turn%L.length];if(turn>=L.length)return true;turn++;if(!pool[k]?.length){const r=person(k);r.dispose()}return false}
 /** once through the graphics card out of sight, so that nothing stops when the first crime begins */
 let warmed=false;export function warm(){const q=pool.terror?.[0];if(warmed||!q)return;warmed=true;const g=new T.Group();g.visible=false;g.add(q.root);(hook().warm?.(g)||Promise.resolve()).catch(()=>{}).then(()=>{if(q.root.parent===g)g.remove(q.root)})}
 export{dress as load};
