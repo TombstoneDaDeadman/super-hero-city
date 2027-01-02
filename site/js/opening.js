@@ -21,13 +21,16 @@ import * as Sfx from './sound.js';
 import {pad} from './pad.js';
 import {act as arms,gaze} from './figure.js';
 import {story,save} from './bridge.js';
+import {heist} from './heist.js';
+import * as St from './sets.js';
 import {TUNE as N,SAY,GOAL,HOW} from './opening-data.js';
+import {talker,touch,man,dismiss,run,live,watch,words,shot,skipHint,away,aloft,grounded,listen,FAST,D_} from './stage.js';
 const {pl}=K,{M,group}=Mi,V=T.Vector3,R=(a,b)=>a+Math.random()*(b-a),sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},base=(x,z)=>K.terrain(x,z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),tick=()=>Mi.tick,D2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 /** what is going on, for the tests: which part, and how long each took */
-export const S={part:'',D:null,parts:{},skips:0};
+export const S={part:'',D:null,parts:{},get skips(){return D_.skips},set skips(v){D_.skips=v}};
 const enter=n=>{S.part=n;S.parts[n]=M.time};
-const say=k=>{M.talk={who:SAY[k][0],text:SAY[k][1],t:Math.max(2.4,SAY[k][1].length*.06)}};
-const touch=()=>document.body.classList.contains('touch');const how=k=>HOW[k][touch()?2:pad.on&&pad.active?1:0];
+const say=talker(SAY);
+const how=k=>HOW[k][touch()?2:pad.on&&pad.active?1:0];
 
 // ---- the way the car takes ----
 /** a line through the points with round corners. at(s) gives place and heading s metres along it */
@@ -38,14 +41,6 @@ function track(pts,closed=false,r=11){const L=[],n=pts.length,put=(x,z)=>{const 
 /** a car stands on the road where the track says, nose up or down with the slope */
 function stand(m,q,roll=0){const s=Math.sin(q.h)*1.5,c=Math.cos(q.h)*1.5;q.y=base(q.x,q.z);q.p=Math.atan2(base(q.x+s,q.z+c)-base(q.x-s,q.z-c),3);m.position.set(q.x,q.y+.02,q.z);m.rotation.set(-q.p,q.h+(q.turn||0),roll,'YXZ');return q}
 const smoke=(q,k=1)=>{for(const s of[-1,1])F.puff(q.x-Math.sin(q.h)*1.6+Math.cos(q.h)*s*.8,q.y+.15,q.z-Math.cos(q.h)*1.6-Math.sin(q.h)*s*.8,{n:1,v:.7,dir:[0,.6,0],life:1.1,size:.7*k,grow:1.7,c:[.55,.55,.56],a:.30,drag:1.5})};
-
-// ---- people with a part ----
-Object.assign(Mv.GUARD,{sack:[.95,-.10,.85,1.05,.12,.75,.16,-.22,-.12,-.22,.36,0,0,.05,0],flee:[.15,-.14,1.5,.2,.14,1.45,.2,-.3,-.2,-.35,.16,0,0,.12,0],yield:[2.55,-.42,.75,2.55,.42,.75,.08,-.12,-.06,-.12,.02,0,0,0,0]});for(const k of['sack','flee','yield'])Mv.DOES[k]=['look'];
-function man(D,name,x,y,z,yaw,pose='cop',gun){if(!Th.ready())return null;const m=Th.person(name);group.add(m);const f={m,p:new V(x,y,z),v:new V(),yaw,pose,human:true,hitT:0,t:9,near:true,look:null};if(gun){Th.hold(m,gun);f.two=gun!=='pistol'}D.men.push(f);return f}
-const dismiss=(D,f)=>{const i=D.men.indexOf(f);if(i>=0)D.men.splice(i,1);f.m.removeFromParent();f.m.dispose()};
-/** he runs to x,z and stays there; true once he has arrived */
-function run(f,x,z,v,dt,y){const dx=x-f.p.x,dz=z-f.p.z,d=Math.hypot(dx,dz);if(d<.12)return true;const k=Math.min(1,v*dt/d);f.p.x+=dx*k;f.p.z+=dz*k;f.yaw+=wrap(Math.atan2(dx,-dz)-f.yaw)*Math.min(1,dt*9);const g=y??base(f.p.x,f.p.z);f.p.y+=(g-f.p.y)*Math.min(1,dt*14);return k===1}
-const live=(f,dt,mode='walk')=>{const q=f.look||{x:f.p.x+Math.sin(f.yaw)*6,y:f.p.y,z:f.p.z-Math.cos(f.yaw)*6},dx=q.x-f.p.x,dz=q.z-f.p.z;f.aimY=q.y;Mv.pose(f,dt,mode,true,dx,q.y+1.5-f.p.y-1.6,dz,Math.hypot(dx,dz)||1)};
 
 // ---- the inside of the car, with everybody in it ----
 let cabin=null;function inside(){if(cabin)return cabin;const b=new Builder(),k=C('#131416'),g=C('#24262a'),s=C('#2b2320'),t=C('#3a302a'),w=C('#08090a'),m=C('#7c8085');
@@ -66,7 +61,7 @@ function sit(D,dt,mood){D.sat=(D.sat||0)+dt;const t=D.sat,la=D.mood=lerp(D.mood?
   else if(k==='slap'){w(J.al,.55+la*.25*ha,0,-.12,18);w(J.al.fore,1.2,0,0);w(J.ar,lerp(.6,1.75+.2*ha,la),0,.35*la);w(J.ar.fore,lerp(.9,1.1,la),0,0)}
   else{const s=i===2?1:-1;w(J.al,lerp(.5,i===2?2.2+.25*ha:.65,la),0,-.2);w(J.al.fore,.9+.3*la*ha,0,0);w(J.ar,lerp(.5,i===3?2.3-.25*ha:.7,la),0,.2);w(J.ar.fore,.9-.3*la*ha,0,0)}})}
 /** everybody into the cabin, which then goes where the car goes */
-function board(D){const o=inside();if(!D.crew){D.crew=['beanie','ski','hood','cap'].map(k=>{const m=Th.person(k);o.add(m);return m});}group.add(o);o.visible=false;D.cab=o}
+function board(D){const o=inside();if(!D.crew){D.crew=['rob4','rob1','rob2','rob3'].map(k=>{const m=Th.person(k);o.add(m);return m});}group.add(o);o.visible=false;D.cab=o}
 /** seen from the inside: the shell of the car goes away and the cabin takes its place. a: the camera, from where the windscreen is */
 function within(D,on){D.cab.visible=on;D.car.visible=!on}
 const O=new V(),L_=new V();const from=(D,p,l)=>{D.cab.updateMatrixWorld(true);O.set(...p).applyMatrix4(D.cab.matrixWorld);L_.set(...l).applyMatrix4(D.cab.matrixWorld);M.cine={p:[O.x,O.y,O.z],l:[L_.x,L_.y,L_.z]}};
@@ -77,32 +72,12 @@ let shadeM=null;function shade(){if(shadeM)return shadeM;const c=document.create
  const map=new T.CanvasTexture(c),mk=()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({alphaMap:map,color:0,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));m.renderOrder=4;return m};return shadeM=[mk(),mk()]}
 
 // ---- scenes that are only watched ----
-let hint=null;function skipHint(on){if(!hint){hint=document.createElement('div');hint.id='skip';hint.style.cssText='position:fixed;right:24px;bottom:22px;z-index:4;font:600 16px Barlow,sans-serif;color:#fff;opacity:.75;text-shadow:0 1px 5px #000;pointer-events:none';document.body.append(hint)}hint.hidden=!on;if(on)hint.textContent=touch()?'Tap again to skip':pad.on&&pad.active?'Press X again to skip':'Press Space again to skip'}
-let wants=0;const ask=e=>{if(e.type==='keydown'&&(e.code!=='Space'&&e.code!=='Enter'||e.repeat))return;if(e.type==='pointerdown'&&e.pointerType!=='touch')return;if(M.cine)wants++};
-/** plays a scene to its end, or until the player presses twice to skip it; either way it tidies up after itself */
-function* watch(g){let t=0,was=pad.b[0],first=0;wants=0;H.st.still=true;try{while(true){const r=g.next();if(r.done)break;const b=pad.b[0];if(b&&!was)wants++;was=b;const dt=tick();t+=dt;words(dt);if(wants>first){if(!first){first=wants;t=0;skipHint(true)}else{S.skips++;break}}if(first&&t>2.6){first=0;wants=0;skipHint(false)}yield}}finally{g.return?.();skipHint(false);M.cine=null;M.talk=null;M.dim=null;M.slow=1;H.st.still=false;H.st.fov=0}}
-const words=dt=>{if(M.talk&&(M.talk.t-=dt)<0)M.talk=null};
-/** one shot: f(seconds, 0 to 1, dt) every frame */
-function* shot(T_,f){let t=0;while(t<T_){const dt=tick();t+=dt;f(t,Math.min(1,t/T_),dt);yield}}
-/** Atlas out of the picture, close enough for the street and its rooms to be there */
-function away(x,y,z){pl.gone=true;pl.fly=true;pl.ground=false;pl.x=x;pl.y=y;pl.z=z;pl.vx=pl.vy=pl.vz=0;pl.speed=0}
-/** Atlas in the air, at a place and with a speed, looking along yaw */
-function aloft(x,y,z,vx,vy,vz,yaw){if(yaw!=null){/* drive() turns him to where the view looks, so the view has to look there too; after a cut he does not turn, he is turned */if(pl.gone||Math.hypot(x-pl.x,z-pl.z)>12)K.fig.rotation.y=-yaw;pl.yaw=yaw}pl.gone=false;pl.fly=true;pl.ground=false;pl.x=x;pl.y=y;pl.z=z;pl.vx=vx;pl.vy=vy;pl.vz=vz;pl.speed=Math.hypot(vx,vy,vz);if(yaw!=null)pl.face=yaw}
-/** Atlas on his feet */
-function grounded(x,z,yaw){pl.gone=false;pl.fly=false;pl.ground=true;pl.x=x;pl.z=z;pl.y=base(x,z);pl.vx=pl.vy=pl.vz=0;pl.speed=0;if(yaw!=null)pl.face=yaw}
-
-/** in a scene he is put where he has to be; this speed only gives him the body of somebody who flies fast: stretched out, head first */const FAST=32;
 const COL=[.012,.012,.015],COP=(k,u)=>Pr.oneCar(3+k,[1,1,u]);const DOCKS=[-330,440,235];
 /** the robbers: bank, car, police, and then the shadow */
-function* robbery(D){const b=D.bank,y=b.y,at=(u,w)=>[b.x0+.3+w,b.z0+D.rx+u],[dx,dz]=b.door,cast=[];const crowd=(u,w,yaw,pose)=>{const [x,z]=at(u,w),p=Pe.cast(x,z,yaw,pose);if(p){p.act.y=p.y=y;cast.push(p)}return p};
+function* robbery(D){const b=D.bank,y=b.y,[dx,dz]=b.door,cast=[];
  const A=D.road,car=D.car,cops=[COP(0,.1),COP(1,.45),COP(0,.8)];for(const c of cops){c.visible=false;group.add(c)}const put=(s,lat=0,roll=0)=>{const q=stand(car,A.at(s,lat),roll);follow(D,q);return q},wrecks=[];
  try{Pr.closeOff(-61,290,190);away(-61,y+15,196);car.visible=true;within(D,false);put(0);car.visible=true;
-  /* an ordinary morning in front of a bank */enter('bank');const inner=[];let bell=0;const ring=dt=>{if((bell-=dt)<0){bell=.42;Sfx.at('ui',dx,y+4,dz,.34,120,2.1,.05)}};
-  const ski=man(D,'ski',...[...at(15.4,9)].flatMap((v,i)=>i?[y,v]:[v]),0,'gun','shotgun'),sack=man(D,'hood',at(10,17.4)[0],y,at(10,17.4)[1],Math.PI/2,'sack'),third=man(D,'cap',at(12.6,3.4)[0],y,at(12.6,3.4)[1],-Math.PI/2,'gun','pistol');const men=[ski,sack,third];
-  for(const [u,w,yaw,p] of[[17.7,11.2,-.6,20],[14.3,11.7,.2,20],[18.6,8.0,-1.2,20],[9.4,8.2,1.4,20],[8.0,11.2,1.0,20],[20.4,10.4,-.9,20],[11.9,20.7,-1.57,3],[15.4,20.6,-1.57,3]])crowd(u,w,yaw,p);
-  yield* shot(3.1,(t,u,dt)=>{for(const f of men)live(f,dt);if(t>1.9)ring(dt);M.cine={p:[lerp(-71,-65.5,sm(u)),y+lerp(3.4,2.0,sm(u)),lerp(199,190,sm(u))],l:[dx,y+2.2,dz-1]}});
-  /* inside */say('down');const spots=[at(14.3,11.7),at(17.9,11.2)];yield* shot(4.3,(t,u,dt)=>{ring(dt);const q=spots[t>2.1?1:0];ski.look={x:q[0],y:y-.9,z:q[1]};ski.yaw+=wrap(Math.atan2(q[0]-ski.p.x,-(q[1]-ski.p.z))-ski.yaw)*Math.min(1,dt*5);for(const f of men)live(f,dt);const c=at(lerp(16.9,16.2,u),lerp(14.4,13.7,u)),l=at(15.0,8.6);M.cine={p:[c[0],y+lerp(1.25,1.12,u),c[1]],l:[l[0],y+1.22,l[1]]}});
-  say('bag');yield* shot(2.9,(t,u,dt)=>{ring(dt);sack.look={x:at(10,21)[0],y:y-1,z:at(10,21)[1]};for(const f of men)live(f,dt);sack.m.userData.J.ar.rotation.x+=Math.sin(t*13)*.22;sack.m.userData.J.al.rotation.x-=Math.sin(t*13)*.10;if(Math.random()<dt*10)F.puff(...[at(10.3,18.2)[0],y+1.25,at(10.3,18.2)[1]],{n:1,v:.9,dir:[0,.7,0],life:1.1,size:.07,c:[.16,.30,.16],a:1,g:3,drag:1.5,shape:1,floor:y+.02});const c=at(lerp(8.5,8.8,u),lerp(20.1,19.9,u)),l=at(10.3,17.2);M.cine={p:[c[0],y+1.62,c[1]],l:[l[0],y+1.28,l[1]]}});
+  /* they come in like customers: heist.js */enter('bank');let bell=0;const ring=dt=>{if((bell-=dt)<0){bell=.42;Sfx.at('ui',dx,y+4,dz,.34,120,2.1,.05)}};const men=yield* heist(D,{cast,ring}),[ski,sack,third]=men;for(const f of men){f.near=true;f.then=f.look=f.way=null}for(const f of[...D.men])if(!men.includes(f))dismiss(D,f);
   /* out to the car */enter('run');say('getin');ski.pose=sack.pose=third.pose='flee';men.forEach((f,i)=>{f.look=null;f.p.set(dx+3.4+i*1.5,y,dz+(i%2?-.35:.35));f.yaw=-Math.PI/2;f.near=true});for(const f of men)f.m.userData.off?.(),f.m.userData.off=null;sack.m.userData.J.al.fore.add(D.bag);D.bag.visible=true;const q0=stand(car,A.at(0)),side=[[q0.x+1.55,q0.z-.9],[q0.x+1.55,q0.z-.6],[q0.x+1.5,q0.z-1.1]];let open=true;
   yield* shot(3.7,(t,u,dt)=>{ring(dt);men.forEach((f,i)=>{if(!f.m.visible)return;f.via??=0;if(f.via===0){if(run(f,dx-1.3,dz+(i%2?-.25:.25),6.2,dt,f.p.x>dx-.6?y:undefined))f.via=1}else if(run(f,...side[i],6.2,dt)){f.m.visible=false;Sfx.at('door',q0.x,q0.y+1,q0.z,.4,60,1.1);car.rotation.z=.03}live(f,dt)});car.rotation.z*=Math.exp(-dt*6);if(Math.random()<dt*8)smoke(stand(car,A.at(0),car.rotation.z),.35);M.cine={p:[lerp(-60.4,-61.3,u),q0.y+lerp(.95,1.3,u),lerp(180,181.6,u)],l:[lerp(-49,-54,sm(u*1.2)),q0.y+1.25,186.4]}});
   for(const f of men)f.m.visible=false;Pe.scare(dx,dz,40,0);for(const p of cast){p.act=null;p.on=false}cast.length=0;
@@ -120,7 +95,7 @@ function* robbery(D){const b=D.bank,y=b.y,at=(u,w)=>[b.x0+.3+w,b.z0+D.rx+u],[dx,
  }finally{within(D,false);for(const p of cast)if(p.act){p.act=null;p.on=false}for(const f of[...D.men])dismiss(D,f);for(const c of cops){c.removeFromParent();c.dispose()}for(const m of shadeM||[])m.removeFromParent();D.bag.removeFromParent();Pr.closeOff(...DOCKS)}}
 
 /** one of them leans out of the window and empties his gun at the man behind them */
-function* taunt(D){const f=man(D,'ski',0,0,0,0,'gun','pistol');if(!f)return;D.car.add(f.m);const J=f.m.userData.J,q=D.q;let next=.5,n=0;say('shoot');
+function* taunt(D){const f=man(D,'rob1',0,0,0,0,'gun','pistol');if(!f)return;D.car.add(f.m);const J=f.m.userData.J,q=D.q;let next=.5,n=0;say('shoot');
  try{yield* shot(4.6,(t,u,dt)=>{D.roll(dt);const w=(o,a,b,c)=>Mv.spring(o,a,b,c,dt,16,.8);f.m.position.set(-1.06,.28,-.30);f.m.rotation.set(0,.12,.30);w(J.body,-.05,.1,0);w(J.ar,1.55+(n?.1:0),0,.05);w(J.ar.fore,.05,0,0);w(J.al,.6,0,-.3);w(J.al.fore,1.2,0,0);w(J.head,.18,0,0);w(J.ll,1.3,0,0);w(J.lr,1.3,0,0);
    const b=D.lap.at(q.s-11-1.5*Math.sin(t*1.4),1.6);aloft(b.x,q.y+3.6+Math.sin(t*2)*.25,b.z,Math.sin(q.h)*FAST,0,Math.cos(q.h)*FAST,Math.PI-b.h);
    if((next-=dt)<0&&t<3.9){next=R(.2,.42);n++;J.ar.hand.updateWorldMatrix(true,false);O.set(0,-.02,-.35).applyMatrix4(J.ar.hand.matrixWorld);const a=[O.x,O.y,O.z],e=[pl.x+R(-.22,.22),pl.y+R(.9,1.4),pl.z+R(-.1,.1)];F.streak(a,e,{w:.05,c:[6,3.4,1.2],life:.08});F.puff(...a,{n:2,v:.4,life:.08,size:.45,c:[7,3.6,1.1],a:1,add:1});F.sparks(...e,.8);Sfx.at('shot',...a,.4,120,1);Sfx.at('metal',...e,.35,90,2);Mv.kick(J.ar,3)}
@@ -131,7 +106,7 @@ function* taunt(D){const f=man(D,'ski',0,0,0,0,'gun','pistol');if(!f)return;D.ca
 function* thanks(D){const [cx,cz]=N.spot,men=[],folk=[],car=D.car,y=base(cx,cz);D.cops.forEach(c=>c.visible=true);const q=stand(car,{x:cx,z:cz+3,h:.4});car.visible=true;Pe.focus(cx,cz);yield;yield;
  const cast=(x,z,pose)=>{const p=Pe.cast(x,z,Math.atan2(cx+2-x,-(cz-z)),pose);if(p){p.act.at={x:cx+2.6,z:cz};folk.push(p)}return p};
  try{enter('crowd');[[-415.2,343.9,4],[-414.2,344.8,0],[-416.2,344.7,9],[-415.3,345.6,0],[-416.4,346.2,4],[-414.4,346.6,9],[-415.5,347.4,0],[-414.1,348.5,2],[-415.0,350.2,0],[-439.6,343,0],[-440.8,346,4],[-439.4,349.6,9],[-441,352,0]].forEach(a=>cast(...a));const woman=folk.slice(2,7).find(p=>p.wear?.f||p.f)||folk[4];/* she stands in front */if(woman){woman.x=-417.0;woman.z=345.5}
-  const team=[Pol.hire(cx-3.4,y,cz+.6,0),Pol.hire(cx+.2,y,cz-2.6,Math.PI),Pol.hire(cx-2.6,y,cz-4.4,2.6)].filter(Boolean),held=['beanie','hood','cap'].map((k,i)=>{const f=man(D,k,cx-2.4-i*1.15,y,cz+3.2-i*.55,-1.9,'cuffed');return f}).filter(Boolean);men.push(...team);for(const f of held)f.near=false;
+  const team=[Pol.hire(cx-3.4,y,cz+.6,0),Pol.hire(cx+.2,y,cz-2.6,Math.PI),Pol.hire(cx-2.6,y,cz-4.4,2.6)].filter(Boolean),held=['rob4','rob2','rob3'].map((k,i)=>{const f=man(D,k,cx-2.4-i*1.15,y,cz+3.2-i*.55,-1.9,'cuffed');return f}).filter(Boolean);men.push(...team);for(const f of held)f.near=false;
   const step=dt=>{for(const o of team)Pol.stepBody(o,dt);for(const f of held){f.p.y=base(f.p.x,f.p.z);Mv.pose(f,dt,'walk',true,Math.sin(f.yaw)*5,-1.4,-Math.cos(f.yaw)*5,5)}};
   const ax=cx+2.4,az=cz-.8;grounded(ax,az,-2.0);team[0]&&(team[0].look=held[0]?.p);if(team[1])team[1].look=pl;if(team[2])team[2].look=held[2]?.p;let on=0;
   yield* shot(4.4,(t,u,dt)=>{step(dt);pl.face=lerp(-2.0,-.35,sm(t-.6));if(held.length)for(const f of held){const dx=cx-4.4-f.p.x;f.p.x+=-Math.sin(.4)*dt*.55;f.p.z-=dt*.9}if(!on&&t>.5){on=1;say('officer');if(team[1])Pol.gesture(team[1],'nod')}M.cine={p:[lerp(cx+7.4,cx+6.2,u),y+lerp(2.3,1.9,u),lerp(cz+8.5,cz+7,u)],l:[cx-.6,y+1.15,cz-.6]}});
@@ -181,13 +156,13 @@ export function* play(){const hooks=Mi.hook(),b=P.buildings.find(b=>b.type==='ba
  /* where on that way the scenes begin: on 8th Street, and on Tidewater Avenue */const sOf=(x,z_)=>{let best=0,bd=1e9;for(let s=0;s<D.road.len;s+=2){const a=D.road.at(s),d=Math.hypot(a.x-x,a.z-z_);if(d<bd){bd=d;best=s}}return best};N.west=sOf(-150,z(17));N.docks=sOf(X,z(17)+12);N.eighth=sOf(-205,z(17));
  D.car=Pr.oneCar(1,COL);group.add(D.car);D.bag=new T.Group();{const k=new Builder();k.ball(0,-.30,0,.19,.25,.17,C('#4d4a3c'),4,0,12,8);k.cyl(0,-.10,.02,0,.05,.08,10,C('#3c392e'),4);const m=new T.Mesh(k.geo(),outdoor);m.castShadow=true;m.position.set(0,-.30,0);D.bag.add(m)}
  const [sx,sz]=N.spot;D.cops=[[-4.6,-9.5,1.15],[4.2,-10,-1.05]].map(([x,z,h],i)=>{const m=COP(i,.2+i*.4);stand(m,{x:sx+x,z:sz+z,h});m.visible=false;group.add(m);return m});
- addEventListener('keydown',ask);addEventListener('pointerdown',ask);M.knock=()=>{M.hp=100};const day=hooks.daylight?.();
- try{away(-61,b.y+15,196);M.dim=0;/* the robbers and the street are fetched behind a dark screen */let t=0;Th.load();while(t<8&&(!Th.ready()||t<.4)){t+=tick();M.cine={p:[-71,b.y+3.4,199],l:[b.door[0],b.y+2.2,b.door[1]]};yield}board(D);M.dim=null;
+ listen(true);M.knock=()=>{M.hp=100};const day=hooks.daylight?.();
+ try{away(-61,b.y+15,196);M.dim=0;/* the robbers and the street are fetched behind a dark screen */let t=0;Th.load();St.ask('bank');while(t<12&&(!Th.ready()||!St.ready('bank')||t<.4)){t+=tick();if(Th.ready())St.step(14);M.cine={p:[-71,b.y+3.4,199],l:[b.door[0],b.y+2.2,b.door[1]]};yield}hooks.swapIn?.(b);for(t=0;t<.3;t+=tick())yield;board(D);M.dim=null;
   yield* watch(robbery(D));
   {const s=N.docks+96;Object.assign(D.q,{s:0,v:N.run});let bd=1e9;const e=D.road.at(s);for(let k=0;k<D.lap.len;k+=2){const a=D.lap.at(k),d=Math.hypot(a.x-e.x,a.z-e.z);if(d<bd){bd=d;D.q.s=k}}const g=D.lap.at(D.q.s);Object.assign(D.q,{x:g.x,z:g.z,h:g.h});stand(D.car,D.q);const a=D.lap.at(D.q.s-N.start[0]);aloft(a.x,base(a.x,a.z)+N.start[1],a.z,Math.sin(a.h)*24,0,Math.cos(a.h)*24,Math.PI-a.h);pl.yaw=Math.PI-a.h;pl.pitch=-.14;D.cab.removeFromParent();chaseCar(D)}
   yield* chase(D);yield* deliver(D);yield* watch(thanks(D));D.cops.forEach(m=>m.visible=true);D.car.visible=true;stand(D.car,{x:sx,z:sz+3,h:.4});
   {const w=P.OLD.b;aloft(sx-.6,base(sx,sz)+58,sz,0,0,0,Math.PI);pl.yaw=Math.PI-.12;pl.pitch=-.22}
   yield* home(D);if(!pl.ground||pl.fly){pl.fly=false}yield* watch(threshold(D));grounded(P.OLD.b.door[0]-1.9,P.OLD.b.door[1]+.2,Math.PI/2);pl.yaw=Math.PI/2;pl.pitch=.05;enter('end');done()
- }finally{H.st.tow=null;removeEventListener('keydown',ask);removeEventListener('pointerdown',ask);H.st.still=false;arms.story=null;arms.call=0;pl.gone=false;M.dim=null;M.cine=null;M.how=null;M.slow=1;skipHint(false);if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const w of D.made)w.gone=true;for(const f of[...D.men])dismiss(D,f);for(const m of D.crew||[]){m.removeFromParent();m.dispose()}cabin?.removeFromParent();for(const p of Pe.folk)if(p.act&&!p.crew&&p.act.free){p.act=null}Pe.focus();Pr.shutOff();if(day!=null)hooks.daylight(day)}}
+ }finally{H.st.tow=null;listen(false);H.st.still=false;arms.story=null;arms.call=0;pl.gone=false;M.dim=null;M.cine=null;M.how=null;M.slow=1;skipHint(false);if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const w of D.made)w.gone=true;for(const f of[...D.men])dismiss(D,f);for(const m of D.crew||[]){m.removeFromParent();m.dispose()}cabin?.removeFromParent();for(const p of Pe.folk)if(p.act&&!p.crew&&p.act.free){p.act=null}Pe.focus();Pr.shutOff();if(day!=null)hooks.daylight(day)}}
 const done=()=>{story.opening={done:true};save()};
 Mi.PLAY.opening=play;Mi.LIST.opening={title:'The Old Neighborhood',brief:'Atlas, the beginning. A bank on Beacon Avenue, a fast car, and four men who think they got away with it.',tip:'You take over as Atlas once he has found them. Press Space or X twice to skip a scene.'};

@@ -1,0 +1,6 @@
+// pictures of a story room: node setshot.mjs NAME SIZE "out.jpg::[eye u,y,w],[look u,y,w],fov,js" ...   numbers are metres of the room
+import {spawnSync} from 'child_process';
+const [,,name,size,...L]=process.argv;
+const js=[`::(async()=>{const S=await import('/js/sets.js');self.SS=S;S.ask('${name}');const t=performance.now();let w=0;for(;;){const a=performance.now(),m=S.step(1);w=Math.max(w,performance.now()-a);if(!m)break}const r=self.RR=S.ready('${name}');G.begin();if(!r.b||r.b.y!==r.y||'${name}'!=='bank'){G.scene.add(r.g)}else{G.drop(r.b.door[0]-6,r.b.door[1]);for(let i=0;i<30;i++){G.swapIn(r.b);G.sim(1/30)}}self.V3=G.cam.position.constructor;self.cut=(e,l,f=60,t=.2)=>{const p=r.p(...e),q=r.p(...l);G.pl.x=p[0];G.pl.z=p[2];G.pl.y=p[1];G.pl.gone=true;G.pl.fly=true;G.Mi.M.cine={p,l:q};G.H.st.fov=f-70;for(let i=0;i<6;i++){G.sim(1/30);r.step?.(i,1/30)}G.draw()};return Math.round(performance.now()-t)+' ms, longest '+Math.round(w)+' ms, tris '+Math.round(r.tris)+' active '+[...G.K.active.values()].map(a=>a.kind||'')})()`];
+for(const a of L){const [o,e]=a.split('::');const [x,y,z]=e.split(/(?<=\]),/);const [f,...c]=(z||'60').split(',');js.push(`${o}::(async()=>{${c.join(',')};cut(${x},${y},${f})})()`)}
+const r=spawnSync('node',['shot.mjs','index.html',size,...js],{encoding:'utf8'});console.log(r.stdout.replace(/.*(404|KHR).*\n/g,''),r.stderr);
