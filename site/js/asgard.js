@@ -823,14 +823,14 @@ let scene_=null,cam_=null,hooks={};
 export function init(scene,cam,h){scene_=scene;cam_=cam;hooks=h}
 // ---- states ----
 const placed=new Set(),laid=new Set();
-function setSets(){const s=S.state;for(const [o,set] of show)o.userData.live=!!SHOW[set][s],o.visible=o.userData.live;for(const q of solids){const on=!!SHOW[q.set][s];if(on&&!placed.has(q)){solid(q.o);placed.add(q)}else if(!on&&placed.has(q)){unsolid(q.o);placed.delete(q)}}for(const q of slopes){const on=!!SHOW[q.set][s];if(on&&!laid.has(q)){ramps.push(q.o);laid.add(q)}else if(!on&&laid.has(q)){ramps.splice(ramps.indexOf(q.o),1);laid.delete(q)}}A.uBreak.value=s?1:0;A.uLive.value=s===1?0:1;Folk.state(s)}
+function setSets(){tick=0;const s=S.state;for(const [o,set] of show)o.userData.live=!!SHOW[set][s],o.visible=o.userData.live;for(const q of solids){const on=!!SHOW[q.set][s];if(on&&!placed.has(q)){solid(q.o);placed.add(q)}else if(!on&&placed.has(q)){unsolid(q.o);placed.delete(q)}}for(const q of slopes){const on=!!SHOW[q.set][s];if(on&&!laid.has(q)){ramps.push(q.o);laid.add(q)}else if(!on&&laid.has(q)){ramps.splice(ramps.indexOf(q.o),1);laid.delete(q)}}A.uBreak.value=s?1:0;A.uLive.value=s===1?0:1;Folk.state(s)}
 /** 0 before the fall, 1 fallen, 2 healing. A story mission can call this too */
 export function set(i,now=false){i=((i%3)+3)%3;if(i===S.state&&!now)return;S.from=S.state;S.state=i;S.k=now?1:0;if(S.ready){setSets();half=!now;if(S.on)hooks.shadow?.()}}
 let half=false;
 // ---- coming and going ----
-export function enter(L){S.on=true;group.visible=true;safe=null;M.applyPreset(FIRST+S.state,FIRST+S.state,1,L);S.from=S.state;S.k=1;hooks.shadow?.()}
+export function enter(L){tick=0;S.on=true;group.visible=true;safe=null;M.applyPreset(FIRST+S.state,FIRST+S.state,1,L);S.from=S.state;S.k=1;hooks.shadow?.()}
 export function leave(){S.on=false;group.visible=false}
-let safe=null,flash=0,tick=0,lit=0;const near10=[];
+let safe=null,flash=0,tick=0,lit=0;const near10=[],lastView=new V3();
 /** one frame of the realm; returns how bright the picture should be */
 export function step(dt,cam,L,time){S.k=Math.min(1,S.k+dt/2.2);hooks.lights?.(S.k<1);if(half&&S.k>=1){half=false;late=1}const k=S.k*S.k*(3-2*S.k),e=M.applyPreset(FIRST+S.from,FIRST+S.state,k,L);A.uDark.value=lerp(S.from===1?1:0,S.state===1?1:0,k);X.woundMat.uniforms.uOpen.value=A.uDark.value*(.9+.05*Math.sin(time*.4));
  X.moteMat.uniforms.uC.value.set(cam.position.x-OX,cam.position.y,cam.position.z);X.moteMat.uniforms.uPx.value=innerHeight*1.1;
@@ -843,7 +843,11 @@ export function step(dt,cam,L,time){S.k=Math.min(1,S.k+dt/2.2);hooks.lights?.(S.
  for(const s of shipL){if(!s.q.visible)continue;if(s.fly){const a=time*.012*(s.fly===1?1:-1)+s.ph,R1=s.fly===1?270:430;s.q.position.set(Math.cos(a)*R1,s.y+Math.sin(time*.5+s.ph)*1.5,-120+Math.sin(a)*R1*.8);s.q.rotation.y=-a+(s.fly===1?PI:0)}else{s.q.position.y=s.y+Math.sin(time*.8+s.ph)*.14;s.q.rotation.z=Math.sin(time*.6+s.ph)*.02}}
  for(const f of flyL){if(!f.q.visible)continue;const a=f.a+time*f.w;f.q.position.set(Math.cos(a)*f.r,f.y,f.cz+Math.sin(a)*f.r*.7);f.q.rotation.y=-a+(f.w>0?PI:0)}
  // what is drawn near and what far away; which ten lights matter
- if(tick++%10===0){const cx=cam.position.x-OX,cy=cam.position.y,cz=cam.position.z;for(const [o,near,away] of lod){if(!o.userData.live)continue;const s=o.boundingSphere,q=Math.hypot(s.center.x-cx,s.center.y-cy,s.center.z-cz)-s.radius*.5;o.visible=q<near&&q>=away}
+ // setSets restores every live tile, including both versions of distant buildings.
+ // Reapply distance limits on the first frame and after a camera jump.
+ if(tick++%10===0||lastView.distanceToSquared(cam.position)>20*20){
+  lastView.copy(cam.position);
+  const cx=cam.position.x-OX,cy=cam.position.y,cz=cam.position.z;for(const [o,near,away] of lod){if(!o.userData.live)continue;const s=o.boundingSphere,q=Math.hypot(s.center.x-cx,s.center.y-cy,s.center.z-cz)-s.radius*.5;o.visible=q<near&&q>=away}
   if(odin&&S.state===0){const q=Math.hypot(cx+168,cy-60,cz+345)<260;odin[0].visible=q;odin[1].visible=!q}
   near10.length=0;const dead=S.state===1;for(const l of lamps)if(!dead)near10.push([(l[0]-cx)**2+(l[1]-cy)**2+(l[2]-cz)**2,l[0],l[1]+4.9*l[3],l[2],0]);for(const f of fires)if((!f[5]||SHOW[f[5]][S.state])&&(f[6]||f[3]>2.4))near10.push([((f[0]-cx)**2+(f[1]-cy)**2+(f[2]-cz)**2)*.6,f[0],f[1]+1.4,f[2],1]);near10.sort((a,b)=>a[0]-b[0]);for(let i=0;i<10;i++){const q=near10[i],u=A.uLp.value[i];q&&q[0]<8100?u.set(q[1],q[2],q[3],q[4]?5.5:.9):u.set(0,0,0,0)}}
  for(const u of A.uLp.value)if(u.w>3)u.w=5.2+.5*Math.sin(time*11+u.x)+.4*Math.sin(time*17+u.z);

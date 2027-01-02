@@ -27,7 +27,14 @@ if(part===0){ // stone hidden under stone is still painted: the great stair once
 if(part===2){ // the way there and back, on the real streets
  G.pickHero('freya');{/* a shader or a shape that is only made ready on arrival makes the picture stop: see realm.js */sim(4);G.draw();const L=G.R.info.programs.slice();for(const q of[0,1,2]){G.toAsgard(q);sim(4);G.draw()}const late=G.R.info.programs.filter(p=>!L.includes(p));ok('nothing has to be made ready on arrival',!late.length,late.map(p=>p.cacheKey.slice(-80)))}G.drop(G.P.ax(5)-12.6,G.P.S[13].z+13,null,0);sim(10);const from=[pl.x,pl.y,pl.z],ns=()=>{let n=0;for(let x=OX-300;x<OX+300;x+=32)for(let z=-520;z<390;z+=32)n+=G.B.near(x,z).length;return n};
  const g=G.GATES.filter(g=>g.realm==='asgard');ok('two ways to Asgard on Freya\'s list',g.length===2);const s=Po.spot();Po.start(s,g[0]);sim(30);ok('the portal opens in the street',Po.open());pl.yaw=Math.atan2(s.x-pl.x,-(s.z-pl.z));G.key.KeyW=1;for(let i=0;i<120&&Sp.S.mode!==4;i++)G.sim(.05);G.key.KeyW=0;sim(8);ok('walking through leads to Asgard',Sp.S.mode===4&&As.S.state===0&&pl.ground&&Math.abs(pl.y-14)<.2,st());ok('the city is out of sight',!G.B.world.visible&&As.group.visible);
- G.draw();const a=G.info();G.setTime(1);sim(60);ok('time button turns it to the fallen Asgard',As.S.state===1&&As.X.A.uDark.value>.99);const n1=ns();G.setTime(1);sim(50);G.setTime(1);sim(50);ok('and round again',As.S.state===0&&As.X.A.uDark.value<.01);G.setTime(1);sim(50);ok('walls come and go cleanly',ns()===n1,[ns(),n1]);
+ G.draw();const a=G.info();
+ // Re-enter at different points in the ten-frame visibility cycle. Both
+ // detail levels used to be drawn together until the next scheduled update.
+ for(let i=0;i<10;i++){
+  As.set(0,true);sim(1);G.draw();
+  ok('landing frame after state refresh '+i,G.info().tris<3.1e6,G.info())
+ }
+ G.setTime(1);sim(60);ok('time button turns it to the fallen Asgard',As.S.state===1&&As.X.A.uDark.value>.99);const n1=ns();G.setTime(1);sim(50);G.setTime(1);sim(50);ok('and round again',As.S.state===0&&As.X.A.uDark.value<.01);G.setTime(1);sim(50);ok('walls come and go cleanly',ns()===n1,[ns(),n1]);
  {const e=Po.ends[1];ok('Freya\'s portal waits on the landing',e.on&&e.realm==='asgard');G.toAsgard(1);pl.x=e.x+Math.sin(e.yaw)*-2;pl.z=e.z+Math.cos(e.yaw)*2;pl.y=14;sim(16);pl.yaw=Math.atan2(e.x-pl.x,-(e.z-pl.z));G.key.KeyW=1;for(let i=0;i<120&&Sp.S.mode===4;i++)G.sim(.05);G.key.KeyW=0;sim(6);ok('and leads back to the same street',!Sp.S.mode&&Math.hypot(pl.x-from[0],pl.z-from[2])<14,[pl.x,pl.z,from])}
  G.draw();ok('the city is back',G.B.world.visible&&!As.group.visible&&G.M.sky.visible!==false);
  G.toAsgard(1);sim(5);Po.close();const h=As.HOME;pl.x=h.x;pl.z=h.z-6;pl.y=14;sim(16);pl.yaw=Math.PI;G.key.KeyW=1;for(let i=0;i<160&&Sp.S.mode===4;i++)G.sim(.05);G.key.KeyW=0;sim(6);ok('the stone gate leads home',!Sp.S.mode&&Math.hypot(pl.x-from[0],pl.z-from[2])<16,[Sp.S.mode,st(),from]);
