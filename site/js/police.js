@@ -44,6 +44,8 @@ let parts=null;function kit(){if(parts)return parts;const g=f=>{const b=new Buil
 /** hangs the uniform on a body; joints is where the bones are */
 Th.WHO.cop.kit=Th.WHO.copf.kit=(b,at)=>{const k=kit(),add=(bone,g,m=outdoor)=>{const q=new T.Mesh(g,m),p=at[bone];q.position.set(-p[0],-p[1],-p[2]);q.castShadow=m===outdoor;q.receiveShadow=true;b[bone].add(q)};add('body',k.vest);add('body',k.front,k.word);add('body',k.back,k.word);add('hips',k.belt);add('head',k.cap)};
 
+/** a guard of a shop or a bank: the belt and the cap, without the vest */export const guardKit=(b,at)=>{const k=kit();for(const [n,g] of[['hips',k.belt],['head',k.cap]]){const q=new T.Mesh(g,outdoor),p=at[n];q.position.set(-p[0],-p[1],-p[2]);q.castShadow=q.receiveShadow=true;b[n].add(q)}};
+
 // ---- one officer ----
 /* how they stand and what they do with their hands, for foemoves.js: left arm (raise, out, elbow), right arm, legs, body, lean, step */
 Object.assign(Mv.GUARD,{cop:[.30,-.22,1.05,.30,.22,1.05,.10,-.10,-.10,-.10,.0,0,0,0,0],cuffed:[-.62,.02,.62,-.62,-.02,.62,.06,-.12,-.06,-.10,.26,0,0,.06,0],escort:[.20,-.10,.5,1.12,-.12,.30,.10,-.14,-.10,-.10,.04,.12,0,.02,0]});

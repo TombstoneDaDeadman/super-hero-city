@@ -2,7 +2,7 @@
 const U=await import('/js/thugs.js');await U.load();await G.Fi.load();G.begin();G.pickHero('power');let seed=7;Math.random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const pl=G.pl,k=G.key,H=G.H,M=G.Mi.M,S=G.Op.S,log=self.LOG=[];let T=0,worst=0,sum=0,n=0,last='',lt='',grabT=0,det=0,still=0;
 const face=(p,h=0)=>{const c=G.cam.position;pl.yaw=Math.atan2(p.x-c.x,-(p.z-c.z));pl.pitch=Math.max(-1.3,Math.min(1.2,Math.atan2(p.y+h-c.y,Math.hypot(p.x-c.x,p.z-c.z))))};
-self.bot=()=>{for(const q in k)k[q]=0;if(M.cine||H.st.still||!M.mark&&!M.boss)return;const D=S.D,m=M.mark,d=m?Math.hypot(m.x-pl.x,m.z-pl.z):0,part=S.part;grabT-=1/30;
+self.bot=()=>{for(const q in k)k[q]=0;if(M.cine?.play&&M.mark){/* young Marlon: round the last post, then in under the gallery */let b=null;G.Mi.group.traverse(m=>{if(!b&&m.userData?.J&&m.visible)b=m});if(b){const m=M.mark,[x,z]=pl.up.f(7.6,23.4),p=b.position;if(Math.hypot(p.x-x,p.z-z)<.5)S.IN=1;const X=S.IN?m.x:x,Z=S.IN?m.z:z;pl.yaw=Math.atan2(X-p.x,-(Z-p.z));k.KeyW=1}return}S.IN=0;if(M.cine||H.st.still||!M.mark&&!M.boss)return;const D=S.D,m=M.mark,d=m?Math.hypot(m.x-pl.x,m.z-pl.z):0,part=S.part;grabT-=1/30;
  /* something is between him and the car, the sky rail perhaps: out to the side, down, and in from there */if(det>0){det-=1/30;pl.yaw=-Math.PI/2;pl.pitch=0;if(det>1.4)k.KeyW=1;else k.KeyC=pl.y-m.y>1.5?1:0;return}if(m&&!H.st.hold&&(part==='lift'||part==='carry')&&d<8&&pl.y-m.y>3&&pl.speed<1){if(++still>20){still=0;det=2.4}}else still=0;
  if(part==='catch'){face(m,3);k.KeyW=1;if(d>70)k.ShiftLeft=1}
  else if(part==='blast'){face(D.f.p,.8);k.fire=1}

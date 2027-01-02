@@ -40,8 +40,8 @@ export class ScenePass extends Pass{
 export class FilmPass extends Pass{
   constructor(){super();this.m=mat(`#include <common>
     #include <tonemapping_pars_fragment>
-    varying vec2 vUv;uniform sampler2D tC;uniform float uTime;void main(){vec3 c=texture2D(tC,vUv).rgb;vec2 q=vUv-.5;c*=1.-.34*smoothstep(.18,.62,dot(q,q)*1.25);c=CustomToneMapping(c);c=sRGBTransferOETF(vec4(c,1.)).rgb;
-    float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.014;gl_FragColor=vec4(c,1.);}`,{tC:{value:null},toneMappingExposure:{value:1},uTime:U.uTime});this.q=new FullScreenQuad(this.m)}
+    varying vec2 vUv;uniform sampler2D tC;uniform float uTime,uPast;void main(){vec3 c=texture2D(tC,vUv).rgb;vec2 q=vUv-.5;c*=1.-.34*smoothstep(.18,.62,dot(q,q)*1.25);if(uPast>0.){/* remembered: the colours have gone a little, the edges too */vec3 o=vec3(dot(c,vec3(.32,.56,.12)));c=mix(c,mix(o,c,.68)*vec3(1.13,1.,.80)+vec3(.012,.008,.002),uPast);c*=1.-uPast*.55*smoothstep(.10,.50,dot(q,q));}c=CustomToneMapping(c);c=sRGBTransferOETF(vec4(c,1.)).rgb;
+    float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.014;gl_FragColor=vec4(c,1.);}`,{tC:{value:null},toneMappingExposure:{value:1},uTime:U.uTime,uPast:U.uPast});this.q=new FullScreenQuad(this.m)}
   render(R,w,r){this.m.uniforms.tC.value=r.texture;this.m.uniforms.toneMappingExposure.value=R.toneMappingExposure;R.setRenderTarget(this.renderToScreen?null:w);this.q.render(R)}}
 // ---- one shadow map for the whole island, redrawn only when the sun moves ----
 let ft,fc,fm;

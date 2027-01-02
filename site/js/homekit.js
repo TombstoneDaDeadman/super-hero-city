@@ -11,7 +11,7 @@ import {U,COMMON} from './shaders.js';
 export const MT={paint:0,wood:1,woodY:2,woodW:3,cloth:4,wool:5,leather:6,brushed:7,metal:8,gloss:9,glow:10,marble:11,brick:12,tile:13,boards:14,herring:15,concrete:16,leaf:17,art:18,screen:19,gold:20,book:21,flame:22,rough:23,water:24,velvet:25,lamp:26};
 const X=MT,NL=8;
 const VS=/*glsl*/`attribute vec3 color,aQ,aB;attribute vec2 aM;attribute vec4 aD;varying vec3 vC,vP,vN,vQ,vB;varying vec2 vM,vU;varying vec4 vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vC=color;vQ=aQ;vB=aB;vM=aM;vU=uv;vD=aD;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FS=/*glsl*/`varying vec3 vC,vP,vN,vQ,vB;varying vec2 vM,vU;varying vec4 vD;uniform sampler2D uArt;uniform float uOn;uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];uniform vec3 uRoom;uniform float uFla;${COMMON}
+const FS=/*glsl*/`varying vec3 vC,vP,vN,vQ,vB;varying vec2 vM,vU;varying vec4 vD;uniform sampler2D uArt;uniform float uOn;uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];uniform vec3 uRoom;uniform float uFla;uniform vec4 uVio;${COMMON}
  float gridl(float x,float w,float f){return 1.-smoothstep(w,w+f*1.5,abs(fract(x)-.5)<.5?min(fract(x),1.-fract(x)):1.);}
  void main(){int m=int(vM.x+.5);vec3 c=vC,N=normalize(vN),V=normalize(cameraPosition-vP);if(dot(N,V)<0.&&m==17)N=-N;float D=distance(cameraPosition,vP),nr=1.-smoothstep(3.,11.,D);
   vec3 a=abs(N);vec2 q=a.y>.6?vP.xz:a.x>.6?vP.zy:vP.xy;vec3 e=vec3(0.);float sp=.06,gl=16.,met=0.,fz=1.,al=1.;vec3 bn=vec3(0.);
@@ -44,6 +44,7 @@ const FS=/*glsl*/`varying vec3 vC,vP,vN,vQ,vB;varying vec2 vM,vU;varying vec4 vD
   float day=uDay*uDay;vec3 sky=mix(uHor,uZen,.35)*(.35+1.25*day)+vec3(.02,.018,.022)+vec3(.7,.75,1.)*uFla;
   vec3 sunC=mix(vec3(1.9,.85,.42),vec3(2.7,2.35,1.9),smoothstep(.15,.6,uSun.y))*smoothstep(-.02,.1,uSun.y)*(1.-smoothstep(.8,1.,uNight));float s=mix(vD.z,vD.y,smoothstep(.3,.6,uSun.y));
   vec3 li=min(vB,vec3(3.2))*uOn+sky*vD.x+sunC*s+.012;
+  if(uVio.w>0.){vec3 vl=uVio.xyz-vP;float vd=dot(vl,vl);li+=vec3(.62,.24,1.35)*uVio.w*(.25+.75*max(dot(N,vl)/sqrt(vd+.001),0.))/(1.+vd*.55);}
   vec3 col=c*li*(1.-met*.6);if(fz>1.)col+=c*li*(fz-1.)*pow(1.-max(dot(N,V),0.),3.)*1.6;
   /* shine: the room's own lamps, the daylight at a low angle, and for metal a room that is dark below and light above */
   vec3 R=reflect(-V,N),h=vec3(0.);float vis=clamp(dot(li,vec3(.4))*2.2,0.,1.)*vD.w;
