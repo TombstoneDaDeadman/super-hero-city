@@ -2,7 +2,8 @@
 // uBreak: the cracks and broken tops of the fall (0 or 1). uDark: the occupation (0 to 1). In the healing state the cracks are filled with gold.
 import * as T from 'three';
 import {U,COMMON,patch} from './shaders.js';
-export const OX=3000; // Asgard stands far to the side of the city, so that nothing solid of the two can ever meet
+import {ASGARD_X as OX} from './realm.js';
+export {OX};
 export const A={uBreak:{value:0},uDark:{value:0},uLp:{value:Array.from({length:10},()=>new T.Vector4())},uIn:{value:Array.from({length:12},()=>new T.Vector4(9e9,9e9,9e9,9e9))},uIy:{value:Array.from({length:12},()=>new T.Vector2())},uLive:{value:1}};
 const FD=(inst)=>/*glsl*/`varying vec2 vM;${inst?'varying float vCut,vSd;':''}uniform float uBreak,uDark;uniform vec4 uLp[10],uIn[12];uniform vec2 uIy[12];
  const vec3 GOLD=vec3(.95,.60,.22),TEAL=vec3(.16,.95,1.05);

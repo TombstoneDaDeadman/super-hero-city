@@ -5,6 +5,7 @@ import {RNG,clamp,lerp} from './util.js';
 import {Crowd,asgardian,ease,loiter,glance} from './wardrobe.js';
 import {pl} from './player.js';
 import {hero} from './heroes.js';
+import {ASGARD_X as OX} from './realm.js';
 const PI=Math.PI,R=RNG(909),W=RNG(3131);
 /** where they walk: a line, how far to either side of it, how many, and in which states (0 before, 2 healing) */
 const WAYS=[{p:[[0,-47],[0,-196]],w:6.6,n:84},{p:[[0,-198],[0,-286]],w:9.5,n:14},{p:[[-21.6,-54],[-21.6,-195]],w:1.5,n:17},{p:[[21.6,-109],[21.6,-195]],w:1.5,n:10},{p:[[-3.4,-44],[-3.4,64]],w:1.9,n:12},{p:[[3.4,-44],[3.4,64]],w:1.9,n:11,only:0},{p:[[0,66],[0,164]],w:6,n:13},{p:[[0,166],[0,320]],w:3.6,n:12},{p:[[0,-300],[0,-374]],w:2.6,n:7},{p:[[-88,-288],[88,-288]],w:2.4,n:13},{p:[[-20,-108],[-111,-108],[-150,-108],[-160,-108]],w:2.6,n:9},{p:[[-30,70],[-30,150]],w:4,n:4},{p:[[30,70],[30,150]],w:4,n:4}];
@@ -29,7 +30,7 @@ function revere(p,d,dt,is){if(d>30||!is){p.rv=0;return 0}if(p.rv===-1||p.fear||p
  if(!p.rv){if(pl.gone||pl.speed>45||d>(p.post?13:7.5+p.look*4)||up<-4||up>14)return 0;p.rv=.01;p.rw=p.look*.55;p.rk=p.post?20:p.guard?22:p.i%5<3?19:21}
  p.rv+=dt;if(p.rv<p.rw)return 0;/* he stands up again when the king has gone by, or after a while */const long=p.post?12:4+p.look*2.5;if(p.rv>long||p.rv>2.4&&d>(p.post?15:12)||d>20){p.rv=-1;return 0}return p.rk}
 const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),SC=new T.Vector3();
-export function step(dt,time,cam,hx,hz){if(!crowd||state_===1)return;crowd.begin(cam);crowd.ox=3000;const lord=king(),ex=cam.position.x-3000,ey=cam.position.y,ez=cam.position.z;
+export function step(dt,time,cam,hx,hz){if(!crowd||state_===1)return;crowd.begin(cam);crowd.ox=OX;const lord=king(),ex=cam.position.x-OX,ey=cam.position.y,ez=cam.position.z;
  for(const p of folk){p.on=!(p.way?.only===0&&state_)&&!(state_===2&&!p.post&&p.look>.6);if(!p.on)continue;
   let v=0;p.fear=Math.max(0,p.fear-dt);p.t=Math.max(0,p.t-dt);const dx=hx-(p.x||0),dz=hz-(p.z||0),d=Math.hypot(dx,dz),turn=(a,k)=>{a-=p.yaw;p.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*k)};
   const rv=p.y==null?0:revere(p,d,dt,lord);
