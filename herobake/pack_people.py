@@ -1,5 +1,6 @@
 # Everything sculpt_people.py made into one module: the pieces for people close by, and whole light figures for the crowd behind them.
-import numpy as np,json,base64,gzip,os
+import numpy as np,os
+from people_codec import encode
 from sculpt_people import OUT,P
 from people_light import light,join
 L=lambda n:dict(np.load(f'{OUT}/{n}.npz'))
@@ -24,9 +25,5 @@ FAR=dict(
  x_cloak=m('cloak_m',330))
 G={n:L(n) for n in P}
 for n,c in FAR.items():G[n]=join([light(G[k],q) for k,q in c.items()])
-enc=lambda x:base64.b64encode(gzip.compress(x.tobytes(),9)).decode();idx={};V=[];N=[];A=[];I=[];a=b=0
-for n,d in G.items():
-    v=len(d['v']);t=len(d['t']);assert v<65536;idx[n]=[a,v,b,t*3];a+=v;b+=t*3;V.append(np.round(d['v']*12000).astype('<i2'));N.append(np.concatenate([np.round(d['n']*127),np.round(d['ao']*127)[:,None]],1).astype('i1'));A.append(np.concatenate([d['r'][:,None],np.round(d['w'])],1).astype('u1'));I.append(d['t'].astype('<u2').ravel())
-out=dict(idx=idx,p=enc(np.concatenate(V)),n=enc(np.concatenate(N)),a=enc(np.concatenate(A)),i=enc(np.concatenate(I)))
-js='// The people of the city and Asgard, built by herobake/sculpt_people.py and pack_people.py. Do not edit by hand.\nexport default '+json.dumps(out,separators=(',',':'))+';\n'
+js='// The people of the city and Asgard, built by herobake/sculpt_people.py and pack_people.py. Do not edit by hand.\nexport default '+encode(G)+';\n'
 open(os.path.dirname(os.path.abspath(__file__))+'/../site/js/people-data.js','w').write(js);print('module',len(js)//1024,'KB;',', '.join(f'{n} {len(G[n]["t"])}' for n in FAR))

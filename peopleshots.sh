@@ -15,7 +15,7 @@ v park1 "S(0,40,G=>{G.drop(14,G.P.PARK.z0+225,null,0)});front(pick(0,60,p=>p.gr&
 v park2 "S(0,40,G=>{G.drop(-60,G.P.PARK.z0+300,null,0)});front(pick(0,70,p=>p.sit),3.6,1.2,1.4,.6)"
 v pier "S(0,60,G=>{G.drop(-660,300,null,-1.57)});front(pick(0,50,p=>p.a>.3),4.0,-.8,1.6,1.1)"
 v evening "S(1,40,G=>{$st});front(pick(0,45,p=>p.a>.3),3.2,.5,1.6,1.05)"
-A='await G.getAsgard();G.now(0);document.querySelector("#start").hidden=true;G.begin();G.pickHero("vigil");G.toAsgard(0,"courts");for(let i=0;i<20;i++)G.sim(.05);const at=(x,z,cx,cy,cz,lx,ly,lz,fov=60)=>{G.pl.x=3000+cx;G.pl.z=cz;for(let i=0;i<4;i++)G.sim(.05);G.pl.x=3000+cx;G.pl.z=cz+2;const c=G.cam;c.position.set(3000+cx,cy,cz);G.As.X.look?.();c.fov=fov;c.updateProjectionMatrix();c.lookAt(3000+lx,ly,lz);G.K.fig.visible=false;G.draw();c.fov=60;c.updateProjectionMatrix()};'
+A='await G.getAsgard();G.now(0);document.querySelector("#start").hidden=true;G.begin();G.pickHero("vigil");G.toAsgard(0,"courts");for(let i=0;i<20;i++)G.sim(.05);const at=(x,z,cx,cy,cz,lx,ly,lz,fov=60)=>{G.pl.x=G.As.OX+cx;G.pl.z=cz;for(let i=0;i<4;i++)G.sim(.05);G.pl.x=G.As.OX+cx;G.pl.z=cz+2;const c=G.cam;c.position.set(G.As.OX+cx,cy,cz);G.As.X.look?.();c.fov=fov;c.updateProjectionMatrix();c.lookAt(G.As.OX+lx,ly,lz);G.K.fig.visible=false;G.draw();c.fov=60;c.updateProjectionMatrix()};'
 v asgard1 "$A at(0,0,-3.6,3.7,-67.6,-5,3.0,-70.5)"
 v asgard2 "$A at(0,0,2.2,3.7,-93.6,5,2.9,-97.6)"
 v asgard3 "$A at(0,0,-8.2,3.6,-46.6,-9.6,3.1,-50,50)"

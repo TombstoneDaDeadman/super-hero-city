@@ -27,18 +27,25 @@ M.PRESETS.push(
 export const group=new T.Group();group.position.x=OX;group.visible=false;
 export const S={ready:false,state:0,from:0,k:1,on:false,back:null,note:null};
 // ---- the lie of the land ----
-const RW=234,WC=-60,wallA=61*PI/180; // the wall runs on a circle round (0,WC)
+const RW=234,WC=-60,wallA=Math.acos((58-WC)/246); // the wall runs on a circle round (0,WC)
 const Y={gate:14,walk:36,court:2,ter:6.4,hall:26,spur:-4};
 const arc=(R,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=lerp(a0,a1,i/n);return[Math.sin(a)*R,WC+Math.cos(a)*R]});
-const GATE=[...arc(246,-wallA,wallA,40)];/* closed by the straight edge above the gap */
+// Use the same outline for pavement, retaining walls and movement. Extend
+// through the gate tunnel and meet both bridge ends along straight edges.
+const gateAngle=Math.asin(24/246);
+const GATE=[...arc(246,-wallA,-gateAngle,18),[-24,192],[24,192],...arc(246,gateAngle,wallA,18)];
+const landingAngle=Math.asin(7.8/30);
+const LANDING=arc(30,-PI+landingAngle,PI-landingAngle,56).map(([x,z])=>[x,z-WC+330]);
 const COURT=[[-78,-42],[78,-42],[112,-74],[112,-218],[84,-250],[-84,-250],[-112,-218],[-112,-74]],HALL=[[-92,-248],[92,-248],[122,-278],[122,-404],[94,-432],[-94,-432],[-122,-404],[-122,-278]],SPUR=[[-190,-128],[-150,-124],[-150,-92],[-190,-90],[-204,-109]];
-const LAND={x:0,z:330,r:30};
 const inP=(P,x,z)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
+const CROSSINGS=[-168,-113];
 const AV=13,CAN={x0:21,x1:58,z0:-104,z1:-52,y:.25}; // half the avenue; the canal
 /** flights of steps from the avenue up to the terraces: side, z at the foot, z at the top */
 const STEPS=[[-1,-66,-76],[-1,-150,-140],[1,-124,-134],[1,-186,-176]],SW=4.4;
 const STAIR={w:16,z0:-198,z1:-248};
 const OUT=-1e3;
+// Islands spawn up to 1500 m from (0,-150), plus outlying houses and rock.
+export const FLIGHT_RADIUS=1750;
 /** height of the ground of the realm at a point in its own axes; far below where there is none */
 export function level(x,z){
  if(inP(HALL,x,z))return Y.hall;
@@ -49,9 +56,9 @@ export function level(x,z){
   if(x>=AV&&z>CAN.z0&&z<CAN.z1)return x<CAN.x0?Y.court:x<CAN.x1?-.7:Y.ter;
   if(z>-50&&ax<AV+6)return Y.court;return Y.ter}
  if(inP(SPUR,x,z))return Y.spur;
- if(z>58&&Math.hypot(x,z-WC)<246)return Y.gate;
- if(Math.hypot(x-LAND.x,z-LAND.z)<LAND.r)return Y.gate;
- return rootTop(x,z)}
+ if(z>=58&&z<=192&&inP(GATE,x,z))return Y.gate;
+ if(z>=300&&z<=360&&inP(LANDING,x,z))return Y.gate;
+ return Math.max(rootTop(x,z),islandTop(x,z))}
 // ---- roots of Yggdrasil: [points, radius at the start, radius at the end] ----
 const ROOTS=[[[[-520,-120,40],[-430,-58,-20],[-345,-26,-76],[-280,-20.5,-108],[-215,-20,-112],[-172,-34,-150],[-150,-70,-230]],22,15],
  [[[-640,-190,-420],[-430,-60,-330],[-300,60,-330],[-215,112,-430],[-130,70,-560],[-60,-30,-640],[0,-150,-700]],34,24],
@@ -62,7 +69,7 @@ const bulge=(f,a,r)=>r*(1+.07*Math.sin(a*3+f*9)+.05*Math.sin(a*7-f*23)+.035*Math
 function rootTop(x,z){if(x>-196||x<-350||z>-40||z<-160)return OUT;let best=1e9,y=OUT;for(const p of tubes[0]){const d=Math.hypot(p[0]-x,p[2]-z);if(d<best){best=d;y=d<p[3]*.62?p[1]+Math.sqrt(p[3]*p[3]-d*d):OUT}}return y}
 export const ground=(x,z)=>level(x-OX,z);
 /** the same with the bridges, for those who walk by themselves */
-export function floorAt(x,z){if(Math.abs(x)<7.2&&z>-42&&z<58)return lerp(Y.court,Y.gate,(z+42)/100);if(x<-112&&x>-150&&Math.abs(z+108)<4)return lerp(Y.ter,Y.spur,(-112-x)/38);if(Math.abs(x)<8&&z>190&&z<303)return Y.gate;const y=level(x,z);return y<OUT+1?0:y}
+export function floorAt(x,z){if(Math.abs(x)<7.2&&z>-42&&z<58)return lerp(Y.court,Y.gate,(z+42)/100);if(x<-112&&x>-150&&Math.abs(z+108)<4)return lerp(Y.ter,Y.spur,(-112-x)/38);if(Math.abs(x)<7.8&&z>=192&&z<=LANDING[0][1])return Y.gate;const y=level(x,z);return y<OUT+1?0:y}
 
 // ---- pieces ----
 const parts=new Map();
@@ -77,6 +84,13 @@ const fires=[],lamps=[],rooms=[],inst={lamp:[],guard:[],tree:[],bush:[],crate:[]
 export const spots={};// named places: [x, y, z, way you look]
 /** a frame for things built facing +z and then turned by quarter turns (0: +z, 1: +x, 2: -z, 3: -x) */
 function frame(cx,cy,cz,q){const co=[1,0,-1,0][q],si=[0,1,0,-1][q],pt=(x,z)=>[cx+x*co+z*si,cz-x*si+z*co];return{pt,cy,b:(set='all')=>g(cx,cz,set).at(cx,cy,cz,q*PI/2),box:(set,x0,y0,z0,x1,y1,z1)=>{const a=pt(x0,z0),b=pt(x1,z1);S3(set,a[0],cy+y0,a[1],b[0],cy+y1,b[1])},put:(x,y,z)=>{const p=pt(x,z);return[p[0],cy+y,p[1]]}}}
+function roofSolids(fr,set,along,across,base,rise,turn=false){
+ const n=Math.ceil(rise/.8);
+ for(let i=0;i<n;i++){
+  const u=across*(1-(i+.5)/n),x=turn?u:along,z=turn?along:u;
+  fr.box(set,-x,base+rise*i/n,-z,x,base+rise*(i+1)/n,z)
+ }
+}
 const post=(set,x,y,z,r,h)=>S3(set,x-r,y,z-r,x+r,y+h,z+r);
 
 /* the builders stop at every yield, so that a frame can be drawn in between: see realm.js */
@@ -91,22 +105,52 @@ function* land(){
   for(let i=0;i<zs.length-1;i++){const a=zs[i],b=zs[i+1],mid=(a+b)/2;if(b-a<.01)continue;const far=z=>{const e=z>-74?lerp(112,78,(z+74)/32):z<-218?lerp(112,84,(-218-z)/32):112;return e};let x=AV;if(mid<STAIR.z0)x=STAIR.w;else if(mid>-50)x=AV+6;else if(cut.some(q=>mid>q[0]&&mid<q[1]))x=AV+SW;if(s>0&&mid>CAN.z0&&mid<CAN.z1)x=CAN.x1;
    const q=[[s*x,Y.ter,b],[s*far(b),Y.ter,b],[s*far(a),Y.ter,a],[s*x,Y.ter,a]];if(s<0)q.reverse();const n=Math.max(1,Math.round((far(mid)-x)/40));g(s*50,mid).quad(...q,c.pave,m.pave,0)}}
  // round landing
- g(0,330).prism(round(0,330,LAND.r,56),Y.gate-.4,Y.gate,c.pave,m.pave,1,true,false,false);
+ g(0,330).prism(LANDING,Y.gate-.4,Y.gate,c.pave,m.pave,1,true,false,false);
  // cliffs: ragged rings of rock that go down into the cloud
- const cliff=(P,y,masonry,closed=true)=>{const Q=[];const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/5));for(let j=0;j<k;j++)Q.push([lerp(a[0],b[0],j/k),lerp(a[1],b[1],j/k)])}const N=Q.length,rows=[0,-3,-7,-12,-18,-26,-36,-48,-62,-80,-104],b=new Kit(),h=(a,b,d)=>{const s=Math.sin(a*.131+b*.093+d*.21)*Math.cos(b*.117-a*.071+d*.13);return s+.6*Math.sin(a*.37+d*.31)*Math.cos(b*.41+d*.17)+.35*Math.sin(a*.93-b*.77+d*.9)};
+ const cliff=(P,y,masonry,closed=true)=>{const Q=[];const n=P.length;for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n];
+   // Break the court frontage precisely at the two cheeks of the avenue.
+   if(P===COURT&&i===0){
+    const cuts=[a[0],-AV-6,AV+6,b[0]];
+    for(let k=0;k<cuts.length-1;k++){
+     const x=cuts[k],end=cuts[k+1];
+    for(let j=0;j<12;j++)Q.push([lerp(x,end,j/12),-42])}continue}
+   const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(L/5));for(let j=0;j<k;j++)Q.push([lerp(a[0],b[0],j/k),lerp(a[1],b[1],j/k)])}const N=Q.length,rows=[0,-3,-7,-12,-18,-26,-36,-48,-62,-80,-104],b=new Kit(),h=(a,b,d)=>{const s=Math.sin(a*.131+b*.093+d*.21)*Math.cos(b*.117-a*.071+d*.13);return s+.6*Math.sin(a*.37+d*.31)*Math.cos(b*.41+d*.17)+.35*Math.sin(a*.93-b*.77+d*.9)};
   let cx=0,cz=0;for(const p of Q){cx+=p[0]/N;cz+=p[1]/N}const pos=[],ix=[];for(const [r,d] of rows.entries())for(let i=0;i<N;i++){const p=Q[i],a=Q[(i+N-1)%N],e=Q[(i+1)%N];let nx=e[1]-a[1],nz=-(e[0]-a[0]);const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;if(nx*(p[0]-cx)+nz*(p[1]-cz)<0){nx=-nx;nz=-nz}const D=-d,o=r<1?0:Math.min(D,14)*.10+h(p[0],p[1],D)*Math.min(4.6,D*.22)+Math.max(0,D-30)*.05-Math.max(0,D-60)*.30;const st=Math.round(D/6)*.35;pos.push(p[0]+nx*(o+st),y-masonry+d,p[1]+nz*(o+st))}
   for(let r=0;r<rows.length-1;r++)for(let i=0;i<N;i++){const j=(i+1)%N,a=r*N+i,b2=r*N+j,d=(r+1)*N+i,e=(r+1)*N+j;ix.push(a,b2,d,b2,e,d)}
   const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));/* which way round? */let ar=0;for(let i=0;i<N;i++){const p=Q[i],q=Q[(i+1)%N];ar+=p[0]*q[1]-q[0]*p[1]}if(ar<0)for(let i=0;i<ix.length;i+=3)[ix[i+1],ix[i+2]]=[ix[i+2],ix[i+1]];ge.setIndex(ix);ge.computeVertexNormals();const nn=ge.attributes.normal;
   const bl=g(cx,cz);const o=bl.p.length/3;for(let i=0;i<pos.length;i+=3)bl.v(pos[i],pos[i+1],pos[i+2],nn.array[i],nn.array[i+1],nn.array[i+2],c.cliff,m.cliff,0);for(const i of ix)bl.i.push(i+o);
-  if(masonry)for(let i=0;i<N;i++){const p=Q[i],q=Q[(i+1)%N],f=g(p[0],p[1]);const [a,b]=ar>0?[q,p]:[p,q];f.quad([a[0],y-masonry-.6,a[1]],[b[0],y-masonry-.6,b[1]],[b[0],y,b[1]],[a[0],y,a[1]],c.stone,m.wall)}};
- yield;cliff(GATE,Y.gate,5);yield;cliff(COURT,Y.ter,9);yield;cliff(HALL,Y.hall,20);yield;cliff(SPUR,Y.spur,0);yield;cliff(round(0,330,LAND.r+.4,40),Y.gate,3);
+  if(masonry)for(let i=0;i<N;i++){const p=Q[i],q=Q[(i+1)%N],f=g(p[0],p[1]);const [a,b]=ar>0?[q,p]:[p,q];const top=P===COURT&&a[1]===-42&&b[1]===-42&&Math.abs(a[0]+b[0])<2*(AV+6)?Y.court:y;
+   f.quad([a[0],y-masonry-.6,a[1]],[b[0],y-masonry-.6,b[1]],[b[0],top,b[1]],[a[0],top,a[1]],c.stone,m.wall)}};
+ yield;cliff(GATE,Y.gate,5);yield;cliff(COURT,Y.ter,9);yield;cliff(HALL,Y.hall,20);yield;cliff(SPUR,Y.spur,0);yield;cliff(LANDING,Y.gate,3);
  for(const [x,z,s] of[[0,-560,1.5],[-150,-600,1.2],[160,-590,1.2],[-168,-345,.62]])inst.rock.push([x,s>1?-34:-46,z,[86*s,62*s,80*s],x*.01]);
 }
 /** edges you should not walk over by accident: a balustrade that can be jumped */
 const rail=(a,b,set='all',h=1.05)=>{const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(1,Math.round(L/26));for(let i=0;i<n;i++){const p=a.map((v,k)=>lerp(v,b[k],i/n)),q=a.map((v,k)=>lerp(v,b[k],(i+1)/n));g((p[0]+q[0])/2,(p[2]+q[2])/2,set).rail(p,q,h)}
  const s=Math.abs(b[1]-a[1])>.1?Math.max(1,Math.ceil(L/1.2)):1;if(Math.min(Math.abs(b[0]-a[0]),Math.abs(b[2]-a[2]))<.05)for(let i=0;i<s;i++){const p=a.map((v,k)=>lerp(v,b[k],i/s)),q=a.map((v,k)=>lerp(v,b[k],(i+1)/s));S3(set,Math.min(p[0],q[0])-.17,Math.min(p[1],q[1])-.4,Math.min(p[2],q[2])-.17,Math.max(p[0],q[0])+.17,Math.max(p[1],q[1])+h+.1,Math.max(p[2],q[2])+.17)}else{const nx=-(b[2]-a[2])/L*.17,nz=(b[0]-a[0])/L*.17;SP(set,[[a[0]+nx,a[2]+nz],[b[0]+nx,b[2]+nz],[b[0]-nx,b[2]-nz],[a[0]-nx,a[2]-nz]],Math.min(a[1],b[1])-.4,Math.max(a[1],b[1])+h+.1)}};
 /** steps that are drawn and stood on (each shows only its own tread and riser: stone hidden inside stone still costs its full price); the ground itself is the smooth slope */
-function steps(b,x0,x1,z0,z1,y0,y1,col=c.stone){const n=Math.round((y1-y0)/.24);for(let i=0;i<n;i++){const a=lerp(z0,z1,i/n),e=lerp(z0,z1,(i+1)/n),y=lerp(y0,y1,(i+.62)/n);if(e<a)b.box(x0,y0-.3,e,x1,y,a,col,m.pave,0,'btns').box(x0,i?lerp(y0,y1,(i-.38)/n):y0-.3,e,x1,y,a,col,m.pave,0,'bnew');else b.box(x0,y0-.3,a,x1,y,e,col,m.pave,0,'btns').box(x0,i?lerp(y0,y1,(i-.38)/n):y0-.3,a,x1,y,e,col,m.pave,0,'bsew')}}
+function steps(b,x0,x1,z0,z1,y0,y1,col=c.stone){
+ const n=Math.round((y1-y0)/.24),royal=x1-x0===2*STAIR.w;
+ // Split each tread and riser at the inlays, so the runner casts no
+ // extra layer of shadows and cannot shimmer from the far end of the road.
+ const strips=royal?[
+  [x0,-7.5,col,m.pave],[-7.5,-7.28,c.gold,m.gold],[-7.28,-4.4,c.cream,m.marble],
+  [-4.4,-4.12,c.gold,m.gold],[-4.12,-3.7,c.blue,m.marble],[-3.7,-3.58,c.gold,m.gold],
+  [-3.58,3.58,c.red,m.cloth],[3.58,3.7,c.gold,m.gold],[3.7,4.12,c.blue,m.marble],
+  [4.12,4.4,c.gold,m.gold],[4.4,7.28,c.cream,m.marble],[7.28,7.5,c.gold,m.gold],[7.5,x1,col,m.pave]
+ ]:[[x0,x1,col,m.pave]];
+ let prev=y0;
+ for(let i=0;i<n;i++){
+  const a=lerp(z0,z1,i/n),e=lerp(z0,z1,(i+1)/n),y=i===n-1?y1:lerp(y0,y1,(i+.62)/n);
+  const lo=Math.min(a,e),hi=Math.max(a,e);
+  b.box(x0,y0,lo,x1,y,hi,col,m.wall,0,'btns');
+  for(const [l,r,c0,k] of strips){
+   const u=e<a?l:r,v=e<a?r:l;
+   b.quad([l,y,hi],[r,y,hi],[r,y,lo],[l,y,lo],c0,k);
+   b.quad([u,prev,a],[v,prev,a],[v,y,a],[u,y,a],c0,k)
+  }
+  prev=y
+ }
+}
 
 // ---- the outer wall ----
 function* wall(){const seg=3*PI/180,Wi=RW,Wo=RW+12,P=(a,r)=>[Math.sin(a)*r,WC+Math.cos(a)*r];
@@ -125,18 +169,39 @@ function* wall(){const seg=3*PI/180,Wi=RW,Wo=RW+12,P=(a,r)=>[Math.sin(a)*r,WC+Ma
     {const A=P(a0,Wo-1),B=P(a1,Wo-1),D=P(a1,Wo+.2),E=P(a0,Wo+.2);SP(set,[A,B,D,E],H-.5,H+1);for(const t of[.06,.56])SP(set,[P(lerp(a0,a1,t),Wo-1),P(lerp(a0,a1,t+.3),Wo-1),P(lerp(a0,a1,t+.3),Wo+.2),P(lerp(a0,a1,t),Wo+.2)],H+1,H+2.6)}
     // blind arches along the inner face
     b.at(...[(ip[0]+iq[0])/2,Y.gate,(ip[1]+iq[1])/2],am+PI);const h={x:0,w:6.4,h:13.5};b.trim(h,.02,c.stone,0,.7,.5);b.trim(h,.4,c.gold,m.gold,.16,.18);b.pane(h,.03,c.dark,0);b.pane({x:0,w:1.5,h:4.4,y:5},.1,c.gold,m.glass,1);b.trim({x:0,w:1.5,h:4.4,y:5},.08,c.gold,m.gold,.2,.12);b.row('corbel',[-6,H-Y.gate-4.95,0],[6,H-Y.gate-4.95,0],1.5,1.7);if(i%2)b.banner(0,11.4,.62,2,6.6,i%4?c.blue:c.red);b.home()}
-   SP(set,[ip,iq,lq,lower],-30,H)}}
+   SP(set,[ip,iq,lq,lower],Y.gate-6,Y.gate+7);SP(set,[ip,iq,oq,op],Y.gate+7,H)}}
  // towers on the outer side
  for(const d of[-50,-34,-18,18,34,50]){yield;const a=d*PI/180,[x,z]=P(a,RW+17),b=g(x,z),bk=d===-34;const T0=bk?['gold','broke']:['all'];b.lathe(x,z,[[10,-6],[9,10],[8.6,30]],20,c.stone,0,9);for(const set of T0){const q=g(x,z,set),t=set==='broke'?43:56;q.lathe(x,z,[[8.6,30],[8.6,t]],20,c.stone,0,9);if(set!=='broke'){q.lathe(x,z,[[8.6,50.4],[9.0,50.8],[9.0,52],[8.6,52.2]],20,c.gold,m.knot,-9);q.lathe(x,z,[[8.6,54],[10,56],[10,58.2],[9.2,58.2]],20,c.stone,0,9);q.lathe(x,z,[[10.6,57.6],[7,66],[3.4,78],[.4,97]],20,c.slate,m.roof,8);q.lathe(x,z,[[10.7,57.4],[10.8,57.9]],20,c.gold,m.gold);q.lathe(x,z,[[.42,96],[.7,97],[.1,104]],8,c.gold,m.gold);for(let k=0;k<8;k++){const w=k*PI/4;q.at(x+Math.sin(w)*8.55,44,z+Math.cos(w)*8.55,w);const h={x:0,w:1.7,h:4.6,y:0};q.pane(h,.12,c.gold,m.glass);q.trim(h,.08,c.gold,m.gold,.28,.22);q.home()}}else for(let k=0;k<16;k++){const w=R()*6.28,s=1+R()*2;q.at(x+Math.cos(w)*7.4,43+R()*2,z+Math.sin(w)*7.4,w,1,R(),R()).box(-s,-s,-s*.7,s,s,s*.7,c.stone,m.rubble,0,'');q.home()}SP(set,round(x,z,9,12),-20,t+(set==='broke'?0:2));if(set!=='broke')SP(set,round(x,z,4.5,8),58,80)}}
  for(const s of[-1,1]){const [x,z]=P(s*62*PI/180,RW+5),b=g(x,z);b.lathe(x,z,[[14,-20],[12.6,10],[12,41],[13.4,43.4],[13.4,46],[12.4,46]],24,c.stone,0,12.4);b.prism(round(x,z,13,24),45,46,c.pave,m.pave);b.lathe(x,z,[[12.1,37],[12.5,37.4],[12.5,38.6],[12.1,39]],24,c.gold,m.knot,-12.4);SP('all',round(x,z,12.6,16),-30,46);for(let k=0;k<12;k++){const w=k*PI/6;b.at(x+Math.cos(w)*12.7,46,z+Math.sin(w)*12.7,-w).box(-.5,0,-1.4,.5,1.7,1.4,c.stone,0).home()}fires.push([x,47.2,z,3.2,5]);b.lathe(x,z,[[.6,46],[.5,46.6],[2.1,47.5],[2.2,47.8],[1.7,47.6],[0,47.1]],14,c.gold,m.gold)}
  yield;// the gatehouse
  const b=g(0,180),W=48,z0=168,z1=192,ar={x:0,w:12,h:18.5};for(const [z,q] of[[z1,0],[z0,PI]]){b.at(0,Y.gate,z,q);b.arches(W,Y.walk-Y.gate,.9,[ar,{x:-16.2,w:3,h:9,y:4},{x:16.2,w:3,h:9,y:4}],c.stone,0,0,0,-.9);b.trim(ar,.02,c.gold,m.gold,.9,.45);b.trim({x:0,w:14.4,h:19.7},.02,c.stone,0,.7,.25);for(const x of[-16.2,16.2]){b.pane({x,w:3,h:9,y:4},-.4,c.gold,m.glass);b.trim({x,w:3,h:9,y:4},0,c.gold,m.gold,.35,.2)}b.box(-W/2-.3,17.6,0,W/2+.3,18.8,.35,c.gold,m.knot,Y.gate+17.6,'n');for(const x of[-10,10]){b.box(x-1,0,0,x+1,21,.9,c.stone,0);b.box(x-1.2,20.6,-.1,x+1.2,21.4,1.1,c.gold,m.gold)}b.crest(0,20.3,.5,1.3);b.banner(-13,17.2,.5,2.6,10);b.banner(13,17.2,.5,2.6,10);b.home()}
- b.quad([-6,Y.gate,z0],[-6,Y.gate,z1],[-6,Y.gate+12.5,z1],[-6,Y.gate+12.5,z0],c.stone,0);b.quad([6,Y.gate,z1],[6,Y.gate,z0],[6,Y.gate+12.5,z0],[6,Y.gate+12.5,z1],c.stone,0);for(let i=0;i<10;i++){const a0=i/10*PI,a1=(i+1)/10*PI;b.quad([Math.cos(a1)*6,Y.gate+12.5+Math.sin(a1)*6,z0],[Math.cos(a0)*6,Y.gate+12.5+Math.sin(a0)*6,z0],[Math.cos(a0)*6,Y.gate+12.5+Math.sin(a0)*6,z1],[Math.cos(a1)*6,Y.gate+12.5+Math.sin(a1)*6,z1],c.gold,i%2?m.gold:0)}
- b.quad([-24,Y.walk,z1],[24,Y.walk,z1],[24,Y.walk,z0],[-24,Y.walk,z0],c.pave,m.pave);for(const s of[-1,1])b.quad(...(s>0?[[24,-6,z1],[24,-6,z0],[24,Y.walk,z0],[24,Y.walk,z1]]:[[-24,-6,z0],[-24,-6,z1],[-24,Y.walk,z1],[-24,Y.walk,z0]]),c.stone,0);b.quad([-24,-6,z1],[24,-6,z1],[24,Y.gate,z1],[-24,Y.gate,z1],c.stone,0);
- S3('all',-24,-30,z0,-6,Y.walk,z1);S3('all',6,-30,z0,24,Y.walk,z1);S3('all',-6,Y.gate+18.4,z0,6,Y.walk,z1);S3('all',-6,Y.gate+15.6,z0,-3.6,Y.walk,z1);S3('all',3.6,Y.gate+15.6,z0,6,Y.walk,z1);S3('all',-6,-30,z0,6,Y.gate,z1);
+ // Reveal faces point into the passage. The shell has no open backs.
+ for(const s of[-1,1]){
+  const x=s*6;
+  b.box(x,Y.gate,z0+.9,s*24,Y.gate+12.5,z1-.9,c.stone,m.wall,0,s<0?'btwns':'btens');
+  for(const z of[171,180,189]){
+   b.box(x-s*.23,Y.gate,z-.42,x,Y.gate+12.5,z+.42,c.pale,m.marble);
+   S3('all',x-s*.23,Y.gate,z-.42,x,Y.gate+12.5,z+.42);
+   b.box(x-s*.28,Y.gate+1,z-.45,x,Y.gate+2,z+.45,c.gold,m.knot,Y.gate+1);
+  }
+ }
+ for(let i=0;i<10;i++){const a0=i/10*PI,a1=(i+1)/10*PI;b.quad([Math.cos(a1)*6,Y.gate+12.5+Math.sin(a1)*6,z0],[Math.cos(a0)*6,Y.gate+12.5+Math.sin(a0)*6,z0],[Math.cos(a0)*6,Y.gate+12.5+Math.sin(a0)*6,z1],[Math.cos(a1)*6,Y.gate+12.5+Math.sin(a1)*6,z1],c.gold,i%2?m.gold:0)}
+ b.quad([-24,Y.walk,z1],[24,Y.walk,z1],[24,Y.walk,z0],[-24,Y.walk,z0],c.pave,m.pave);for(const s of[-1,1])b.quad(...(s>0?[[24,-6,z1],[24,-6,z0],[24,Y.walk,z0],[24,Y.walk,z1]]:[[-24,-6,z0],[-24,-6,z1],[-24,Y.walk,z1],[-24,Y.walk,z0]]),c.stone,0);b.quad([-24,-6,z1],[24,-6,z1],[24,Y.gate-5,z1],[-24,Y.gate-5,z1],c.stone,0);
+ S3('all',-24,-30,z0,-6,Y.walk,z1);S3('all',6,-30,z0,24,Y.walk,z1);
+ for(let i=-12;i<12;i++){
+  const x=i*.5;
+  S3('all',x,Y.gate+12.5+Math.sqrt(36-(x+.25)**2),z0,x+.5,Y.walk,z1)
+ }
+ S3('all',-6,-30,z0,6,Y.gate,z1);
  for(let x=-22;x<=22;x+=4){if(Math.abs(x)<1)continue;b.box(x-1.2,Y.walk,z1-1,x+1.2,Y.walk+2.4,z1+.2,c.stone,0);b.box(x-1.35,Y.walk+2.4,z1-1.15,x+1.35,Y.walk+2.62,z1+.35,c.gold,m.gold,0,'')}b.box(-24,Y.walk,z1-1,24,Y.walk+1,z1+.2,c.stone,0);S3('all',-24,Y.walk,z1-1,24,Y.walk+1,z1+.2);rail([-24,Y.walk,z0+.2],[24,Y.walk,z0+.2]);
  // two gate towers with gold crowns and dragons
- for(const s of[-1,1]){yield;const x=s*24,z=193;b.taper(x,z,8,8,7.2,7.2,-20,62,c.stone,0);b.box(x-7.7,50,z-7.7,x+7.7,51.2,z+7.7,c.gold,m.knot,50,'');b.taper(x,z,7.2,7.2,8.6,8.6,60,62.6,c.stone,0);b.box(x-8.6,62.6,z-8.6,x+8.6,64,z+8.6,c.stone,0);b.taper(x,z,9.2,9.2,.3,.3,64,92,c.slate,m.roof);for(const [q,w] of[[s>0?1:3,0],[0,1],[2,1]]){b.at(x,Y.walk,z,q*PI/2);const h={x:0,w:2.4,h:9,y:2.6};b.pane(h,7.66,c.gold,m.glass);b.trim(h,7.6,c.gold,m.gold,.4,.35);b.crest(0,17.7,7.75,1.5);b.home()}for(const [X,Z] of[[-1,1],[1,1],[1,-1],[-1,-1]])b.dragon(x+X*8.6,62.6,z+Z*8.6,X*.707,Z*.707,1.3);b.taper(x,z,.35,.35,0,0,92,102,c.gold,m.gold);S3('all',x-7.6,-20,z-7.6,x+7.6,63,z+7.6);S3('all',x-4.4,63,z-4.4,x+4.4,78,z+4.4)}
+ for(const s of[-1,1]){yield;const x=s*24,z=193;b.taper(x,z,8,8,7.2,7.2,-20,62,c.stone,0);b.box(x-7.7,50,z-7.7,x+7.7,51.2,z+7.7,c.gold,m.knot,50,'');b.taper(x,z,7.2,7.2,8.6,8.6,60,62.6,c.stone,0);b.box(x-8.6,62.6,z-8.6,x+8.6,64,z+8.6,c.stone,0);b.taper(x,z,9.2,9.2,.3,.3,64,92,c.slate,m.roof);for(const [q,w] of[[s>0?1:3,0],[0,1],[2,1]]){b.at(x,Y.walk,z,q*PI/2);const h={x:0,w:2.4,h:9,y:2.6};b.pane(h,7.66,c.gold,m.glass);b.trim(h,7.6,c.gold,m.gold,.4,.35);b.crest(0,17.7,7.75,1.5);b.home()}for(const [X,Z] of[[-1,1],[1,1],[1,-1],[-1,-1]])b.dragon(x+X*8.6,62.6,z+Z*8.6,X*.707,Z*.707,1.3);b.taper(x,z,.35,.35,0,0,92,102,c.gold,m.gold);b.taper(x,z,5.4,5.4,8,8,-68,-20,c.dark,m.wall);
+  b.box(x-8.4,-20,z-8.4,x+8.4,-18.4,z+8.4,c.gold,m.knot,-20,'');
+  S3('all',x-7.6,-35,z-7.6,x+7.6,64,z+7.6);
+  for(let j=0;j<14;j++){
+   const r=lerp(9.2,.3,(j+.5)/14);
+   S3('all',x-r,64+j*2,z-r,x+r,66+j*2,z+r)
+  }}
  // the doors: open wide before the fall, one torn off after it
  const door=(k,x,z,ry,tilt=0)=>{k.at(x,Y.gate,z,ry,1,tilt);k.box(0,0,-.25,5.8,12.4,.25,c.deep,m.gold,0,'');for(const f of[-.3,.3])for(let i=0;i<4;i++)k.box(.3,1+i*3,f-.05,5.5,2.2+i*3,f+.05,c.gold,m.knot,Y.gate+1+i*3,'');k.home()};
  door(g(0,180),-5.9,z0-.6,PI*.5+.35);S3('all',-8.6,Y.gate,z0-6.2,-6,Y.gate+12.4,z0);door(g(0,180,'gold'),5.9,z0-.6,PI*.5-.35);door(g(0,180,'heal'),5.9,z0-.6,PI*.5-.35);S3('alive',6,Y.gate,z0-6.2,8.6,Y.gate+12.4,z0);door(g(0,180,'fall'),2,z0-9,.5,-PI/2+.06);
@@ -148,18 +213,88 @@ function* wall(){const seg=3*PI/180,Wi=RW,Wo=RW+12,P=(a,r)=>[Math.sin(a)*r,WC+Ma
 // ---- bridges ----
 function* bridges(){
  // the rainbow bridge
- {const b=g(0,246),y=Y.gate;for(let i=0;i<4;i++){const a=192+i*27,e=a+27,q=g(0,a+13);q.quad([-7,y,e],[7,y,e],[7,y,a],[-7,y,a],C('#ffffff'),m.rainbow);q.quad([-7.6,y-1.2,a],[7.6,y-1.2,a],[7.6,y-1.2,e],[-7.6,y-1.2,e],C('#ffffff'),m.rainbow);for(const s of[-1,1]){q.box(s*7,y-1.4,a,s*7.8,y+.25,e,c.gold,m.gold,0,'');q.tube(Array.from({length:9},(_,k)=>[s*6.2,y-1.4-10*Math.pow(Math.abs(k/4-1),2.2),a+27*k/8]),.7,8,c.silver,m.silver);S3('all',s*7,y-.5,a,s*7.8,y+1.1,e);rail([s*7.4,y+.2,a],[s*7.4,y+.2,e],'all',.9);for(const z of[a,a+13.5])lamps.push([s*7.4,y+.2,z,.8])}}S3('all',-7.8,y-1.4,191,7.8,y,302);}
+ {const b=g(0,246),y=Y.gate;for(let i=0;i<4;i++){const a=192+i*27,e=i===3?LANDING[0][1]:a+27,q=g(0,a+13);q.quad([-7,y,e],[7,y,e],[7,y,a],[-7,y,a],C('#ffffff'),m.rainbow);q.quad([-7.6,y-1.2,a],[7.6,y-1.2,a],[7.6,y-1.2,e],[-7.6,y-1.2,e],C('#ffffff'),m.rainbow);for(const s of[-1,1]){q.box(s*7,y-1.4,a,s*7.8,y+.25,e,c.gold,m.gold,0,'');q.tube(Array.from({length:9},(_,k)=>[s*6.2,y-1.4-10*Math.pow(Math.abs(k/4-1),2.2),lerp(a,e,k/8)]),.7,8,c.silver,m.silver);S3('all',s*7,y-.5,a,s*7.8,y+1.1,e);rail([s*7.4,y+.2,a],[s*7.4,y+.2,e],'all',.9);for(const z of[a,(a+e)/2])lamps.push([s*7.4,y+.2,z,.8]);
+   q.beam([s*7.84,y-.55,a],[s*7.84,y-.55,e],.12,c.teal,m.teal,1.2);
+   // Vertical ties connect the silver ribs to the deck.
+   for(let j=0;j<8;j++){
+    const z=lerp(a,e,j/8),low=y-1.4-10*Math.pow(Math.abs(j/4-1),2.2);
+    q.beam([s*6.2,low,z],[s*6.2,y-1.2,z],j?.26:.62,c.gold,m.gold);
+    if(!j){
+     q.ball(s*6.2,low,z,1.1,1.25,1.1,c.gold,m.gold,0,12,8);
+     q.taper(s*6.2,z,.04,.04,.8,.8,low-3.6,low-.6,c.teal,m.teal,.65)
+    }
+   }
+   q.beam([s*6.2,y-11.4,a],[0,y-11.4,a],.54,c.gold,m.gold)}}S3('all',-7.8,y-1.4,192,7.8,y,LANDING[0][1]);}
  yield;// the white bridge down to the lower courts: three arches over the gap
  const za=58,zb=-42,h=z=>lerp(Y.court,Y.gate,(z-zb)/(za-zb));slope('all',-7,zb,0,za,'z',Y.court,Y.gate);const gap=z=>z<26&&z>6;slope('all',0,zb,7,6,'z',Y.court,h(6));slope('all',0,26,7,za,'z',h(26),Y.gate);slope('gold',0,6,7,26,'z',h(6),h(26));
- for(let i=0;i<50;i++){if(i%10===0)yield;const a=zb+i*2,e=a+2,mid=a+1;for(const s of[-1,1]){const set=s>0&&gap(mid)?'gold':'all',q=g(s*2,mid,set);const x0=s<0?-7:0,x1=s<0?0:7;q.quad([x0,h(a),a],[x0,h(e),e],[x1,h(e),e],[x1,h(a),a],c.cream,m.marble);const t=((mid-zb)%33.34)/33.34,u=(z)=>{const f=((z-zb)/33.34)%1.00001,w=(f-.5)*2;return 15.5*(1-Math.sqrt(Math.max(0,1-Math.pow(Math.min(.97,Math.abs(w)),2.4))))+1.3};
-   const da=u(a+.001),de=u(e-.001);const X=s*7;const v=[[X,h(a)-da,a],[X,h(e)-de,e],[X,h(e),e],[X,h(a),a]];s<0?q.quad(v[0],v[1],v[2],v[3],c.cream,0):q.quad(v[1],v[0],v[3],v[2],c.cream,0);q.quad([x0,h(a)-da,a],[x1,h(a)-da,a],[x1,h(e)-de,e],[x0,h(e)-de,e],c.pale,0);S3(set,x0,h(a)-1.4,a,x1,h(a)+.02,e);q.box(s*7,h(mid)-.85,a,s*7.25,h(mid)-.25,e,c.gold,m.gold,0,'')}
+ for(let i=0;i<50;i++){if(i%10===0)yield;const a=zb+i*2,e=a+2,mid=a+1;for(const s of[-1,1]){const set=s>0&&gap(mid)?'gold':'all',q=g(s*2,mid,set);const x0=s<0?-7:0,x1=s<0?0:7;q.quad([x0,h(a),a],[x0,h(e),e],[x1,h(e),e],[x1,h(a),a],c.cream,m.marble);
+   const inlay=(x,z,u,w,r,col,k)=>q.beam([s*x,h(z)+.015,z],[s*u,h(w)+.015,w],r,col,k);
+   const d=Math.abs(i%4-2),f=Math.abs((i+1)%4-2);
+   inlay(.12+d*1.18,a,.12+f*1.18,e,.11,c.gold,m.gold);
+   inlay(.12+d*.79,a,.12+f*.79,e,.09,c.deep,m.gold);
+   inlay(.12+d*.42,a,.12+f*.42,e,.08,c.teal,m.teal);
+   // The arch springs from the pier cap. Use identical samples on either
+   // side of a joint, including the cut faces of the damaged eastern span.
+   const depth=z=>{
+    const t=Math.abs(((z-zb)*3/100)%1-.5)*2;
+    return 1.55+10.6*(1-Math.sqrt(Math.max(0,1-t*t)));
+   };
+   const ya=h(a),ye=h(e),ua=ya-depth(a),ue=ye-depth(e),X=s*7;
+   const band=(x,u,v,r,t,col,k)=>{
+    const A=[x,u,a],B=[x,v,e],C=[x,t,e],D=[x,r,a];
+    if(s<0)q.quad(A,B,C,D,col,k);else q.quad(B,A,D,C,col,k)
+   };
+   band(X,ua,ue,ya,ye,c.cream,m.wall);
+   q.quad([x0,ua,a],[x1,ua,a],[x1,ue,e],[x0,ue,e],c.pale,m.marble);
+   band(s*7.03,ua,ue,ua+.48,ue+.48,c.gold,m.gold);
+   band(s*7.04,ya-.93,ye-.93,ya-.28,ye-.28,c.deep,m.gold);
+   q.beam([X,ya-.12,a],[X,ye-.12,e],.22,c.gold,m.gold);
+   // Two brass fillets and a dark marble border set into the deck.
+   const stripe=(x,w,dy,col,k)=>{
+    const l=s*x-w,r=s*x+w;
+    q.quad([l,ya+dy,a],[l,ye+dy,e],[r,ye+dy,e],[r,ya+dy,a],col,k)
+   };
+   stripe(5.52,.57,.012,c.blue,m.marble);
+   for(const x of[4.94,6.10])stripe(x,.08,.02,c.gold,m.gold);
+   if(i%2===0){q.beam([s*5.52,ya+.04,a],[s*5.95,ya+.16,mid],.085,c.gold,m.gold)
+    q.beam([s*5.95,ya+.16,mid],[s*5.52,ye+.04,e],.085,c.gold,m.gold)}
+   if(gap(mid)){
+    if(s<0)g(0,mid,'broke').quad([0,ue,e],[0,ua,a],[0,ya,a],[0,ye,e],c.stone,m.wall);
+    if(s>0&&(a===6||e===26)){
+     const z=a===6?a:e,u=a===6?ua:ue,l=a===6?0:7,r=7-l;
+     g(0,z,'broke').quad([l,u,z],[r,u,z],[r,h(z),z],[l,h(z),z],c.stone,m.wall)
+    }
    }
- for(const s of[-1,1])for(let i=0;i<5;i++){const a=zb+i*20,e=a+20;yield;const lost=s>0&&(i===2||i===3);for(const set of lost?['gold']:['all'])rail([s*6.8,h(a),a],[s*6.8,h(e),e],set);if(lost)rail([s*6.8,h(a+(i===2?0:8)),a+(i===2?0:8)],[s*6.8,h(i===2?a+8:e),i===2?a+8:e],'broke')}
- for(const s of[-1,1])for(const z of[52,18.6,-14.7,-40]){if(s>0&&z===18.6){lamps.push([6.8,h(z)+1,z,.8,'gold']);continue}lamps.push([s*6.8,h(z)+1,z,.8])}
- {const q=g(0,10);for(const z of[-8.66,24.7]){for(const w of[-6.4,6.4])q.taper(w*.0,z,7.6,2.2,9,4.2,-75,h(z)-16,c.stone,0)}q.taper(0,-8.66,9,4.4,7.4,2,-80,h(-8.66)-13,c.cream,0);q.taper(0,24.7,9,4.4,7.4,2,-80,h(24.7)-13,c.cream,0)}
+   S3(set,x0,Math.max(ua,ue),a,x1,ya,e)
+  }}
+ for(const s of[-1,1]){
+  for(const [a,e] of [[zb,6],[6,26],[26,za]]){
+   yield;rail([s*6.8,h(a),a],[s*6.8,h(e),e],s>0&&a===6?'gold':'all')
+  }
+  for(const z of[52,18.6,-14.7,-40])lamps.push([s*6.8,h(z)+1,z,.8,s>0&&z===18.6?'gold':'all'])
+ }
+ for(const z of[zb+100/3,zb+200/3]){
+  const q=g(0,z),cap=h(z)-6.5;
+  q.taper(0,z,8.2,4,6.5,2.4,-80,cap,c.stone,m.wall);
+  q.taper(0,z,6.5,2.4,7.65,3.25,cap-.7,cap+.4,c.pale,m.marble);
+  q.box(-7.75,cap+.4,z-3.35,7.75,cap+.95,z+3.35,c.gold,m.gold,0,'');
+  q.box(-7.4,cap+.95,z-2.65,7.4,cap+1.35,z+2.65,c.pale,m.marble,0,'');
+  S3('all',-6.5,-80,z-2.4,6.5,cap+1.35,z+2.4);
+  for(const s of[-1,1]){
+   q.at(s*6.85,cap,z,s*PI/2);
+   q.taper(0,0,1.8,.65,1.12,.54,-42,.2,c.pale,m.marble);
+   q.box(-.76,-20,.62,.76,-1,.71,c.deep,m.gold,0,'');
+   q.crest(0,-3,.82,1.35);q.home()
+  }
+ }
  for(let k=0;k<16;k++){const s=.4+R()*1.3,z=5+R()*22,q=g(5,z,'broke');q.at(R()*2-1.2+.9,h(z)+s*.3,z,R()*6,1,R(),R()).box(-s*.7,-s*.4,-s*.5,s*.7,s*.4,s*.5,c.cream,m.rubble,0,'')}
  // footbridges over the avenue
- for(const z of[-113,-168]){yield;const x0=AV+.2,top=x=>Y.ter+3*Math.cos(clamp(x/x0,-1,1)*PI/2);const n=16;for(let i=0;i<n;i++){const a=-x0+2*x0*i/n,e=-x0+2*x0*(i+1)/n,ya=top(a),ye=top(e),mid=z<-150&&i>5&&i<13,set=mid?'gold':'all',b=g(0,z,set),un=x=>Y.ter+3*Math.cos(clamp(x/x0,-1,1)*PI/2)-1-3.9*Math.pow(Math.abs(x/x0),2.6);b.quad([a,ya,z+2.2],[e,ye,z+2.2],[e,ye,z-2.2],[a,ya,z-2.2],c.pave,m.pave);b.quad([a,un(a),z-2.2],[e,un(e),z-2.2],[e,un(e),z+2.2],[a,un(a),z+2.2],c.stone,0);b.quad([a,un(a),z+2.2],[e,un(e),z+2.2],[e,ye,z+2.2],[a,ya,z+2.2],c.stone,0);b.quad([e,un(e),z-2.2],[a,un(a),z-2.2],[a,ya,z-2.2],[e,ye,z-2.2],c.stone,0);S3(set,a,Math.min(ya,ye)-1.3,z-2.2,e,(ya+ye)/2,z+2.2);
+ for(const z of[...CROSSINGS].reverse()){yield;const x0=AV,top=x=>Y.ter+3*Math.cos(clamp(x/x0,-1,1)*PI/2);const n=16;for(let i=0;i<n;i++){const a=-x0+2*x0*i/n,e=-x0+2*x0*(i+1)/n,ya=top(a),ye=top(e),mid=z<-150&&i>5&&i<13,set=mid?'gold':'all',b=g(0,z,set),un=x=>Y.ter+3*Math.cos(clamp(x/x0,-1,1)*PI/2)-1-3.9*Math.pow(Math.abs(x/x0),2.6);b.quad([a,ya,z+2.2],[e,ye,z+2.2],[e,ye,z-2.2],[a,ya,z-2.2],c.pave,m.pave);b.quad([a,un(a),z-2.2],[e,un(e),z-2.2],[e,un(e),z+2.2],[a,un(a),z+2.2],c.stone,0);b.quad([a,un(a),z+2.2],[e,un(e),z+2.2],[e,ye,z+2.2],[a,ya,z+2.2],c.stone,0);b.quad([e,un(e),z-2.2],[a,un(a),z-2.2],[a,ya,z-2.2],[e,ye,z-2.2],c.stone,0);S3(set,a,Math.max(un(a),un(e)),z-2.2,e,Math.min(ya,ye),z+2.2);
+   slope(set,a,z-2.2,e,z+2.2,'x',ya,ye);
+   if(z<-150&&(i===5||i===13)){
+    const x=i===5?e:a,d=i===5?2.2:-2.2;
+    g(x,z,'broke').quad([x,un(x),z+d],[x,un(x),z-d],[x,top(x),z-d],[x,top(x),z+d],c.stone,m.wall)
+   }
    for(const w of[-1,1]){rail([a,ya,z+w*2.1],[e,ye,z+w*2.1],set);b.beam([a,un(a)+.2,z+w*2.3],[e,un(e)+.2,z+w*2.3],.35,c.gold,m.gold)}}
   if(z<-150)for(let k=0;k<26;k++){const s=.4+R()*1.5,x=R()*15-6,Z=z+(R()-.5)*7,q=g(x,Z,'broke');q.at(x,Y.court+s*.35,Z,R()*6,1,R(),R()).box(-s,-s*.5,-s*.7,s,s*.5,s*.7,R.c(.8)?c.stone:c.gold,R.c(.8)?m.rubble:m.gold,0,'').home();if(s>1)S3('broke',x-s*.8,Y.court-1,Z-s*.7,x+s*.8,Y.court+s*.8,Z+s*.7)}
   const b=g(0,z,z<-150?'gold':'all');b.at(0,top(0)-.2,z+2.35).crest(0,0,0,.95);b.at(0,top(0)-.2,z-2.35,PI).crest(0,0,0,.95);b.home()}
@@ -192,7 +327,7 @@ function* villa(cx,cz,q,w,d,o={}){const y=o.y??Y.ter,fr=frame(cx,y,cz,q),b=fr.b(
    /* small windows in the roof, and a chimney */if(side)for(const s of[-1,1]){const X=s*w*.375,zf=d/2*.62,yy=H+rise*(1-zf/(d/2));r.box(X-.85,yy-.6,zf-2.2,X+.85,yy+1.5,zf,c.pale,0,0,'');const dw={x:X,w:1,h:1.35,y:.1};r.pane(dw,zf+.02,c.gold,m.glass,0,yy);r.trim(dw,zf,c.gold,m.cast,.12,.12,yy);for(const q of[-1,1]){const A=[X+q*1.15,yy+1.25,zf+.35],B=[X+q*1.15,yy+1.25,zf-3],E=[X,yy+2.6,zf-3],F3=[X,yy+2.6,zf+.35];q>0?r.quad(A,B,E,F3,c.slate,m.roof):r.quad(B,A,F3,E,c.slate,m.roof);r.beam(A,F3,.2,c.gold,m.cast,.9)}r.tri([X-.85,yy+1.5,zf],[X+.85,yy+1.5,zf],[X,yy+2.5,zf],c.pale,0);r.beam([X,yy+2.55,zf+.3],[X,yy+3.3,zf+.45],.14,c.gold,m.cast,.9)}
    {const X=w*.30,Z=-d*.16,t=H+rise+1.9;r.box(X-.75,H+rise*.5,Z-.75,X+.75,t,Z+.75,c.stone,0,0,'');r.box(X-.95,t-.5,Z-.95,X+.95,t-.2,Z+.95,c.gold,m.cast,.8,'');r.box(X-.9,t-.2,Z-.9,X+.9,t+.1,Z+.9,c.stone,0,0,'');for(const q of[-.35,.35])r.cyl(X+q,t+.1,t+.75,Z,.2,.16,8,c.deep,m.cast,.6)}
    r.beam([0,gy+gr+.08,zb],[0,gy+gr+.08,gz],.38,c.gold,m.gold);const fz=z1+.9;r.box(-gw/2,H-.4,z1-3,gw/2,gy,fz,c.pale,0,0,'');r.tri([-gw/2,gy,fz],[gw/2,gy,fz],[0,gy+gr-.2,fz],c.pale,0);r.crest(0,gy+gr*.36,fz+.05,gw*.15);r.beam([-gw*.36,gy+.2,fz+.1],[gw*.36,gy+.2,fz+.1],.3,c.gold,m.gold);for(const s of[-1,1])r.beam([s*gw*.36,gy+.2,fz+.1],[0,gy+gr*.72,fz+.1],.22,c.gold,m.gold);const wn={x:0,w:gw*.3,h:1.5,y:-.0};r.dragon(0,gy+gr,gz,0,1,1.05);
-   for(let k=0;k<4;k++){const e=d/2*(1-(k+.5)/4)+.6;fr.box(set,x0-.9,H+rise*k/4,-e,x1+.9,H+rise*(k+1)/4-.3,e)}fr.box(set,-gw/2,H,z1-3,gw/2,gy+gr*.35,fz)}
+   roofSolids(fr,set,x1+.9,d/2,H,rise);fr.box(set,-gw/2,H,z1-3,gw/2,gy+gr*.35,fz)}
  if(broken){const r=fr.b('broke');for(let i=0;i<9;i++){const x=lerp(x0,x1,(i+.5)/9),k=.35+R()*.65;for(const s of[-1,1]){const e=s*(d/2+.8);r.beam([x,H-.4,e],[x+R()-.5,H+rise*k,e*(1-k)],.3,c.dwood,m.wood)}if(R()<.6)r.beam([x,H+rise*k*.6,(d/2+.8)*(1-k*.6)],[x+w/9,H+rise*(k*.6+.05),(d/2+.8)*(1-k*.6)],.2,c.dwood,m.wood)}r.tri([x0,H,z0],[x0,H,z1],[x0,H+rise*.6,z0*.3],c.pale,0);r.tri([x1,H,z1],[x1,H,z0],[x1,H+rise*.45,.3*z0],c.pale,0);r.home();if(o.burn!==false){const p=fr.put(0,H,0);fires.push([p[0],p[1],p[2],5,8,'fall'])}}
  yield;// some have a tower
  if(o.tower){const tx=x0+4.6,tz=z0+4.4,th=o.tower;b.box(tx-3.4,H,tz-3.4,tx+3.4,th-6,tz+3.4,c.pale,0,0,'');for(const [sx,sz] of[[-1,-1],[1,-1],[1,1],[-1,1]]){b.box(tx+sx*3.4-.6,H,tz+sz*3.4-.6,tx+sx*3.4+.6,th-4,tz+sz*3.4+.6,c.stone,0);b.taper(tx+sx*3.4,tz+sz*3.4,.7,.7,.05,.05,th-4,th,c.gold,m.gold)}for(let k=0;k<Math.floor((th-H-8)/7);k++){const yy=H+9+k*7;b.box(tx-3.55,yy+4.6,tz-3.55,tx+3.55,yy+5.8,tz+3.55,c.gold,m.knot,y+yy+4.6,'');for(let s=0;s<4;s++){b.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(s*PI/2).setPosition(tx+Math.sin(s*PI/2)*3.42,yy,tz+Math.cos(s*PI/2)*3.42));for(const u of[-1.2,1.2]){const h={x:u,w:1,h:3.6};b.pane(h,.02,c.gold,m.glass,1);b.trim(h,0,c.gold,m.gold,.2,.14)}}fr.b()}
@@ -229,7 +364,12 @@ function stall(x,z,q,y,k){const fr=frame(x,y,z,q),b=fr.b('alive'),col=[C('#2f7f8
 function* courts(){const b0=g(0,-140);
  // the faces of the terraces, with arches that shelter small shops
  for(const s of[-1,1]){const cut=STEPS.filter(q=>q[0]===s).map(q=>[Math.min(q[1],q[2]),Math.max(q[1],q[2])]);let run=[[STAIR.z0,-50]];const drop=(a,b)=>{run=run.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[[p,Math.max(p,a)],[Math.min(q,b),q]]).filter(r=>r[1]-r[0]>.2)};for(const q of cut)drop(...q);if(s>0)drop(CAN.z0,CAN.z1);
-  for(const [a,e] of run){yield;const L=e-a,mz=(a+e)/2,b=g(s*AV,mz),H=Y.ter-Y.court,n=Math.floor(L/5.2);b.at(s*AV,Y.court,mz,s<0?PI/2:-PI/2);const h=[];for(let i=0;i<n;i++)h.push({x:-L/2+(i+.5)*L/n,w:3.3,h:3.5});b.arches(L,H,.6,h,c.stone,0,0,0,-.6);for(const [i,k] of h.entries()){b.trim(k,0,c.gold,m.gold,.2,.14);b.pane(k,-.55,i%3===1?c.gold:c.dark,i%3===1?m.glass:0);}b.box(-L/2,H-.55,0,L/2,H-.1,.25,c.gold,m.gold,0,'');b.row('corbel',[-L/2,H-.56,0],[L/2,H-.56,0],1.3,.62);b.home();const z1=e,z0=a;rail([s*(AV+.25),Y.ter,z0],[s*(AV+.25),Y.ter,z1])}
+  for(const [a,e] of run){yield;const L=e-a,mz=(a+e)/2,b=g(s*AV,mz),H=Y.ter-Y.court,n=Math.floor(L/5.2);b.at(s*AV,Y.court,mz,s<0?PI/2:-PI/2);const h=[];for(let i=0;i<n;i++)h.push({x:-L/2+(i+.5)*L/n,w:3.3,h:3.5});b.arches(L,H,.6,h,c.stone,0,0,0,-.6);for(const [i,k] of h.entries()){b.trim(k,0,c.gold,m.gold,.2,.14);b.pane(k,-.55,i%3===1?c.gold:c.dark,i%3===1?m.glass:0);}b.box(-L/2,H-.55,0,L/2,H-.1,.25,c.gold,m.gold,0,'');b.row('corbel',[-L/2,H-.56,0],[L/2,H-.56,0],1.3,.62);b.home();// Break both the visible handrail and its collider at every bridge.
+   const end=z=>[s*(AV+.25),Y.ter,z];let start=a;
+   for(const z of CROSSINGS)if(z>a&&z<e){
+    rail(end(start),end(z-2.1));start=z+2.1
+   }
+   rail(end(start),end(e))}
   for(const [sd,a,e] of STEPS){if(sd!==s)continue;yield;const x0=s*AV,x1=s*(AV+SW),b=g(x0,(a+e)/2);steps(b,Math.min(x0,x1),Math.max(x0,x1),a,e,Y.court,Y.ter);/* inner side wall */b.at(x1,Y.court,(a+e)/2,s<0?PI/2:-PI/2).box(-5,0,-.02,5,Y.ter-Y.court,.0,c.stone,0,0,'');b.home();rail([s*(AV+.2),Y.court,a],[s*(AV+.2),Y.ter,e]);rail([x1,Y.ter,Math.min(a,e)],[x1,Y.ter,Math.max(a,e)]);const zt=e;for(const X of[x0,x1]){b.box(X-.35,Y.court,a-.35,X+.35,Y.court+1.7,a+.35,c.stone,0);b.ball(X,Y.court+1.95,a,.3,.3,.3,c.gold,m.gold)}/* wall under the closed end */b.quad(...(e<a?[[Math.min(x0,x1),Y.court,e],[Math.max(x0,x1),Y.court,e],[Math.max(x0,x1),Y.ter,e],[Math.min(x0,x1),Y.ter,e]]:[[Math.max(x0,x1),Y.court,e],[Math.min(x0,x1),Y.court,e],[Math.min(x0,x1),Y.ter,e],[Math.max(x0,x1),Y.ter,e]]),c.stone,0)}
   yield;// by the white bridge and round the outer edge
   b0.home();const w=(x0,z0,x1,z1,y0,y1)=>g((x0+x1)/2,(z0+z1)/2).quad([x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0],c.stone,0);if(s<0){w(-AV-6,-50,-AV,-50,Y.court,Y.ter);w(-AV-6,-42,-AV-6,-50,Y.court,Y.ter)}else{w(AV,-50,AV+6,-50,Y.court,Y.ter);w(AV+6,-50,AV+6,-42,Y.court,Y.ter)}rail([s*AV,Y.ter,-50.2],[s*(AV+6),Y.ter,-50.2]);rail([s*(AV+6.2),Y.ter,-50],[s*(AV+6.2),Y.ter,-42]);rail([s*7.4,Y.court,-42.4],[s*(AV+6),Y.court,-42.4]);
@@ -238,7 +378,17 @@ function* courts(){const b0=g(0,-140);
   const bz=g(s*50,-248);bz.at(s*50,Y.ter,-247.9);bz.arches(68,Y.hall-Y.ter,.6,[-24,-8,8,24].map(x=>({x,w:7,h:14.5,y:1.5})),c.stone,0,0,0,-.6);for(const x of[-24,-8,8,24]){const h={x,w:7,h:14.5,y:1.5};bz.trim(h,0,c.gold,m.gold,.4,.3);bz.pane(h,-.5,c.dark,0)}bz.box(-34,Y.hall-Y.ter-1.6,0,34,Y.hall-Y.ter-.4,.3,c.gold,m.knot,Y.hall-1.6,'');bz.home();const fx=s*50+s*8;falls.push([fx,Y.hall-1.2,-246.8,5,Y.hall-Y.ter-.9,0]);bz.box(fx-6,Y.ter,-247.8,fx+6,Y.ter+.7,-240,c.stone,0,0,'t');bz.quad([fx-5.4,Y.ter+.52,-240.6],[fx+5.4,Y.ter+.52,-240.6],[fx+5.4,Y.ter+.52,-247.6],[fx-5.4,Y.ter+.52,-247.6],c.blue,m.water);bz.box(fx-6,Y.ter+.7,-240.7,fx+6,Y.ter+.85,-240,c.gold,m.gold,0,'');S3('all',fx-6,Y.ter,-247.8,fx+6,Y.ter+.6,-240)}
  yield;// the great stair
  {const b=g(0,-222);let z=STAIR.z0;steps(b,-STAIR.w,STAIR.w,STAIR.z0,STAIR.z1,Y.court,Y.hall);for(const s of[-1,1]){const h=z=>level(0,z);for(let i=0;i<10;i++){const a=STAIR.z0-5*i,e=a-5;b.box(s*(STAIR.w-.1),Y.court,a,s*(STAIR.w+1.6),h(e)+.6,e,c.stone,0);S3('all',s*STAIR.w,Y.court,a,s*(STAIR.w+1.6),h(e)+.6,e);b.box(s*(STAIR.w-.25),h(e)+.6,a,s*(STAIR.w+1.75),h(e)+.85,e,c.gold,m.gold,0,'')}for(const i of[1,4,7]){const zz=STAIR.z0-5*i-2.5;lamps.push([s*(STAIR.w+.8),h(zz-2.5)+.85,zz,.9])}}
-  b.quad([-4,0,0],[-4,0,0],[-4,0,0],[-4,0,0],c.gold,m.gold)}
+  for(const s of[-1,1]){
+   // Close the terrace returns beside the first tread.
+   b.box(s*AV,Y.court,z-.5,s*STAIR.w,Y.ter,z,c.stone,m.wall);
+   b.box(s*AV,Y.ter-.52,z,s*STAIR.w,Y.ter,z+.14,c.gold,m.gold,0,'');
+   S3('all',s*AV,Y.court,z-.5,s*STAIR.w,Y.ter,z);
+   for(let i=0;i<10;i++){
+    const front=z-5*i,top=level(0,front-5)+.6;
+    b.box(s*(STAIR.w+.06),top-1.45,front,s*(STAIR.w+1.44),top-.22,front+.05,c.deep,m.rune,top-1.3,'');
+    b.box(s*(STAIR.w-.08),top+.84,front-.35,s*(STAIR.w+1.58),top+1.04,front+.02,c.blue,m.marble,0,'')
+   }
+  }}
  for(const [x,z,r] of[[-AV-3,-197,0],[AV+3,-197,0]]){const y=Y.ter;pedestal(x+Math.sign(x)*1.2,y,z-4,2.2,0,'all')}
  // houses: west side, east side, beyond the canal, and a second row
  const H=[[-34,-60,1,20,17,{kind:'hearth',tower:44,broken:1}],[-34,-89,1,21,17,{kind:'forge'}],[-34,-130,1,21,17,{kind:'tavern',shut:1,tower:54}],[-34,-159,1,20,17,{kind:'healers',broken:1,burn:false}],[-34,-187,1,20,17,{kind:'runes',shut:1}],[34,-122.5,3,20,17,{kind:'armoury',tower:50}],[34,-151,3,20,17,{kind:'weavers',broken:1}],[34,-184,3,20,17,{kind:'bakers',shut:1,tower:46}],[72,-66,3,20,16,{kind:'tavern',tower:40}],[72,-93,3,20,16,{kind:'runes',broken:1,burn:false}]];
@@ -255,7 +405,24 @@ function* courts(){const b0=g(0,-140);
 }
 function pedestal(x,y,z,s,q,set='all'){const b=g(x,z);b.box(x-1.5*s*.7,y,z-1.5*s*.7,x+1.5*s*.7,y+.4,z+1.5*s*.7,c.dark,0,0,'');b.box(x-s*.85,y+.4,z-s*.85,x+s*.85,y+1.5,z+s*.85,c.stone,0,0,'');b.box(x-s*.98,y+1.5,z-s*.98,x+s*.98,y+1.75,z+s*.98,c.gold,m.cast,.85,'');b.box(x-s*.92,y+.4,z-s*.92,x+s*.92,y+.55,z+s*.92,c.stone,m.marble,0,'');for(let k=0;k<4;k++){const w=k*PI/2;b.put('shield',x+Math.sin(w)*s*.85,y+1.0,z+Math.cos(w)*s*.85,.62,w)}S3('all',x-s,y,z-s,x+s,y+1.75,z+s);S3('all',x-s*.6,y+1.75,z-s*.6,x+s*.6,y+1.75+s*2,z+s*.6);inst.guard.push([x,y+1.75,z,s*1.55,q*PI/2])}
 /** a house that is only looked at: walls, windows, roof */
-function plain(cx,cz,q,w,d,h){const fr=frame(cx,Y.ter,cz,q),b=fr.b(),x=w/2,z=d/2;b.box(-x,-.2,-z,x,h,z,c.pale,0);for(const k of[0,2]){b.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(k*PI/2));for(let y=1.4;y<h-3.4;y+=5.2)for(let i=0;i<4;i++){const H={x:lerp(-x,x,(i+.5)/4),w:1.9,h:3.6,y};b.pane(H,z+.02,c.gold,m.glass);b.trim(H,z,c.gold,m.gold,.22,.16)}}fr.b();b.box(-x-.2,h-1.3,-z-.2,x+.2,h-.1,z+.2,c.gold,m.knot,Y.ter+h-1.3,'');for(const s of[1,-1]){b.row('corbel',[-s*x+s,h-1.35,s*(z+.0)],[s*x-s,h-1.35,s*(z+.0)],1.1,1.2);b.row('corbel',[s*x,h-1.35,s*z-s],[s*x,h-1.35,-s*z+s],1.1,1.2)}for(const X of[-x,x])for(const Z of[-z,z])b.box(X-.6,0,Z-.6,X+.6,h,Z+.6,c.stone,0);b.roof(-x,x,-z,z,h,d*.62,{over:1.3});fr.box('all',-x,0,-z,x,h,z);for(let k=0;k<4;k++){const e=z*(1-(k+.5)/4)+.5;fr.box('all',-x-.8,h+d*.62*k/4,-e,x+.8,h+d*.62*(k+1)/4-.3,e)}}
+function plain(cx,cz,q,w,d,h){const fr=frame(cx,Y.ter,cz,q),b=fr.b(),x=w/2,z=d/2;b.box(-x,-.2,-z,x,h,z,c.pale,0);
+ // Side streets and gables are visible from the air and the canal.
+ for(const s of[-1,1]){
+  b.at(cx,Y.ter,cz,(q+s)*PI/2);
+  b.box(-z,.15,x,z,1.1,x+.25,c.dark,m.marble);
+  for(let y=1.65;y<h-4.8;y+=5.2){
+   for(const X of[-4.6,0,4.6]){
+    const win={x:X,w:2.05,h:3.65,y};
+    b.pane(win,x+.04,c.gold,m.glass);b.trim(win,x+.03,c.gold,m.gold,.19,.17)
+   }
+   b.box(-z,y+3.9,x,z,y+4.18,x+.28,c.stone,m.marble,0,'')
+  }
+  const rose={x:0,w:2.8,h:4.1,y:h+.85};
+  b.pane(rose,x+.04,c.gold,m.glass);b.trim(rose,x+.03,c.gold,m.gold,.26,.23);
+  for(const t of[-1,1])b.beam([0,h+d*.54,x+.12],[t*(z-1),h+.1,x+.12],.33,c.gold,m.gold);
+  b.row('corbel',[-z,h-.12,x+.12],[z,h-.12,x+.12],1.42,1.05)
+ }
+ for(const k of[0,2]){b.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(k*PI/2));for(let y=1.4;y<h-3.4;y+=5.2)for(let i=0;i<4;i++){const H={x:lerp(-x,x,(i+.5)/4),w:1.9,h:3.6,y};b.pane(H,z+.02,c.gold,m.glass);b.trim(H,z,c.gold,m.gold,.22,.16)}}fr.b();b.box(-x-.2,h-1.3,-z-.2,x+.2,h-.1,z+.2,c.gold,m.knot,Y.ter+h-1.3,'');for(const s of[1,-1]){b.row('corbel',[-s*x+s,h-1.35,s*(z+.0)],[s*x-s,h-1.35,s*(z+.0)],1.1,1.2);b.row('corbel',[s*x,h-1.35,s*z-s],[s*x,h-1.35,-s*z+s],1.1,1.2)}for(const X of[-x,x])for(const Z of[-z,z])b.box(X-.6,0,Z-.6,X+.6,h,Z+.6,c.stone,0);b.roof(-x,x,-z,z,h,d*.62,{over:1.3});fr.box('all',-x,0,-z,x,h,z);roofSolids(fr,'all',x+.9,z,h,d*.62)}
 // ---- the canal and its ships ----
 const ships=[];
 function canal(){const b=g(40,-78),{x0,x1,z0,z1,y}=CAN;b.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],c.blue,m.water);b.quad([x0,-.8,z1],[x1,-.8,z1],[x1,-.8,z0],[x0,-.8,z0],c.dark,m.rubble);
@@ -283,12 +450,53 @@ function* hall(){const y=Y.hall,b=g(0,-350);
  // the great hall: nave with two rows of columns, the empty throne at the end
  const W=34,z1=-296,z0=-392,h=30,D=.9,fz=z1,door={x:0,w:11,h:17.5};
  const fr=frame(0,y,(z0+z1)/2,0),L=(z1-z0)/2;let q=fr.b();q.arches(W*2,h,1.6,[door,{x:-22,w:6.5,h:15,y:4},{x:22,w:6.5,h:15,y:4}],c.pale,0,0,0,L-1.6);for(const x of[-22,22]){const w={x,w:6.5,h:15,y:4};q.pane(w,L-1,c.gold,m.glass);q.trim(w,L,c.gold,m.gold,.6,.4)}q.trim(door,L,c.gold,m.gold,1.1,.7);q.trim({x:0,w:14.4,h:19.4},L,c.stone,0,.9,.4);q.crest(0,23.4,L+.5,2);for(const X of[-31,-13,13,31]){q.box(X-2,0,L,X+2,1.6,L+3,c.dark,0);q.lathe(X,L+1.4,[[1.6,1.6],[1.3,2.2],[1.15,2.6],[1.05,h-8],[1.5,h-7.2],[1.9,h-6]],20,c.pale,m.marble,14);q.lathe(X,L+1.4,[[1.2,6],[1.32,6.2],[1.32,7.4],[1.2,7.6]],20,c.gold,m.knot,-1.3);q.box(X-2,h-6,L,X+2,h-4.6,L+3,c.gold,m.gold,0,'');fr.box('all',X-1.7,0,L,X+1.7,h-4.6,L+2.8)}
- yield;{/* the gable: a tree of gold */const y0=h+1,zf=L+.12,B=(a,b,w=.6)=>q.beam([a[0],a[1],zf],[b[0],b[1],zf],w,c.gold,m.gold);B([0,y0],[0,y0+12],1);for(const s of[-1,1]){for(let i=0;i<5;i++){const yy=y0+1.5+i*2,r=(5-i)*4.6;q.tube([[0,yy,zf],[s*r*.45,yy+1.7,zf],[s*r*.85,yy+1.0,zf],[s*r,yy-.6,zf],[s*r*.86,yy-.8,zf]],t=>lerp(.42,.12,t),6,c.gold,m.gold)}for(let i=0;i<4;i++)q.tube([[0,y0+.4,zf],[s*(3+i*4.4),y0-.0+.5*Math.sin(i*2),zf],[s*(6+i*6),y0+.5,zf]],[.4,.1],5,c.gold,m.gold)}q.crest(0,y0+6.4,zf+.3,2.4)}
+ yield;
+ // The court facade. Bring the column bases, arch and cornice forward
+ // in layers, leaving a clear view into the nave between the standards.
+ for(const s of[-1,1]){
+  for(const X of[s*13,s*31]){
+   q.lathe(X,L+1.4,[[1.54,2],[1.55,2.32],[1.18,2.47],[1.18,2.66]],20,c.gold,m.gold);
+   q.lathe(X,L+1.4,[[1.16,20.3],[1.32,20.6],[1.32,21.4],[1.14,21.55]],20,c.gold,m.gold);
+   for(let i=-2;i<=2;i++){
+    const a=i*.59,dx=1.1*Math.sin(a),dz=1.4+1.1*Math.cos(a);
+    q.beam([X+dx,7.6,L+dz],[X+dx,20.5,L+dz],.13,c.gold,m.cast,.85)
+   }
+   q.box(X-2.2,h-4.6,L-.1,X+2.2,h-3.2,L+3.25,c.stone,m.wall,0,'');
+   q.crest(X,h-5.3,L+3.05,.62)
+  }
+  q.banner(s*9.6,22,L+.65,3.5,13.8,c.blue);
+  q.banner(s*27.5,21,L+.65,2.4,10.2,c.red);
+  q.box(s*6.9,0,L,s*7.8,12,L+.86,c.dark,m.marble);
+  q.box(s*7.1,.8,L+.86,s*7.56,11.6,L+.93,c.gold,m.rune,y+.8,'');
+  q.box(s*6.55,0,L,s*8.1,1.2,L+1.25,c.gold,m.knot,y,'');
+  for(const side of[-1,1])q.box(s*22+side*1.32,4,L-1,s*22+side*1.32+.13,17.5,L-.75,c.gold,m.gold);
+  q.box(s*18,2.9,L,s*26,4,L+.9,c.stone,m.marble);
+  q.box(s*17.8,3.7,L,s*26.2,4.05,L+1,c.gold,m.gold,0,'')
+ }
+ for(let i=0;i<23;i++){
+  const a=PI*(i+.04)/23,d=PI*(i+.96)/23,r=i===11?8.8:8.12;
+  const p=(a,r)=>[Math.cos(a)*r,12+Math.sin(a)*r,L+.83];
+  q.quad(p(a,6.65),p(a,r),p(d,r),p(d,6.65),i%2?c.deep:c.gold,m.gold)
+ }
+ q.row('corbel',[-34,h-1.45,L+.36],[34,h-1.45,L+.36],1.32,1.65);
+ q.box(-34,h-2.95,L,34,h-1.9,L+.45,c.deep,m.rune,y+h-2.92,'');
+ {/* the gable: a tree of gold */const y0=h+1,zf=L+.12,B=(a,b,w=.6)=>q.beam([a[0],a[1],zf],[b[0],b[1],zf],w,c.gold,m.gold);B([0,y0],[0,y0+12],1);for(const s of[-1,1]){for(let i=0;i<5;i++){const yy=y0+1.5+i*2,r=(5-i)*4.6;q.tube([[0,yy,zf],[s*r*.45,yy+1.7,zf],[s*r*.85,yy+1.0,zf],[s*r,yy-.6,zf],[s*r*.86,yy-.8,zf]],t=>lerp(.42,.12,t),6,c.gold,m.gold)}for(let i=0;i<4;i++)q.tube([[0,y0+.4,zf],[s*(3+i*4.4),y0-.0+.5*Math.sin(i*2),zf],[s*(6+i*6),y0+.5,zf]],[.4,.1],5,c.gold,m.gold)}q.crest(0,y0+6.4,zf+.3,2.4);
+  for(const s of[-1,1]){
+   B([0,y0+14.6],[s*30,y0+.1],.45);
+   for(let i=0;i<5;i++){
+    const x=s*(5-i)*4.6,h=y0+.9+i*2;
+    q.ball(x,h,zf+.2,.5,.75,.25,c.gold,m.gold,0,10,6);
+    q.ball(x,h,zf+.38,.29,.51,.17,c.teal,m.teal,1.3,10,6)
+   }
+  }}
  q.box(-W-.4,h-4.6,L-.2,W+.4,h-3.4,L+.4,c.gold,m.knot,y+h-4.6,'');q.box(-W-1,h-1.4,-L-1,W+1,h,L+1,c.stone,0,0,'');q.box(-W-1.2,h-.4,-L-1.2,W+1.2,h+.2,L+1.2,c.gold,m.gold,0,'');
  for(const s of[-1,1]){q.box(s*W,0,-L,s*(W-1.6),h,L-1.6,c.pale,0);fr.box('all',s*W,0,-L,s*(W-1.6),h,L);for(let k=0;k<8;k++){const z=lerp(-L+7,L-9,k/7);q.box(s*W,0,z-1.4,s*(W+2.6),h-6,z+1.4,c.stone,0);q.taper(s*(W+1.3),z,1.5,1.6,.1,.1,h-6,h+4,c.gold,m.gold);fr.box('all',s*W,0,z-1.4,s*(W+2.6),h-6,z+1.4);if(k<7){const zz=z+(2*L-16)/14;for(const f of[1,-1]){q.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(f*s*PI/2).setPosition(s*(f>0?W+.02:W-1.62),0,zz));const w={x:0,w:4.6,h:15,y:7};q.pane(w,.02,c.gold,m.glass,f<0&&k%2?1:0);q.trim(w,0,c.gold,m.gold,.4,.3)}q=fr.b()}}}
- q.box(-W,0,-L,W,h,-L+1.6,c.pale,0);fr.box('all',-W,0,-L,W,h,-L+1.6);fr.box('all',-W,0,L-1.6,-5.5,h,L);fr.box('all',5.5,0,L-1.6,W,h,L);fr.box('all',-5.5,16,L-1.6,5.5,h,L);
+ q.box(-W,0,-L,W,h,-L+1.6,c.pale,0);fr.box('all',-W,0,-L,W,h,-L+1.6);fr.box('all',-W,0,L-1.6,-5.5,h,L);fr.box('all',5.5,0,L-1.6,W,h,L);for(let i=-11;i<11;i++){
+  const x=i*.5;
+  fr.box('all',x,12+Math.sqrt(5.5**2-(x+.25)**2),L-1.6,x+.5,h,L)
+ }
  yield;// roofs in three tiers, each with its dragons
- yield;for(const [w,e,yy,r] of[[W,L,h,17],[W*.62,L*.94,h+12,15],[W*.32,L*.86,h+25,15]]){const t=new Kit();t.roof(-e,e,-w,w,0,r,{over:1.6,dragon:2.1});const o=q.p.length/3;q.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(PI/2).setPosition(0,yy,0));for(let i=0;i<t.p.length/3;i++)q.v(t.p[i*3],t.p[i*3+1],t.p[i*3+2],t.n[i*3],t.n[i*3+1],t.n[i*3+2],t.c.slice(i*3,i*3+3),t.m[i*2],t.m[i*2+1]);for(const i of t.i)q.i.push(i+o);q=fr.b();if(yy>h){q.box(-w,yy-9,-e,w,yy,e,c.pale,0);for(const s of[-1,1])for(let k=0;k<8;k++){q.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(s*PI/2).setPosition(s*(w+.02),yy-6,lerp(-e+5,e-5,k/7)));const w2={x:0,w:3,h:5};q.pane(w2,.02,c.gold,m.glass);q.trim(w2,0,c.gold,m.gold,.3,.2)}q=fr.b();fr.box('all',-w,yy-9,-e,w,yy,e)}for(let k=0;k<4;k++){const u=w*(1-(k+.5)/4)+.8;fr.box('all',-u,yy+r*k/4,-e-.8,u,yy+r*(k+1)/4-.4,e+.8)}}
+ yield;for(const [w,e,yy,r] of[[W,L,h,17],[W*.62,L*.94,h+12,15],[W*.32,L*.86,h+25,15]]){const t=new Kit();t.roof(-e,e,-w,w,0,r,{over:1.6,dragon:2.1});const o=q.p.length/3;q.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(PI/2).setPosition(0,yy,0));for(let i=0;i<t.p.length/3;i++)q.v(t.p[i*3],t.p[i*3+1],t.p[i*3+2],t.n[i*3],t.n[i*3+1],t.n[i*3+2],t.c.slice(i*3,i*3+3),t.m[i*2],t.m[i*2+1]);for(const i of t.i)q.i.push(i+o);q=fr.b();if(yy>h){q.box(-w,yy-9,-e,w,yy,e,c.pale,0);for(const s of[-1,1])for(let k=0;k<8;k++){q.mx=new T.Matrix4().multiplyMatrices(fr.b().mx,new T.Matrix4().makeRotationY(s*PI/2).setPosition(s*(w+.02),yy-6,lerp(-e+5,e-5,k/7)));const w2={x:0,w:3,h:5};q.pane(w2,.02,c.gold,m.glass);q.trim(w2,0,c.gold,m.gold,.3,.2)}q=fr.b();fr.box('all',-w,yy-9,-e,w,yy,e)}roofSolids(fr,'all',e+.9,w,yy,r,true)}
  yield;// inside
  q.quad([-W,.08,L],[W,.08,L],[W,.08,-L],[-W,.08,-L],c.pave,m.marble);q.box(-3.6,.08,-L+16,3.6,.14,L-1,c.red,m.cloth);for(const s of[-1,1])q.box(s*3.6,.08,-L+16,s*4,.16,L-1,c.gold,m.gold);q.quad([-W,h-1.5,-L],[W,h-1.5,-L],[W,h-1.5,L],[-W,h-1.5,L],c.wood,m.wood,1);for(let k=0;k<8;k++){const z=lerp(-L+7,L-9,k/7);q.box(-W+1.6,h-3,z-.6,W-1.6,h-1.5,z+.6,c.gold,m.knot,y+h-2.9,'');for(const s of[-1,1]){const x=s*14;q.box(x-2,0,z-2,x+2,1.2,z+2,c.dark,0);q.lathe(x,z,[[1.9,1.2],[1.6,1.7],[1.4,2.2],[1.3,h-6.5],[1.7,h-6],[2.3,h-4]],20,c.pale,m.marble,16);q.lathe(x,z,[[1.46,8],[1.56,8.2],[1.56,9.4],[1.46,9.6]],20,c.gold,m.knot,-1.5);q.box(x-2.4,h-4,z-2.4,x+2.4,h-3,z+2.4,c.gold,m.gold,0,'');SP('all',round(x,z+(z0+z1)/2,1.7,8),y,y+h);if(k%2&&k<7){q.at(x,y,(z0+z1)/2+z+2.2).banner(0,17,0,3,9,k%4===1?c.blue:c.red);q=fr.b()}}}
  for(const s of[-1,1])for(const z of[-6,16]){q.box(s*7-1.1,0,z-7,s*7+1.1,.7,z+7,c.dark,0);q.box(s*7-1.2,.7,z-7.1,s*7+1.2,.86,z+7.1,c.gold,m.gold,0,'');q.box(s*7-.9,.75,z-6.8,s*7+.9,.90,z+6.8,c.black,m.rubble);fr.box('all',s*7-1.1,0,z-7,s*7+1.1,.8,z+7);for(let k=-2;k<=2;k++)fires.push([s*7,y+.8,(z0+z1)/2+z+k*2.8,1.9,2.4,'alive',k===0?1:0])}
@@ -303,22 +511,112 @@ function* hall(){const y=Y.hall,b=g(0,-350);
  for(const [x,z] of[[-14,-262],[14,-262],[-14,-284],[14,-284],[-46,-262],[46,-262]])lamps.push([x,y,z,1.3]);for(const [x,z] of[[-84,-272],[-98,-284],[84,-272],[98,-284],[-104,-330],[104,-330],[-108,-360],[108,-360],[-70,-330],[70,-330],[-72,-372],[72,-372],[-100,-392],[100,-392]])inst.tree.push([x,y,z,R.r(1.1,1.6),R()*6]);for(let i=0;i<30;i++){const s=R.c(.5)?1:-1;inst.bush.push({x:s*R.r(56,112),z:-R.r(320,398),y,s:R.r(.9,1.5),r:R()*6})}
 }
 /** a high arched way that carries water and people from hill to hill: seen over the roofs to the west */
-function viaduct(P,top,w,span,H){let run=0;for(let k=0;k<P.length-1;k++){const [x0,z0]=P[k],[x1,z1]=P[k+1],L=Math.hypot(x1-x0,z1-z0),n=Math.round(L/span),ry=Math.atan2(-(z1-z0),x1-x0),s=L/n;for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t),b=g(x,z);b.at(x,top-H,z,ry);b.arches(s,H,w,[{x:0,w:s*.74,h:H*.80}],c.pale,0,0,0,-w/2);for(const f of[w/2,-w/2-.25]){b.trim({x:0,w:s*.74,h:H*.80},f,c.stone,0,.7,.25);b.box(-s/2,H-2.2,f,s/2,H-1,f+.25,c.gold,m.knot,top-2.2,'')}b.box(-s/2,H,-w/2-.5,s/2,H+.5,w/2+.5,c.stone,0,0,'');for(const f of[-1,1]){b.box(-s/2,H+.5,f*(w/2),s/2,H+1.5,f*(w/2+.35),c.stone,0,0,'');b.box(-s/2,H+1.5,f*(w/2-.1),s/2,H+1.7,f*(w/2+.45),c.gold,m.gold,0,'')}const pw=s*.13;b.box(-s/2-pw,-110,-w/2-.3,-s/2+pw,0,w/2+.3,c.pale,0,0,'');b.home();const ux=(x1-x0)/L,uz=(z1-z0)/L,bx=(a,h)=>[[a,h],[a,-h],[-a,-h],[-a,h]];SP('all',bx(s/2,w/2+.4).map(([a,h])=>[x+ux*a-uz*h,z+uz*a+ux*h]),top-H*.22,top+.5);SP('all',bx(pw,w/2+.3).map(([a,h])=>[x-ux*s/2+ux*a-uz*h,z-uz*s/2+uz*a+ux*h]),-110,top)}
-  const b=g(x1,z1),T=w*.9;b.box(x1-T,-110,z1-T,x1+T,top+15,z1+T,c.pale,0);for(const [X,Z] of[[-1,-1],[1,-1],[1,1],[-1,1]])b.box(x1+X*T-.8,top-40,z1+Z*T-.8,x1+X*T+.8,top+15,z1+Z*T+.8,c.gold,m.gold,0,'');b.box(x1-T-1,top+15,z1-T-1,x1+T+1,top+16.4,z1+T+1,c.gold,m.knot,top+15.2,'');for(let q=0;q<4;q++){b.at(x1,top+16.4,z1,q*PI/2);b.arches(T*1.7,9,.9,[{x:0,w:T*.9,h:7.2}],c.stone,0,0,0,T*.85-.9);b.trim({x:0,w:T*.9,h:7.2},T*.85,c.gold,m.gold,.4,.2);b.at(x1,top,z1,q*PI/2);const h={x:0,w:2.2,h:7.5,y:3};b.pane(h,T+.05,c.gold,m.glass,1);b.trim(h,T,c.gold,m.gold,.4,.3);b.home()}b.box(x1-T,top+25.4,z1-T,x1+T,top+26.4,z1+T,c.gold,m.gold,0,'');b.taper(x1,z1,T,T,.3,.3,top+26.4,top+37,c.slate,m.roof);b.taper(x1,z1,.4,.4,0,0,top+36,top+44,c.gold,m.gold);S3('all',x1-T,-60,z1-T,x1+T,top+26,z1+T)}}
+function viaduct(P,top,w,span,H){
+ // A round landing and paired beacons close the exposed end of the road.
+ const [x,z]=P[0],pad=g(x,z);
+ pad.lathe(x,z,[[3,-80],[4,top-7],[6,top-2],[6,top+.5],[0,top+.5]],24,c.pale,m.marble);
+ pad.lathe(x,z,[[6.1,top-1.6],[6.1,top-.3]],24,c.gold,m.knot,top-1.6);
+ SP('all',round(x,z,4,16),-80,top-2);
+ SP('all',round(x,z,6,24),top-2,top+.5);
+ const heading=Math.atan2(P[1][1]-z,P[1][0]-x);
+ for(const side of[-1,1])lamps.push([x+5.2*Math.cos(heading+side*1.8),top+.5,z+5.2*Math.sin(heading+side*1.8),1]);
+ for(let k=0;k<P.length-1;k++){const [x0,z0]=P[k],[x1,z1]=P[k+1],L=Math.hypot(x1-x0,z1-z0),n=Math.round(L/span),ry=Math.atan2(-(z1-z0),x1-x0),s=L/n;for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t),b=g(x,z);b.at(x,top-H,z,ry);b.arches(s,H,w,[{x:0,w:s*.74,h:H*.80}],c.pale,0,0,0,-w/2);for(const f of[w/2,-w/2-.25]){b.trim({x:0,w:s*.74,h:H*.80},f,c.stone,0,.7,.25);b.box(-s/2,H-2.2,f,s/2,H-1,f+.25,c.gold,m.knot,top-2.2,'')}b.box(-s/2,H,-w/2-.5,s/2,H+.5,w/2+.5,c.pave,m.pave,0,'');
+   const left=-s/2+(i===0?5:0),right=s/2-(i===n-1?6.4:0);
+   for(const f of[-1,1]){
+    b.box(left,H+.5,f*(w/2),right,H+1.5,f*(w/2+.35),c.stone,0,0,'');
+    b.box(left,H+1.5,f*(w/2-.1),right,H+1.7,f*(w/2+.45),c.gold,m.gold,0,'');
+    b.box(left,H+.5,f*2.5,right,H+.53,f*2.7,c.gold,m.gold)
+   }const pw=s*.13;b.box(-s/2-pw,-110,-w/2-.3,-s/2+pw,0,w/2+.3,c.pale,0,0,'');b.home();const ux=(x1-x0)/L,uz=(z1-z0)/L,bx=(a,h)=>[[a,h],[a,-h],[-a,-h],[-a,h]];SP('all',bx(s/2,w/2+.4).map(([a,h])=>[x+ux*a-uz*h,z+uz*a+ux*h]),top-H*.20,top+.5);
+   for(const f of[-1,1])SP('all',[[left,w/2],[right,w/2],[right,w/2+.35],[left,w/2+.35]].map(([a,h])=>[x+ux*a-uz*f*h,z+uz*a+ux*f*h]),top+.5,top+1.7);
+   SP('all',bx(pw,w/2+.3).map(([a,h])=>[x-ux*s/2+ux*a-uz*h,z-uz*s/2+uz*a+ux*h]),-110,top)}
+  const b=g(x1,z1),T=w*.9;
+  // A covered turn, with columns parallel to the bisector of the two
+  // spans. Keep the middle open at both street and lookout level.
+  b.box(x1-T,-110,z1-T,x1+T,top+.54,z1+T,c.pave,m.pave);
+  const [x2,z2]=P[k+2]||[2*x1-x0,2*z1-z0],d=Math.hypot(x2-x1,z2-z1);
+  const theta=Math.atan2((z1-z0)/L+(z2-z1)/d,(x1-x0)/L+(x2-x1)/d);
+  for(const side of[-1,1])for(const forward of[-1,1]){
+   const X=x1+2.2*forward*Math.cos(theta)-4.8*side*Math.sin(theta);
+   const Z=z1+2.2*forward*Math.sin(theta)+4.8*side*Math.cos(theta);
+   b.lathe(X,Z,[[1,top+.54],[1,top+1.4],[.68,top+2],[.68,top+12],[1.2,top+13]],12,c.cream,m.marble);
+   b.lathe(X,Z,[[.77,top+2],[.77,top+3.1]],12,c.gold,m.knot,top+2);
+   SP('all',round(X,Z,.76,10),top+.5,top+13)
+  }
+  b.box(x1-T,top+13,z1-T,x1+T,top+15,z1+T,c.pale,0,0,'');
+  b.box(x1-T-1,top+15,z1-T-1,x1+T+1,top+16.4,z1+T+1,c.gold,m.knot,top+15.2,'');for(let q=0;q<4;q++){b.at(x1,top+16.4,z1,q*PI/2);b.arches(T*1.7,9,.9,[{x:0,w:T*.9,h:7.2}],c.stone,0,0,0,T*.85-.9);b.trim({x:0,w:T*.9,h:7.2},T*.85,c.gold,m.gold,.4,.2);b.home()}b.box(x1-T,top+25.4,z1-T,x1+T,top+26.4,z1+T,c.gold,m.gold,0,'');b.taper(x1,z1,T,T,.3,.3,top+26.4,top+37,c.slate,m.roof);b.taper(x1,z1,.4,.4,0,0,top+36,top+44,c.gold,m.gold);// A real floor and ceiling surround the four open lookout arches.
+  S3('all',x1-T,-110,z1-T,x1+T,top+.54,z1+T);
+  S3('all',x1-T,top+13,z1-T,x1+T,top+16.4,z1+T);
+  for(const sx of[-1,1])for(const sz of[-1,1])
+   S3('all',x1+sx*T*.45,top+16.4,z1+sz*T*.45,x1+sx*T*.85,top+25.4,z1+sz*T*.85);
+  S3('all',x1-T,top+23.6,z1-T,x1+T,top+26.4,z1+T)}}
 /** the palace: a tower split from top to bottom, held by flying arches, with a balcony high over the realm */
-function* palace(){const x=0,z=-470,b=g(0,z),P=c.cream;const rib=(X,Z,a,d,y0,y1,k=.45)=>{b.taper(X,Z,a,d,a*k,d*k,y0,y1,P,m.tower,-2);for(const [sx,sz] of[[-1,-1],[1,-1],[1,1],[-1,1]])b.beam([X+sx*a,y0,Z+sz*d],[X+sx*a*k,y1,Z+sz*d*k],1.3,c.gold,m.gold)};
+function* palace(){const x=0,z=-470,b=g(0,z),P=c.cream;const rib=(X,Z,a,d,y0,y1,k=.45)=>{
+  // Keep the lanes between flying buttresses open all the way through.
+  for(let i=0;i<8;i++){
+   const f=lerp(1,k,(i+.5)/8);
+   S3('all',X-a*f,lerp(y0,y1,i/8),Z-d*f,X+a*f,lerp(y0,y1,(i+1)/8),Z+d*f)
+  }
+  const r=a*k;
+  b.taper(X,Z,a,d,r,d*k,y0,y1,P,m.tower,-2);
+  b.box(X-r-.48,y1-1.8,Z-r-.48,X+r+.48,y1+.36,Z+r+.48,c.gold,m.knot,y1-1.8,'');
+  b.taper(X,Z,r+.32,r+.32,.32,.32,y1+.36,y1+11,c.slate,m.roof);
+  b.taper(X,Z,.52,.52,0,0,y1+10,y1+16,c.gold,m.gold);
+  S3('all',X-r,y1,Z-r,X+r,y1+.36,Z+r);
+  S3('all',X-r*.62,y1+.36,Z-r*.62,X+r*.62,y1+6,Z+r*.62);
+  for(const side of[-1,1]){
+   b.at(X,y1,Z,side>0?0:PI);
+   const h={x:0,w:2.35,h:9,y:-13};
+   b.pane(h,r+.75,c.teal,m.teal,.86);b.trim(h,r+.71,c.gold,m.gold,.36,.29);
+   b.beam([0,-14,r+.75],[0,-5,r+.75],.16,c.gold,m.gold);
+   b.home()
+  }
+  for(const [sx,sz] of[[-1,-1],[1,-1],[1,1],[-1,1]])b.beam([X+sx*a,y0,Z+sz*d],[X+sx*a*k,y1,Z+sz*d*k],1.3,c.gold,m.gold)};
  b.taper(0,z,62,40,56,35,-30,58,P,m.tower,-2);b.box(-57,56,z-36,57,59,z+36,c.gold,m.knot,56.5,'');b.taper(0,z,44,30,40,27,58,96,P,m.tower,-2);b.box(-41,95,z-28,41,98,z+28,c.gold,m.gold,0,'');
- for(const [s,set,top] of[[-1,'all',262],[1,'gold',246],[1,'broke',168]]){yield;/* the two blades of the tower; one is struck down in the fall */const b=g(0,z,set);b.home();if(set==='broke')for(let k=0;k<26;k++){const e=2+R()*5;b.at(13+(R()-.5)*18,140+R()*9,z+(R()-.5)*18,R()*6,1,R(),R()).box(-e*.5,-e,-e*.5,e*.5,e,e*.5,c.stone,m.rubble,0,'').home()}const A=[[s*2.6,z+17],[s*23,z+13],[s*23,z-13],[s*2.6,z-17]],B=[[s*2.6,z+8],[s*9,z+5],[s*9,z-5],[s*2.6,z-8]];const f=(p,q,r,t)=>b.quad(p,q,r,t,P,m.tower,-2);const lo=A.map(p=>[p[0],98,p[1]]),hi=B.map(p=>[p[0],top-(Math.abs(p[0])>3?26:0),p[1]]);const o=s>0?[0,1,2,3]:[3,2,1,0];for(let i=0;i<4;i++){const a=o[i],e=o[(i+1)%4];if(a===3&&e===0||a===0&&e===3){b.quad(lo[a],lo[e],hi[e],hi[a],c.teal,m.teal,.55);continue}f(lo[a],lo[e],hi[e],hi[a])}const t=o.map(i=>hi[i]);b.quad(t[0],t[1],t[2],t[3],P,m.wall);for(let i=0;i<4;i++)b.beam(lo[i],hi[i],1.6,c.gold,m.gold);S3(set,s*2,90,z-16,s*17,top-40,z+16);if(set==='broke')continue;
-  for(const [X,Z,a,h] of[[31,20,7,150],[33,-18,7,170],[50,26,6.5,104],[51,-22,6.5,118],[17,27,5,132]])rib(s*X,z+Z,a,a,40,h+R()*8);S3('all',s*26,40,z-26,s*40,140,z+27);
+ for(const [s,set,top] of[[-1,'all',262],[1,'gold',246],[1,'broke',168]]){yield;/* the two blades of the tower; one is struck down in the fall */const b=g(0,z,set);b.home();if(set==='broke')for(let k=0;k<26;k++){const e=2+R()*5;b.at(13+(R()-.5)*18,140+R()*9,z+(R()-.5)*18,R()*6,1,R(),R()).box(-e*.5,-e,-e*.5,e*.5,e,e*.5,c.stone,m.rubble,0,'').home()}const A=[[s*2.6,z+17],[s*23,z+13],[s*23,z-13],[s*2.6,z-17]],B=[[s*2.6,z+8],[s*9,z+5],[s*9,z-5],[s*2.6,z-8]];const f=(p,q,r,t)=>b.quad(p,q,r,t,P,m.tower,-2);const lo=A.map(p=>[p[0],98,p[1]]),hi=B.map(p=>[p[0],top-(Math.abs(p[0])>3?26:0),p[1]]);const o=s>0?[0,1,2,3]:[3,2,1,0];for(let i=0;i<4;i++){const a=o[i],e=o[(i+1)%4];if(a===3&&e===0||a===0&&e===3){b.quad(lo[a],lo[e],hi[e],hi[a],c.teal,m.teal,.55);continue}f(lo[a],lo[e],hi[e],hi[a])}const t=o.map(i=>hi[i]);b.quad(t[0],t[1],t[2],t[3],P,m.wall);for(let i=0;i<4;i++)b.beam(lo[i],hi[i],1.6,c.gold,m.gold);// Follow the taper instead of filling the space beside the tips.
+  for(let j=0;j<16;j++){
+   const f=(j+.5)/16;
+   SP(set,A.map(([x,z],i)=>[lerp(x,B[i][0],f),lerp(z,B[i][1],f)]),lerp(98,top-26,j/16),lerp(98,top-26,(j+1)/16))
+  }
+  for(let j=0;j<6;j++)S3(set,s*2.6,top-26+j*26/6,z-6,s*lerp(9,2.6,(j+.5)/6),top-26+(j+1)*26/6,z+6);
+  if(set==='broke')continue;
+  for(const [X,Z,a,h] of[[31,20,7,150],[33,-18,7,170],[50,26,6.5,104],[51,-22,6.5,118],[17,27,5,132]])rib(s*X,z+Z,a,a,40,h+R()*8);
   for(const [X,yy,h] of[[36,132,30],[52,100,26]])for(const Z of[-19,20]){const pts=Array.from({length:7},(_,i)=>{const t=i/6;return[s*lerp(X,X-18,t),yy-h*(1-Math.sin(t*PI/2))*.7,z+Z*lerp(1,.6,t)]});b.tube(pts,1.4,6,P,m.marble);b.tube(pts.map(p=>[p[0],p[1]+1.6,p[2]]),.5,5,c.gold,m.gold)}
-  for(const [X,Z,h] of[[78,-452,96],[92,-480,120],[70,-500,140],[104,-440,74]]){const k=g(s*X,Z);k.taper(s*X,Z,8,8,6,6,-40,h,P,m.tower,-2);k.box(s*X-6.6,h-1,Z-6.6,s*X+6.6,h+1,Z+6.6,c.gold,m.gold,0,'');k.taper(s*X,Z,5,5,4,4,h,h+14,P,m.tower,-2);k.taper(s*X,Z,4.8,4.8,.1,.1,h+14,h+34,c.slate,m.roof);S3('all',s*X-7,-40,Z-7,s*X+7,h+16,Z+7)}}
- S3('all',-58,-30,z-37,58,58,z+37);S3('all',-42,58,z-29,42,97,z+29);
+  for(const [X,Z,h] of[[78,-452,96],[92,-480,120],[70,-500,140],[104,-440,74]]){const k=g(s*X,Z);k.taper(s*X,Z,8,8,6,6,-40,h,P,m.tower,-2);k.box(s*X-6.6,h-1,Z-6.6,s*X+6.6,h+1,Z+6.6,c.gold,m.gold,0,'');k.taper(s*X,Z,5,5,4,4,h,h+14,P,m.tower,-2);k.taper(s*X,Z,4.8,4.8,.1,.1,h+14,h+34,c.slate,m.roof);
+   k.box(s*X-4.9,h+13,Z-4.9,s*X+4.9,h+14.4,Z+4.9,c.gold,m.gold,0,'');
+   k.taper(s*X,Z,.52,.52,0,0,h+33,h+40,c.gold,m.gold);
+   for(let i=0;i<4;i++){
+    k.at(s*X,h,Z,i*PI/2);
+    const win={x:0,w:3.5,h:9.6,y:2};
+    k.pane(win,4.9,c.gold,m.glass);k.trim(win,4.89,c.gold,m.gold,.34,.27);
+    k.banner(0,-3,6.55,5.6,14,c.blue);k.home()
+   }
+   S3('all',s*X-6.5,-40,Z-6.5,s*X+6.5,h+1,Z+6.5);
+   S3('all',s*X-4.45,h+1,Z-4.45,s*X+4.45,h+14.4,Z+4.45)}}
+ for(const [y0,y1,a0,a1,d0,d1] of[[-30,58,62,56,40,35],[59,96,44,40,30,27]]){
+  for(let j=0;j<8;j++){
+   const t=(j+.5)/8,w=lerp(a0,a1,t),d=lerp(d0,d1,t);
+   S3('all',-w,lerp(y0,y1,j/8),z-d,w,lerp(y0,y1,(j+1)/8),z+d)
+  }
+ }
+ S3('all',-57,56,z-36,57,59,z+36);S3('all',-41,95,z-28,41,98,z+28);
  b.at(0,98,z+26);const ar={x:0,w:9,h:15};b.box(-9,0,-14,9,20,0,P,0);b.trim(ar,.02,c.gold,m.gold,.8,.5);b.pane(ar,.05,c.gold,m.glass);b.taper(0,-7,10,8,.2,.2,20,38,c.slate,m.roof);b.crest(0,17.6,.3,1.2);b.home();S3('all',-9,98,z+12,9,118,z+26);
  yield;// Odin's balcony
- const bz=z+30;b.prism([[-12,bz-6],[12,bz-6],[14,bz+4],[9,bz+11],[0,bz+13.5],[-9,bz+11],[-14,bz+4]],94,98,c.pale,m.marble,0,true,true);const E=[[-12,bz-6],[-14,bz+4],[-9,bz+11],[0,bz+13.5],[9,bz+11],[14,bz+4],[12,bz-6]];SP('all',E,94,98.01);for(let i=0;i<6;i++)rail([E[i][0],98,E[i][1]],[E[i+1][0],98,E[i+1][1]]);spots.balcony=[0,98.1,bz+4,PI]}
+ const bz=z+30;b.prism([[-12,bz-6],[12,bz-6],[14,bz+4],[9,bz+11],[0,bz+13.5],[-9,bz+11],[-14,bz+4]],94,98,c.pale,m.marble,0,true,true);const E=[[-12,bz-6],[-14,bz+4],[-9,bz+11],[0,bz+13.5],[9,bz+11],[14,bz+4],[12,bz-6]];SP('all',E,94,98.01);for(let i=0;i<6;i++)rail([E[i][0],98,E[i][1]],[E[i+1][0],98,E[i+1][1]]);for(const s of[-1,1]){
+  b.beam([s*9,74,z+28],[s*9,94,bz+10],2.1,c.gold,m.gold);
+  b.beam([s*9,83,z+28],[s*9,94,bz+10],1.5,c.cream,m.marble);
+  b.at(0,98,z+26);b.banner(s*6.8,17,.22,3,10.2,c.red);b.home()
+ }
+ for(let i=0;i<6;i++){
+  const [x0,z0]=E[i],[x1,z1]=E[i+1];
+  b.beam([x0,94.4,z0],[x1,94.4,z1],.8,c.gold,m.gold);
+  b.beam([x0,97.3,z0],[x1,97.3,z1],.56,c.gold,m.gold)
+ }
+ spots.balcony=[0,98.1,bz+4,PI]}
 /** the All-Father in gold, tall as a tower, west of the palace */
 function colossus(){const x=-168,z=-345,b=g(x,z),y=-6,G=m.gold,k=c.gold;const at=(X,Y2,Z)=>[x+X,y+Y2,z+Z];b.home();b.taper(x,z,24,24,20,20,y-40,y+10,c.stone,0);b.box(x-21,y+8,z-21,x+21,y+11,z+21,c.gold,m.knot,y+8.6,'');
- S3('all',x-13,-40,z-11,x+13,y+58,z+11);S3('gold',x-11,y+58,z-9,x+11,y+104,z+9);S3('fall',-64,Y.hall-1,-284,-49,Y.hall+9,-270)}
+ S3('all',x-20,y-40,z-20,x+20,y+11,z+20);
+ for(const s of[-1,1])S3('all',x+s*3,y+11,z-5,x+s*11,y+47,z+5);
+ S3('alive',x-11,y+47,z-7,x+11,y+86,z+7);S3('alive',x-6,y+86,z-5,x+6,y+104,z+5);S3('fall',-64,Y.hall-1,-284,-49,Y.hall+9,-270)}
 // ---- the root, and the place where the light ends ----
 function* roots(){const v=new V3();for(const [k,L] of tubes.entries()){const P=ROOTS[k][0],b0=new Kit();for(let a=0;a<L.length-1;a+=20){yield;const S2=L.slice(Math.max(0,a-1),Math.min(L.length,a+22));const b=g(S2[10]?.[0]??S2[0][0],S2[10]?.[2]??S2[0][2]);const f=a/L.length;void f}
   const [Pp,ra,rb]=ROOTS[k],b=g(Pp[2][0],Pp[2][2]);b.tube(Pp,(t,a)=>bulge(t,a,lerp(ra,rb,t)),k<2||k===3?40:20,C('#7d766c'),m.cliff,0,150);
@@ -330,7 +628,8 @@ function* roots(){const v=new V3();for(const [k,L] of tubes.entries()){const P=R
 }
 // ---- everything far away ----
 function far(){const near=(x,z)=>x>-330&&x<270&&z>-560&&z<390;const T_=(k,x,y,z,s,a)=>inst.tower[k].push([x,y,z,s,a??R.i(0,3)*PI/2+R()*.3,R()<.42?y+(60+R()*70)*(Array.isArray(s)?s[1]:s):9e9]);
- for(let i=0;i<72;i++){const a=R()*6.283,d=lerp(430,1500,Math.pow(R(),.8)),x=Math.sin(a)*d,z=-150-Math.cos(a)*d*.95;if(near(x,z)||Math.abs(x)<150&&z>300||z>900)continue;const s=R.r(.7,1.5),y=-60-R()*24;inst.rock.push([x,y-14,z,[72*s,58*s,64*s],R()*6]);const n=R.i(2,5);for(let k=0;k<n;k++){const b=R()*6.28,q=R()*42*s;T_(R.i(0,3),x+Math.cos(b)*q,y+14,z+Math.sin(b)*q,R.r(.6,1.35)*Math.min(1.25,s+.15))}for(let k=0;k<9;k++){const b=R()*6.28,q=(20+R()*38)*s;inst.house.push([x+Math.cos(b)*q,y+34*s*Math.sqrt(Math.max(.05,1-(q/(66*s))**2))-6,z+Math.sin(b)*q,R.r(.9,1.7),R.i(0,3)*PI/2])}}
+ for(let i=0;i<72;i++){const a=R()*6.283,d=lerp(430,1500,Math.pow(R(),.8)),x=Math.sin(a)*d,z=-150-Math.cos(a)*d*.95;if(near(x,z)||Math.abs(x)<150&&z>300||z>900)continue;// Keep even the smallest crags above the mist rescue plane.
+  const s=R.r(.7,1.5),y=-36-R()*12;inst.rock.push([x,y-14,z,[72*s,58*s,64*s],R()*6]);const n=R.i(2,5);for(let k=0;k<n;k++){const b=R()*6.28,q=R()*42*s;T_(R.i(0,3),x+Math.cos(b)*q,y+14,z+Math.sin(b)*q,R.r(.6,1.35)*Math.min(1.25,s+.15))}for(let k=0;k<9;k++){const b=R()*6.28,q=(20+R()*38)*s;inst.house.push([x+Math.cos(b)*q,y+34*s*Math.sqrt(Math.max(.05,1-(q/(66*s))**2))-6,z+Math.sin(b)*q,R.r(.9,1.7),R.i(0,3)*PI/2])}}
  for(const [x,z,k,s] of[[-300,-420,0,1.3],[-262,-250,3,1],[-330,-300,1,1.2],[262,-300,1,1.25],[300,-210,0,1.1],[245,-120,3,.9],[-250,20,0,.85],[258,20,2,.9]]){inst.rock.push([x,-66,z,[60,56,54],x]);T_(k,x,-36,z,s,0);T_((k+1)%4,x+22,-40,z-16,s*.72,0);for(let i=0;i<8;i++){const b=i*.8;inst.house.push([x+Math.cos(b)*32,-26,z+Math.sin(b)*30,1.2,R.i(0,3)*PI/2])}}
 }
 function* towers(){const mk=f=>{const b=new Kit();f(b);return b.geo()},P=c.cream,q=m.tower,L=[];for(const f of[
@@ -338,7 +637,106 @@ function* towers(){const mk=f=>{const b=new Kit();f(b);return b.geo()},P=c.cream
  b=>{for(const s of[-1,1]){b.taper(s*5.6,0,4.6,7,2.6,3,-60,s<0?168:150,P,q,-1);b.taper(s*5.6,0,2.4,2.8,.1,.1,s<0?168:150,s<0?182:163,c.gold,m.gold)}b.taper(0,0,14,10,12,9,-60,52,P,q,-1);b.box(-13,51,-10,13,54,10,c.gold,m.gold,0,'')},
  b=>{b.lathe(0,0,[[9,-60],[7.6,64],[8.8,68],[8.8,72],[6,74],[5.6,110],[6.8,113],[6.8,116]],18,P,q,14);b.lathe(0,0,[[8.9,67.6],[9.2,68.4],[9.2,71],[8.9,71.8]],18,c.gold,m.gold);b.lathe(0,0,[[7.2,115.6],[4.6,124],[2,140],[.1,166]],18,c.gold,m.roof,9)},
  b=>{b.taper(0,0,16,12,15,11,-60,40,P,q,-1);b.box(-16,39,-12,16,41,12,c.gold,m.gold,0,'');b.roof(-15,15,-11,11,41,15,{over:1.6,dragon:1.6});b.taper(-6,0,5,5,4.4,4.4,41,96,P,q,-1);b.taper(-6,0,5.2,5.2,.1,.1,96,122,c.slate,m.roof)}]){yield;L.push(mk(f))}return L}
-const houseGeo=()=>{const b=new Kit();b.box(-6,-14,-4.6,6,7,4.6,c.pale,0);for(const s of[0,2])for(let i=0;i<4;i++){b.at(0,0,0,s*PI/2);b.pane({x:-4.4+i*2.9,w:1.4,h:3,y:2.4},4.63,c.gold,m.glass)}b.home();b.roof(-6,6,-4.6,4.6,7,6.4,{over:.8,dragon:.8});return b.geo()};
+const houseGeo=()=>{
+ const b=new Kit();
+ b.box(-6,-14,-4.6,6,7,4.6,c.pale,0,0,'');
+ b.box(-6.2,5.95,-4.8,6.2,6.66,4.8,c.gold,m.gold,0,'');
+ b.box(-6.25,-.45,-4.85,6.25,.3,4.85,c.dark,m.wall,0,'');
+ for(const s of[0,2]){
+  b.at(0,0,0,s*PI/2);
+  for(const x of[-4.4,-1.5,1.5,4.4]){
+   b.pane({x,w:1.4,h:3,y:2.4},4.63,c.gold,m.glass);
+   b.box(x-.91,2.05,4.6,x+.91,2.4,4.86,c.stone,m.marble)
+  }
+  b.at(0,0,0,(s+1)*PI/2);
+  b.pane({x:0,w:2.4,h:4.3,y:.28},6.04,c.dwood,m.wood);
+  b.pane({x:0,w:1.6,h:2.6,y:7.5},6.04,c.gold,m.glass);
+  for(const sign of[-1,1])b.box(sign*3.9,.3,6,sign*4.4,6,6.34,c.stone,m.wall)
+ }
+ b.home();b.roof(-6,6,-4.6,4.6,7,6.4,{over:.8,dragon:.8});return b.geo()
+};
+// The outer islands share one deformed rock mesh. Bin its upward-facing
+// triangles once in local XZ. A landing samples the actual facets, including
+// scale and rotation, without raycasting the whole scene during movement.
+const rockBins=new Map(),islands=new Map();
+const rockCell=(x,z)=>Math.floor(x*16)*64+Math.floor(z*16);
+const islandCell=(x,z)=>Math.floor(x/128)*64+Math.floor(z/128);
+function indexIslands(geo){
+ const p=geo.attributes.position,v=i=>new V3().fromBufferAttribute(p,i);
+ for(let i=0;i<p.count;i+=3){
+  const tri=new T.Triangle(v(i),v(i+1),v(i+2));
+  const normal=tri.getNormal(new V3());
+  if(normal.y<=0)continue;
+  const {min,max}=new T.Box3().setFromPoints([tri.a,tri.b,tri.c]);
+  for(let x=Math.floor(min.x*16);x<=Math.floor(max.x*16);x++)
+   for(let z=Math.floor(min.z*16);z<=Math.floor(max.z*16);z++){
+    const k=x*64+z;
+    if(!rockBins.has(k))rockBins.set(k,[]);
+    rockBins.get(k).push(tri)
+   }
+ }
+ for(const [x,y,z,[w,h,d],angle] of inst.rock){
+  const r=1.3*Math.max(w,d),rock={x,y,z,w,h,d,c:Math.cos(angle),s:Math.sin(angle)};
+  for(let i=Math.floor((x-r)/128);i<=Math.floor((x+r)/128);i++)
+   for(let j=Math.floor((z-r)/128);j<=Math.floor((z+r)/128);j++){
+    const k=i*64+j;
+    if(!islands.has(k))islands.set(k,[]);
+    islands.get(k).push(rock)
+   }
+ }
+}
+const downRay=new T.Ray(new V3(),new V3(0,-1,0)),hitPoint=new V3();
+function islandTop(x,z){
+ const nearby=islands.get(islandCell(x,z));if(!nearby)return OUT;
+ let y=OUT;
+ for(const r of nearby){
+  const dx=x-r.x,dz=z-r.z,u=(r.c*dx-r.s*dz)/r.w,v=(r.s*dx+r.c*dz)/r.d;
+  if(Math.abs(u)>1.3||Math.abs(v)>1.3)continue;
+  const faces=rockBins.get(rockCell(u,v));if(!faces)continue;
+  downRay.origin.set(u,2,v);
+  for(const t of faces)if(downRay.intersectTriangle(t.a,t.b,t.c,true,hitPoint))y=Math.max(y,r.y+r.h*hitPoint.y)
+ }
+ return y
+}
+// Fit the same rotated footprints that are instanced for rendering. Leave
+// daylight between the twin spires and clip solids with the broken skyline.
+function islandBuildings(){
+ const occupied=[];
+ for(const [kind,L] of inst.tower.entries())for(const [x,y,z,s,a,cut] of L){
+  const co=Math.cos(a)*s,si=Math.sin(a)*s;
+  const part=(cx,w,d,low,high)=>{
+   const poly=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+(cx+u)*co+v*si,z+v*co-(cx+u)*si]);
+   const lo=y+low*s,hi=y+high*s;
+   if(hi<=cut-6)SP('all',poly,lo,hi);
+   else{SP('gold',poly,lo,hi);if(lo<cut-6)SP('broke',poly,lo,cut-6)}
+  };
+  occupied.push([x,z,[10,15,9,17][kind]*s]);
+  if(kind===0){part(0,7.6,7.6,-60,87);part(0,6,6,87,113);part(0,3.3,3.3,113,134)}
+  if(kind===1){
+   part(0,12,9,-60,54);
+   for(const side of[-1,1])part(side*5.6,2.7,3.5,54,side<0?168:150)
+  }
+  if(kind===2){
+   for(const [rad,h0,h1] of[[7.65,-60,74],[5.6,74,116],[3.1,116,140]]){
+    const P=round(x,z,rad*s,16),lo=y+h0*s,hi=y+h1*s;
+    SP('gold',P,lo,hi);if(lo<cut-6)SP('broke',P,lo,Math.min(hi,cut-6))
+   }
+  }
+  if(kind===3){part(0,15,11,-60,41);part(0,15,6,41,50);part(-6,4.4,4.4,41,96);part(-6,2.6,2.6,96,112)}
+ }
+ inst.house=inst.house.filter(t=>{
+  const [x,,z,s,angle]=t,y=islandTop(x,z);
+  if(y<-50||occupied.some(([u,v,r])=>Math.hypot(x-u,z-v)<r+7.3*s))return false;
+  occupied.push([x,z,7.3*s]);t[1]=y;
+  const fr=frame(x,y,z,Math.round(angle/(PI/2))%4);
+  fr.box('all',-6*s,-14*s,-4.6*s,6*s,7*s,4.6*s);
+  for(let j=0;j<5;j++){
+   const d=4.6*s*(1-(j+.5)/5);
+   fr.box('all',-6*s,(7+1.28*j)*s,-d,6*s,(7+1.28*(j+1))*s,d)
+  }
+  return true
+ })
+}
 const rockGeo=()=>{const g2=new T.SphereGeometry(1,46,26),p=g2.attributes.position,n=new V3();for(let i=0;i<p.count;i++){n.fromBufferAttribute(p,i);const h=Math.sin(n.x*5+n.y*3)*Math.sin(n.z*5-n.y*4)*.13+Math.abs(Math.sin(n.x*11+n.z*8))*.08+Math.abs(Math.sin(n.z*15-n.x*7+n.y*5))*.05;const s=1+h;p.setXYZ(i,n.x*s*(n.y<0?1+n.y*.35:1),(n.y>.35?.35+(n.y-.35)*.5:n.y*(n.y<0?1.9:1))*s,n.z*s*(n.y<0?1+n.y*.35:1))}g2.computeVertexNormals();const b=new Kit();b.add(g2,null,c.cliff,m.cliff);return b.geo()};
 /** corruption: ropes of black that creep out from where they landed, and spikes */
 function* rot(){const from=[[-112,130,Y.gate],[-96,150,Y.gate],[2,-86,Y.court],[-8,-150,Y.court],[6,-190,Y.court],[-30,-108,Y.ter],[40,-150,Y.ter],[0,-280,Y.hall],[-70,-270,Y.hall],[60,-290,Y.hall],[0,100,Y.gate],[-180,-109,Y.spur],[4,320,Y.gate],[0,-340,Y.hall],[90,120,Y.gate]];for(const [x,z,y] of from){for(let k=0;k<7;k++){let a=k*.9+R()*.6,X=x,Z=z;const P=[[X,y+.1,Z]],L=R.i(5,10),r=R.r(.16,.55);for(let i=0;i<L;i++){a+=(R()-.5)*1.1;X+=Math.cos(a)*2.3;Z+=Math.sin(a)*2.3;const h=level(X,Z);if(Math.abs(h-y)>.8)break;P.push([X,y+R()*.35-.05,Z])}if(P.length>2)g(x,z,'fall').tube(P,(t,q)=>lerp(r,.05,t)*(1+.25*Math.sin(t*40+q*3)),7,c.black,m.rot,0,P.length*5)}
@@ -383,7 +781,7 @@ let odin=null;const HEAD=new T.Matrix4().compose(new V3(-56,31.8,-277),new T.Qua
 let flames,shipL=[],flyL=[],wound,mist,motes,hazeL=[],band,smoke,fallL=[];
 let job=null;
 /** builds the realm once; say(share) tells how far it is */
-export function load(R0,say=()=>{},rt=null){return job||=(async()=>{const {statue}=await import('./asgard-statues.js');await slices(make(say,statue));setSets();group.visible=false;scene_?.add(group);if(scene_){await warm(R0,scene_,cam_,group,rt);const sky=new T.Group();sky.visible=false;sky.add(new T.Mesh(new T.SphereGeometry(1,8,6),X.sky));scene_.add(sky);await warm(R0,scene_,cam_,sky,rt);scene_.remove(sky)}say(1);S.ready=true;return S})()}
+export function load(R0,say=()=>{},rt=null){return job||=(async()=>{const [{statue}]=await Promise.all([import('./asgard-statues.js'),Folk.loadAsgard()]);await slices(make(say,statue));setSets();group.visible=false;scene_?.add(group);if(scene_){await warm(R0,scene_,cam_,group,rt);const sky=new T.Group();sky.visible=false;sky.add(new T.Mesh(new T.SphereGeometry(1,8,6),X.sky));scene_.add(sky);await warm(R0,scene_,cam_,sky,rt);scene_.remove(sky)}say(1);S.ready=true;return S})()}
 function* make(say,statue){const st=[land,wall,bridges,courts,canal,hall,palace,colossus,roots,far,gateCourt,valhalla,rot];for(const [i,f] of st.entries()){yield* f()||[];say((i+1)/st.length*.6);yield}
  for(const [k,p] of parts){if(p.k.empty)continue;const q=new T.Mesh(p.k.geo(),X.solidMat);add(q,p.set);p.k=null;R();yield}parts.clear();say(.7);
  // statues: warriors and Valkyries by turns, three sizes of net each
@@ -399,9 +797,14 @@ function* make(say,statue){const st=[land,wall,bridges,courts,canal,hall,palace,
  {const [w,l1]=tree(3,1),l2=l1.clone();/* far away the leaf material shows about half the leaves, bigger: do not send the rest */l2.setIndex([...l1.index.array].slice(0,Math.ceil(l1.index.count/6*.52)*6));const a=w.attributes.aM.array;for(let i=0;i<a.length;i+=2)a[i]=m.wood;yield* many(w,X.solidMat,inst.tree);for(const [ge,o] of[[l1,{close:110}],[l2,{far:110}]]){const col=ge.attributes.color;for(let i=0;i<col.count;i++)col.setXYZ(i,col.getX(i)*1.15,col.getY(i)*1.0,col.getZ(i)*.8);yield* many(ge,M.leaf(),inst.tree,{...o,set:'alive'})}for(const t of inst.tree)post('all',t[0],t[1],t[2],.32*t[3],3.4*t[3]);
   const b=new Kit();b.lathe(0,0,[[.55,0],[.75,.55],[.8,.6],[.7,.62],[.62,.5],[0,.5]],12,c.stone,m.marble);b.lathe(0,0,[[.81,.5],[.83,.6]],12,c.gold,m.gold);yield* many(b.geo(),X.solidMat,inst.bush.map(o=>[o.x,o.y,o.z,o.s,o.r]));const lf=l1.clone().scale(.34,.34,.34).translate(0,-.75,0);{const q=lf.attributes.aC;for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i)*.34,q.getY(i)*.34-.75,q.getZ(i)*.34)}yield* many(lf,M.leaf(),inst.bush.map(o=>[o.x,o.y,o.z,o.s,o.r]),{set:'alive',close:150});for(const o of inst.bush)post('all',o.x,o.y,o.z,.6*o.s,.6*o.s);
   const k=new Kit();k.box(-.5,0,-.4,.5,.75,.4,c.wood,m.wood,1,'');k.box(-.54,.1,-.44,.54,.18,.44,c.gold,m.gold,0,'');k.box(-.54,.57,-.44,.54,.65,.44,c.gold,m.gold,0,'');k.box(.7,0,-.3,1.4,.6,.35,c.wood,m.wood,1,'');k.box(-.3,.75,-.3,.35,1.25,.3,c.wood,m.wood,1,'');yield* many(k.geo(),X.solidMat,inst.crate.map(o=>[o.x,o.y,o.z,o.s,o.r]));for(const o of inst.crate)post('all',o.x,o.y,o.z,.6*o.s,.9*o.s)}
- yield;say(.8);yield* many(rockGeo(),X.solidMat,inst.rock,{cell:500});for(const [i,ge] of (yield* towers()).entries())yield* many(ge,X.farMat,inst.tower[i],{cut:true,cell:500});yield* many(houseGeo(),X.solidMat,inst.house,{cell:500});for(const [i,L] of inst.tower.entries())for(const t of L)if(Math.hypot(t[0],t[2]+100)<900)S3('gold',t[0]-7*t[3],-90,t[2]-7*t[3],t[0]+7*t[3],t[1]+90*t[3],t[2]+7*t[3]),S3('broke',t[0]-7*t[3],-90,t[2]-7*t[3],t[0]+7*t[3],Math.min(t[5]-6,t[1]+90*t[3]),t[2]+7*t[3]);
+ yield;say(.8);
+ const rocks=rockGeo();indexIslands(rocks);yield;
+ islandBuildings();yield;
+ yield* many(rocks,X.solidMat,inst.rock,{cell:500});
+ for(const [i,ge] of (yield* towers()).entries())yield* many(ge,X.farMat,inst.tower[i],{cut:true,cell:500});
+ yield* many(houseGeo(),X.solidMat,inst.house,{cell:500});
  // cloud sea and banks of mist
- for(const [k,y] of[[0,-74],[1,-64],[2,-55],[3,-47]]){const q=new T.Mesh(new T.CircleGeometry(k?1500:7000,k?48:72).rotateX(-PI/2),X.cloudMat(k));q.position.y=y;q.renderOrder=k?2+k*.1:0;q.frustumCulled=false;add(q,'all',false,false)}
+ for(const [k,y] of[[0,-74],[1,-64],[2,-55],[3,-47]]){const q=new T.Mesh(new T.CircleGeometry(k?2200:7000,k?48:72).rotateX(-PI/2),X.cloudMat(k));q.position.y=y;q.renderOrder=k?2+k*.1:0;q.frustumCulled=false;add(q,'all',false,false)}
  {const n=64,I=new T.InstancedMesh(new T.PlaneGeometry(1,1),X.mistMat,n);for(let i=0;i<n;i++){const a=R()*6.283,d=lerp(230,1300,R());I.setMatrixAt(i,mx.compose(v3.set(Math.sin(a)*d,-64+R()*44,-140-Math.cos(a)*d),qt.identity(),sc.set(R.r(220,520),R.r(60,130),1)))}I.frustumCulled=false;I.renderOrder=3;mist=add(I,'all',false,false)}
  for(const [x,y,z,w,h,out=0,set='alive'] of falls){const ge=new T.PlaneGeometry(w,h,1,16),p=ge.attributes.position;for(let i=0;i<p.count;i++){const t=.5-p.getY(i)/h;p.setZ(i,Math.sqrt(Math.max(0,t))*(out+1.1)*(z>50?-1:1)*(z===-41.2?1:1))}ge.computeBoundingSphere();const q=new T.Mesh(ge,X.fallMat);q.position.set(x,y-h/2,z);q.renderOrder=4;add(q,set,false,false);fallL.push([x,y-h,z])}
  {for(const set of['all','alive','fall']){const L=fires.filter(f=>(f[5]||'all')===set);const I=new T.InstancedMesh(new T.PlaneGeometry(1,1).translate(0,.5,0),X.fireMat,L.length*3);L.forEach((f,i)=>{for(let k=0;k<3;k++)I.setMatrixAt(i*3+k,mx.compose(v3.set(f[0]+k*.01,f[1]-.1,f[2]),qt.setFromEuler(eu.set(0,k*PI/3+i,0)),sc.set(f[3],f[4],f[3])))});I.frustumCulled=false;I.renderOrder=5;add(I,set,false,false)}}
@@ -420,27 +823,31 @@ let scene_=null,cam_=null,hooks={};
 export function init(scene,cam,h){scene_=scene;cam_=cam;hooks=h}
 // ---- states ----
 const placed=new Set(),laid=new Set();
-function setSets(){const s=S.state;for(const [o,set] of show)o.userData.live=!!SHOW[set][s],o.visible=o.userData.live;for(const q of solids){const on=!!SHOW[q.set][s];if(on&&!placed.has(q)){solid(q.o);placed.add(q)}else if(!on&&placed.has(q)){unsolid(q.o);placed.delete(q)}}for(const q of slopes){const on=!!SHOW[q.set][s];if(on&&!laid.has(q)){ramps.push(q.o);laid.add(q)}else if(!on&&laid.has(q)){ramps.splice(ramps.indexOf(q.o),1);laid.delete(q)}}A.uBreak.value=s?1:0;A.uLive.value=s===1?0:1;Folk.state(s)}
+function setSets(){tick=0;const s=S.state;for(const [o,set] of show)o.userData.live=!!SHOW[set][s],o.visible=o.userData.live;for(const q of solids){const on=!!SHOW[q.set][s];if(on&&!placed.has(q)){solid(q.o);placed.add(q)}else if(!on&&placed.has(q)){unsolid(q.o);placed.delete(q)}}for(const q of slopes){const on=!!SHOW[q.set][s];if(on&&!laid.has(q)){ramps.push(q.o);laid.add(q)}else if(!on&&laid.has(q)){ramps.splice(ramps.indexOf(q.o),1);laid.delete(q)}}A.uBreak.value=s?1:0;A.uLive.value=s===1?0:1;Folk.state(s)}
 /** 0 before the fall, 1 fallen, 2 healing. A story mission can call this too */
 export function set(i,now=false){i=((i%3)+3)%3;if(i===S.state&&!now)return;S.from=S.state;S.state=i;S.k=now?1:0;if(S.ready){setSets();half=!now;if(S.on)hooks.shadow?.()}}
 let half=false;
 // ---- coming and going ----
-export function enter(L){S.on=true;group.visible=true;safe=null;M.applyPreset(FIRST+S.state,FIRST+S.state,1,L);S.from=S.state;S.k=1;hooks.shadow?.()}
+export function enter(L){tick=0;S.on=true;group.visible=true;safe=null;M.applyPreset(FIRST+S.state,FIRST+S.state,1,L);S.from=S.state;S.k=1;hooks.shadow?.()}
 export function leave(){S.on=false;group.visible=false}
-let safe=null,flash=0,tick=0,lit=0;const near10=[];
+let safe=null,flash=0,tick=0,lit=0;const near10=[],lastView=new V3();
 /** one frame of the realm; returns how bright the picture should be */
 export function step(dt,cam,L,time){S.k=Math.min(1,S.k+dt/2.2);hooks.lights?.(S.k<1);if(half&&S.k>=1){half=false;late=1}const k=S.k*S.k*(3-2*S.k),e=M.applyPreset(FIRST+S.from,FIRST+S.state,k,L);A.uDark.value=lerp(S.from===1?1:0,S.state===1?1:0,k);X.woundMat.uniforms.uOpen.value=A.uDark.value*(.9+.05*Math.sin(time*.4));
  X.moteMat.uniforms.uC.value.set(cam.position.x-OX,cam.position.y,cam.position.z);X.moteMat.uniforms.uPx.value=innerHeight*1.1;
  // nobody falls out of the realm for good
- const x=pl.x-OX,z=pl.z;if(pl.ground&&!pl.fly&&level(x,z)>OUT){let ok=true;for(const [a,b] of[[2,0],[-2,0],[0,2],[0,-2]])if(level(x+a,z+b)<OUT+1||Math.abs(level(x+a,z+b)-level(x,z))>3){ok=false;break}if(ok)safe=[pl.x,pl.y,pl.z,pl.yaw]}
+ const x=pl.x-OX,z=pl.z;if(pl.ground&&!pl.fly&&pl.y>-50&&level(x,z)>OUT){let ok=true;for(const [a,b] of[[2,0],[-2,0],[0,2],[0,-2]])if(level(x+a,z+b)<OUT+1||Math.abs(level(x+a,z+b)-level(x,z))>3){ok=false;break}if(ok)safe=[pl.x,pl.y,pl.z,pl.yaw]}
  if(pl.y<-52){if(pl.fly){pl.y=-52;pl.vy=Math.max(0,pl.vy)}else{const s=safe||[OX,Y.gate,318,0];hooks.drop(s[0],s[2],s[1]+.05,s[3],'asgard');hooks.veil?.();S.note='The mist carries you back.'}}
- if(pl.y>620){pl.y=620;pl.vy=Math.min(0,pl.vy)}const r=Math.hypot(x,z+120);if(r>1150){const q=1150/r;pl.x=OX+x*q;pl.z=(z+120)*q-120}
+ if(pl.y>620){pl.y=620;pl.vy=Math.min(0,pl.vy)}const r=Math.hypot(x,z+120);if(r>FLIGHT_RADIUS){const q=FLIGHT_RADIUS/r;pl.x=OX+x*q;pl.z=(z+120)*q-120}
  /* the roots are solid all the way round */for(const T2 of tubes){let b=1e9,p=null;for(let i=0;i<T2.length;i+=2){const q=T2[i],d=(q[0]-x)**2+(q[1]-pl.y-.9)**2+(q[2]-z)**2;if(d<b){b=d;p=q}}const d=Math.sqrt(b),R1=p[3]+.55;if(d<R1&&!(pl.ground&&T2===tubes[0])){const f=(R1-d)/(d||1);pl.x+=(x-p[0])*f;pl.y+=(pl.y+.9-p[1])*f;pl.z+=(z-p[2])*f}}
  // ships
  for(const s of shipL){if(!s.q.visible)continue;if(s.fly){const a=time*.012*(s.fly===1?1:-1)+s.ph,R1=s.fly===1?270:430;s.q.position.set(Math.cos(a)*R1,s.y+Math.sin(time*.5+s.ph)*1.5,-120+Math.sin(a)*R1*.8);s.q.rotation.y=-a+(s.fly===1?PI:0)}else{s.q.position.y=s.y+Math.sin(time*.8+s.ph)*.14;s.q.rotation.z=Math.sin(time*.6+s.ph)*.02}}
  for(const f of flyL){if(!f.q.visible)continue;const a=f.a+time*f.w;f.q.position.set(Math.cos(a)*f.r,f.y,f.cz+Math.sin(a)*f.r*.7);f.q.rotation.y=-a+(f.w>0?PI:0)}
  // what is drawn near and what far away; which ten lights matter
- if(tick++%10===0){const cx=cam.position.x-OX,cy=cam.position.y,cz=cam.position.z;for(const [o,near,away] of lod){if(!o.userData.live)continue;const s=o.boundingSphere,q=Math.hypot(s.center.x-cx,s.center.y-cy,s.center.z-cz)-s.radius*.5;o.visible=q<near&&q>=away}
+ // setSets restores every live tile, including both versions of distant buildings.
+ // Reapply distance limits on the first frame and after a camera jump.
+ if(tick++%10===0||lastView.distanceToSquared(cam.position)>20*20){
+  lastView.copy(cam.position);
+  const cx=cam.position.x-OX,cy=cam.position.y,cz=cam.position.z;for(const [o,near,away] of lod){if(!o.userData.live)continue;const s=o.boundingSphere,q=Math.hypot(s.center.x-cx,s.center.y-cy,s.center.z-cz)-s.radius*.5;o.visible=q<near&&q>=away}
   if(odin&&S.state===0){const q=Math.hypot(cx+168,cy-60,cz+345)<260;odin[0].visible=q;odin[1].visible=!q}
   near10.length=0;const dead=S.state===1;for(const l of lamps)if(!dead)near10.push([(l[0]-cx)**2+(l[1]-cy)**2+(l[2]-cz)**2,l[0],l[1]+4.9*l[3],l[2],0]);for(const f of fires)if((!f[5]||SHOW[f[5]][S.state])&&(f[6]||f[3]>2.4))near10.push([((f[0]-cx)**2+(f[1]-cy)**2+(f[2]-cz)**2)*.6,f[0],f[1]+1.4,f[2],1]);near10.sort((a,b)=>a[0]-b[0]);for(let i=0;i<10;i++){const q=near10[i],u=A.uLp.value[i];q&&q[0]<8100?u.set(q[1],q[2],q[3],q[4]?5.5:.9):u.set(0,0,0,0)}}
  for(const u of A.uLp.value)if(u.w>3)u.w=5.2+.5*Math.sin(time*11+u.x)+.4*Math.sin(time*17+u.z);

@@ -1,3 +1,4 @@
+import {courtFinish, regalia, distantFinish} from './asgard-textiles.js';
 // How everyday people look, in the city and in Asgard: sculpted pieces (heads, hair, clothes, shoes, bags, armour) that are put together
 // into persons, painted in the shader, and bent there too. Close by a person is drawn piece by piece; further off as one light figure.
 import * as T from 'three';
@@ -269,19 +270,9 @@ const NEAR=`vec3 R=vR,c=vC;float m=vMt,sd=vQ.y,pt=vQ.z,ax=abs(R.x),fr=step(R.z,.
   else if(m<107.5){float q=vn(vec2(R.x*240.+R.z*200.,R.y*14.));if(ax<.30&&R.z<-.2&&R.y>.95&&R.y<1.3||R.y>1.5&&ax<.42&&R.x>.05){q=vn(vec2((R.x+R.y)*60.,R.z*9.));float k=R.y>1.5?abs(R.z-.02):9.;c*=1.-.5*lin(fract((R.y>1.5?atan(R.x-.215,R.y-1.69)*2.4:R.y*14.))-.5,.05);if(abs(k-.15)<.014||abs(k-.21)<.014){c=vec3(.12,.12,.13);gM=.8;}}c*=.55+.8*q;if(R.y>.95&&R.y<1.12&&ax>.36&&ax<.40&&R.z<-.03)c=mix(c,vec3(.10,.022,.018),.9);gR=.7;}
   else{vec2 g=vec2(R.z+.02,R.y-1.065);float a=0.;for(int i=-1;i<2;i++){vec2 q=vec2(g.x*.80+g.y*.60,-g.x*.60+g.y*.80)-vec2(0.,float(i)*.075);float w=.017*(1.-pow(abs(q.x)/(.15-.02*abs(float(i))),2.));a=max(a,inn(abs(q.y)-w)*step(0.,w));}c*=.55+.7*vn(vec2(g.x*30.,g.y*8.));c*=1.-.5*lin(fract(g.x*11.)-.5,.045);c=mix(c,vec3(.24,.030,.024)*(.7+.6*n1),a*.92);gR=.7;}
  }else{ // Asgard
-  c*=.82+.28*vn(vec2(R.x*8.+R.y*3.,R.y*5.+R.z*8.));gR=.86;gN+=(vec3(vn(R.xy*34.+R.z*20.),vn(R.yz*31.+3.),vn(R.zx*33.+7.))-.5)*.16;c*=1.+.18*(vn(vec2((R.x+R.z*.6)*800.,R.y*260.))-.5);
-  float a=atan(R.x,-R.z),hy=m<80.5?.60:m<81.5?(fem?.10:0.):m<82.5?.70:m<83.5?.06:m<86.5?.05:m<87.5?.24:0.,hw=m>85.5&&m<86.5||m>82.5&&m<83.5?.055:.036,tr=0.;if(hy>0.){float v=(R.y-hy-hw*1.05)/hw;tr=step(abs(v),1.05)*step(R.y,.9);if(tr>0.)c=mix(c*.55,m<82.5&&m>81.5?c*1.9:gold*.8,knot(vec2(a*(m>85.5||m>82.5?13.:15.),v)));}
-  if(m<80.5||m>82.5&&m<83.5){ // tunic, robe: a band round the neck and down the front
-   float d=m<80.5?length(vec2(R.x,(R.y-1.50)*1.2))-.088:ax-.020-.9*max(0.,R.y-1.20)*.32;if(R.z<0.&&(m<80.5?R.y>1.30:R.y>.12)){float v=d/.017-(m<80.5?0.:1.);if(abs(v)<1.05)c=mix(c*.55,gold*.8,knot(vec2(m<80.5?atan(R.x,1.5-R.y)*5.:R.y*22.,v)));}
-  }else if(m<81.5)c*=.9;
-  else if(m<82.5){vec3 lt=h2<.4?vec3(.085,.042,.020):h2<.7?vec3(.035,.024,.018):vec3(.12,.065,.032);if(pt>.5){c=lt*(.7+.6*vn(R.xy*30.+R.z*24.));gR=.55;}if(R.z<0.&&R.y>1.1){float z=fract(R.y*22.);c*=1.-.6*lin(ax-.010,.0016);c=mix(c,vec3(.16,.10,.05),lin(ax-abs(z-.5)*.045,.0035)*step(ax,.024));}if(R.z<.0){c*=1.-.35*lin(fract(ax*13.)-.5,.03)*step(1.1,R.y);}}
-  else if(m<84.5){c=vec3(.55,.52,.45);}else if(m<85.5){c*=.8+.4*step(.5,fract(R.y*60.+a));}
-  else if(m<86.5){if(R.z<-.03&&ax<.052*(1.+(R.y-1.08)*1.1)&&R.y>1.10&&R.y<1.40){vec2 g=vec2(R.x*30.,R.y*30.);float k=lin(abs(fract(g.x+g.y)-.5)-.0,.05)+lin(abs(fract(g.x-g.y)-.5)-.0,.05);c=mix(vC2.rgb,gold*.8,min(k,1.));}c=mix(c,gold*.8,lin(length(vec2(R.x,(R.y-1.505)*1.25))-.092,.0045));}
-  else if(m<87.5){float v=(R.y-1.335)/.022;if(abs(v)<1.&&ax>.0)c=mix(c*.5,gold*.8,knot(vec2(a*9.,v)));}
-  else if(m<90.5){vec2 g=vec2((R.x+R.z*.7)*85.,R.y*85.);g.x+=.5*mod(floor(g.y),2.);float r=length(fract(g)-.5);c=vec3(.10,.105,.115)*(.4+1.3*lin(r-.36,.09));gM=.8;gR=.42;}
-  else if(m<91.5){c=vec3(.17,.19,.22)*(.8+.35*vn(R.xy*14.+R.z*11.));gM=.9;gR=.30+.2*vn(R.xy*60.);float ed=smoothstep(.62,.30,vAO);if(R.z<-.09&&R.y>1.03&&R.y<1.45){float k=lin(ax-.125+.35*abs(R.y-1.25),.0045)+lin(length(vec2(R.x,R.y-1.33))-.030,.0040)+lin(length(vec2(R.x,R.y-1.33))-.016,.003);c=mix(c,gold,min(k,1.));}if(R.y>1.62)c=mix(c,gold,step(abs(R.y-1.690),.0085));if(R.y<.95&&R.y>.6)c=mix(c,gold,lin(fract((atan(R.x,-R.z)/3.14159*7.)+.5)-.5,.45)*0.+lin(fract((R.y-.70)/.085)-.10,.07));if(R.y<.6)c=mix(c,gold,lin(ax-.100,.004)*step(R.y,.45)*fr+step(abs(R.y-.535),.008));gE+=envCol(reflect(-V,WN),.4)*c*.45;}
-  else{c=gold*(.75+.4*vn(R.xy*40.+R.z*30.));gM=1.;gR=.28;c*=1.-.5*lin(knot(vec2(atan(R.x,R.z)*6.,fract(R.y*14.)*2.4-1.2))-.5,.3)*.6;gE+=envCol(reflect(-V,WN),.4)*c*.35;}
+  ${regalia}
  }
+ ${courtFinish}
  if(m>.5)gE+=c*pow(gz,3.)*.06*uMid;gE+=sp*vec3(.9)*(.25+.75*uDay);c*=mix(1.,vAO,.55);gE*=mix(1.,vAO,.4);gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`;
 const FARC=`vec3 R=vR,c=vC;float m=vMt,ax=abs(R.x),pt=vQ.z;gR=.8;c*=.86+.26*vn(vWP.xy*9.+vWP.z*7.);vec3 gold=vec3(.80,.50,.16);
  if(m<.5){gR=.55;if(R.z<-.05&&R.y>1.52){vec3 hc=vC2.rgb;c=mix(c,vec3(.03),.8*smoothstep(.011,.006,length(vec2(ax-.0315,(R.y-1.639)*1.7))));c=mix(c,hc*.6,.6*smoothstep(.005,.003,abs(R.y-1.660))*step(.012,ax)*step(ax,.05));c=mix(c,c*vec3(.7,.42,.40),smoothstep(.008,.005,abs(R.y-1.576))*step(ax,.021));}gE+=c*vec3(1.,.32,.2)*.045*uDay;}
@@ -300,6 +291,7 @@ const FARC=`vec3 R=vR,c=vC;float m=vMt,ax=abs(R.x),pt=vQ.z;gR=.8;c*=.86+.26*vn(v
   else if(m>116.5&&m<117.5)gE+=vec3(1.,.2,.02)*smoothstep(1.46,1.30,R.y)*.35;}
  else if(m>99.5){float n1=vn(R.xy*26.+R.z*22.);c*=m<100.5?.75+.6*n1:m>102.5&&m<103.5?.5+.9*vn(R.xy*60.+R.z*50.):.8+.35*n1;if(m>100.5&&m<101.5||m>107.5&&m<108.5){gM=.8;gR=.45;}if(m>108.5){vec2 g=vec2(R.z+.02,R.y-1.065);float y=(-g.x*.6+g.y*.8)/.075;if(abs(y)<1.4&&abs(fract(y+.5)-.5)<.2&&abs(g.x*.8+g.y*.6)<.13)c=vec3(.22,.03,.024);}}
  float hy=m<79.5?0.:m<80.5?.60:m<81.5?0.:m<82.5?.70:m<83.5?.06:m<85.5?0.:m<86.5?.05:m<87.5?.24:0.;if(hy>0.&&abs(R.y-hy-.05)<.04)c=mix(c,gold*.6,.6);
+ ${distantFinish}
  c*=mix(1.,vAO,.55);gE+=c*vec3(1.,.66,.36)*.05*uNight;diffuseColor.rgb=c;`;
 /** the dead of Helheim: the same people seen as pale green mist. iU.w: how far one has faded away. What stands behind them keeps its place in the mirrors of the water (alpha is left alone) */
 const GHOST=`{vec3 V_=normalize(cameraPosition-vWP),N_=normalize(vWN);float e_=1.-abs(dot(N_,V_)),rim=e_*e_,l_=sqrt(clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1)),0.,1.)),w_=fbm(vec2(vWP.x+vWP.z,vWP.y*1.5)*1.6-vec2(0.,uTime*.22));vec3 g_=vec3(.13,.62,.34)*(.26+.95*l_)*(.62+.38*N_.y+.25*max(N_.x*-.6-N_.z*.0,0.))+vec3(.30,1.,.60)*rim*.75;gE=g_*(.75+.5*w_);diffuseColor.rgb=vec3(.07,.17,.12)*(.5+l_);gR=1.;gM=0.;gW=0.;gN=vec3(0.);diffuseColor.a=clamp((.58+.34*rim+.30*(w_-.4))*mix(.22,1.,smoothstep(.0,.45,vR.y))*(1.-smoothstep(w_*.5,w_*.5+.5,vFa_*1.02)),0.,1.);if(diffuseColor.a<.01)discard;}`;
@@ -315,6 +307,13 @@ export const pieces=()=>geos,PAINTS={VARY,VD:VD.replace('ao();','aO;'),PAINT,NEA
 /** fetch and unpack the pieces, once */
 export function load(){return job||=(async()=>{const d=(await import('./people-data.js')).default,[p,n,a,i]=await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);geos={};await adopt(d,[p,n,a,i]);
  hard();nearM=make(true);farM=make(false);depM=depth()})()}
+let realmJob;
+export function loadAsgard(){
+ return realmJob||=(async()=>{
+  const [,data]=await Promise.all([load(),import('./asgard-people-data.js')]);
+  await adopt(data.default);
+ })()
+}
 /** more pieces of the same kind, from a module of their own */
 export async function adopt(d,u){const [p,n,a,i]=u||await Promise.all([un(d.p,Int16Array),un(d.n,Int8Array),un(d.a,Uint8Array),un(d.i,Uint16Array)]);
  for(const [k,[v0,v,i0,ni]] of Object.entries(d.idx)){const g={p:new Float32Array(v*3),n:new Float32Array(v*3),o:new Float32Array(v),a:a.slice(v0*4,v0*4+v*4),i:i.slice(i0,i0+ni)};for(let j=0;j<v;j++){for(let c=0;c<3;c++){g.p[j*3+c]=p[(v0+j)*3+c]/(d.s||12000);g.n[j*3+c]=n[(v0+j)*4+c]/127}g.o[j]=n[(v0+j)*4+3]/127}geos[k]=g}}
@@ -393,13 +392,23 @@ export function citizen(R){const f=R.c(.5),b=f?'f':'m',o={f,age:R()**1.4,bw:f?R.
 export function crew(kind,i=0){if(kind==='inmate'||kind==='guard'||kind==='welder'){const j=kind==='inmate',g=kind==='guard',H=[0,1,2,3,4,5,6,7],or=C('#d9570f'),o={f:false,age:.25+(i*.37%1)*.5,bw:.98+(i*.29%1)*.17,belly:(i*.53%1)*.6,skin:SKIN[H[(i*5+2)%8]],face:.6,hair:C(['#1d140e','#3a2618','#15100c','#6b6660'][i%4]),crop:1,top:j?or:g?C('#2a3340'):C(['#2f4a6a','#3f5a4a','#5a4a3a'][i%3]),pat:j?0:g?6:5,acc:j?C('#e8e2d6'):g?C('#141c30'):C('#f0b310'),print:j?0:g?6:5,leg:j?or:g?C('#161c2b'):C('#26364f'),cloth:g||j?1:0},head=j?[[],['h_short'],['h_curl'],['h_beanie']][i%4]:[g?'h_cap':'h_hard'];if(j&&i%4===3)o.hair=or;return{far:j||g?'fm_shirt':'fm_hoodie',near:['head_m','hand_m',...head,j||g?'m_shirt':'m_hoodie','m_jeans','s_boot',...(i%3===1?['beard']:[])],old:false,f:false,v:v28((i*.61+.2)%1,o)}}
  const w=kind==='worker',o={f:false,age:w?.55:.3,bw:w?1.12:1.06,belly:w?.35:0,skin:SKIN[w?5:2],face:.8,hair:C('#1d140e'),crop:1,top:w?C('#f2560c'):C('#1b2740'),pat:w?5:6,acc:w?C('#f0b310'):C('#141c30'),print:w?5:6,leg:w?C('#26364f'):C('#161c2b'),cloth:w?0:1};
  return{far:w?'fm_hoodie':'fm_shirt',near:['head_m','hand_m',w?'h_hard':'h_cap',w?'m_hoodie':'m_shirt','m_jeans','s_boot',...(w?['beard']:[])],old:false,f:false,v:v28(w?.37:.61,o)}}
-const WOOL=cs(['#2f6f78','#7a4a2e','#c9b48c','#274b63','#8a6a3a','#6a2f2c','#3d5a4a','#d8cdb4','#44506a','#9a5a34','#5a3f5e','#2f3a44']),LINEN=cs(['#d8cdb4','#b9a57e','#8f9aa0','#c7bda6','#6f7f78']),CLOAK=cs(['#1f5a68','#23385c','#6a1f1c','#3b2c22','#2f4636','#4a4d55']),NORSE=cs(['#c79a55','#a8733a','#6b4526','#d9c08a','#8f4a28','#4a2f1b','#201712','#8c3f1c'],1);
+// Separate dyes for the overdress, linen and cloak. Keep one random draw
+// per swatch so the same citizens still gather at their usual places.
+const WOOL=cs(['#126b70','#85383b','#c99860','#214272','#986124','#7c2335','#265844','#c4ae88','#494479','#974424','#643464','#21475a'],.96),
+ LINEN=cs(['#d8c7a3','#b99b6e','#879cb0','#cbbfa9','#73998b'],.82),
+ CLOAK=cs(['#124655','#203567','#741c26','#412432','#164636','#433858'],.96),
+ NORSE=cs(['#c79a55','#a8733a','#6b4526','#d9c08a','#8f4a28','#4a2f1b','#201712','#8c3f1c'],1);
 /** one of the gods of Asgard, or a guard */
 export function asgardian(R,guard){const f=!guard&&R.c(.48),b=f?'f':'m',o={f,age:R()**1.5,bw:f?R.r(.95,1.08):R.r(1.0,1.15),belly:!f&&!guard&&R.c(.2)?R.r(.2,.8):0,face:f?R.r(0,.7):R.r(.2,.8),pat:0,print:0,cloth:1},k=R.c(.72)?R.i(0,2):R.i(3,7),near=['head_'+b,'hand_'+b];
+ o.print=20; // Asgard finish for shared materials, including skin, hair and leather
+ const outfit=()=>near.map(k=>{
+  const piece=k==='s_boot'&&(guard||far==='fa_robe')?'ankle_boot':k;
+  return geos?.['as_'+piece]?'as_'+piece:k
+ });
  o.skin=SKIN[k];o.hair=o.age>.78?R.p(GREY):k>4?R.p(DARKH):R.p(NORSE);o.top=R.p(WOOL);o.acc=R.p(CLOAK);o.leg=R.p(CHINO);let far,cloak=false;
- if(guard){o.age*=.6;o.leg=C('#1a1c20');near.push('a_guard','a_helm','a_greave','m_jeans','s_boot','cloak_m','a_spear');if(R.c(.6))near.push('beard');return{far:'fa_guard',cloak:true,near,guard,f:false,v:v28(R(),o)}}
- if(f){const t=R();near.push(R.p(['h_braid','h_braid','h_long','h_wavy','h_bun','h_long']));if(t<.5){near.push('a_gown');far='fa_gown'}else{near.push('a_apron');far='fa_apron';o.acc=R.p(LINEN)}if(R.c(.25))near.push('circlet')}
+ if(guard){o.age*=.6;o.leg=C('#1a1c20');near.push('a_guard','a_helm','a_greave','m_jeans','s_boot','cloak_m','a_spear');if(R.c(.6))near.push('beard');return{far:'fa_guard',cloak:true,near:outfit(),guard,f:false,v:v28(R(),o)}}
+ if(f){const t=R();near.push('s_fboot',R.p(['h_braid','h_braid','h_long','h_wavy','h_bun','h_long']));if(t<.5){near.push('a_gown');far='fa_gown'}else{near.push('a_apron');far='fa_apron';o.acc=R.p(LINEN)}if(R.c(.25))near.push('circlet')}
  else{const t=R(),h=R();near.push(h<.45?'h_mane':h<.75?'h_part':'h_short');if(R.c(.72))near.push(o.age>.5&&R.c(.7)?'longbeard':'beard');if(t<.36){near.push('a_tunic','m_jeans','s_boot');far='fa_tunic'}else if(t<.74){near.push('a_jerkin','m_jeans','s_boot');far='fa_jerkin';o.acc=R.p(LINEN);o.pat=R.c(.7)?1:0}else{near.push('a_robe','s_boot');far='fa_robe'}if(R.c(.10))near.push('circlet')}
  if(R.c(.3)&&far!=='fa_jerkin'&&far!=='fa_apron'){cloak=true;near.push('cloak_'+b)}
- return{far,near,cloak,f,old:o.age>.8,v:v28(R(),o)}}
+ return{far,near:outfit(),cloak,f,old:o.age>.8,v:v28(R(),o)}}
 export{SKIN};

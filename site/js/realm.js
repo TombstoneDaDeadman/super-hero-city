@@ -1,6 +1,8 @@
 // How a realm is made ready while the game goes on: built in small portions, handed to the graphics card in small portions, and its shaders
 // translated beforehand for the way the game really draws. Every realm should be loaded through these, so that no portal makes the picture stop.
 import * as T from 'three';
+// Shared collision grid. Leave the full flight radius clear of the city and other realms.
+export const ASGARD_X=30000;
 /** the most time, in ms, that building may take out of one frame, for everything together that is being loaded; `now`: somebody is waiting at the portal, so it may take more, and whatever nobody waits for stands still */
 export const pace={ms:4,mb:3,worst:0,now:false};
 /* gap: how long a frame takes without the work done here: the quickest of the last eight. Where frames are slow anyway the portions grow with it, or the way would never open.
