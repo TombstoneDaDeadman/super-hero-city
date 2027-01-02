@@ -22,6 +22,7 @@ import {pad} from './pad.js';
 import {act as arms,gaze} from './figure.js';
 import {story,save} from './bridge.js';
 import {heist} from './heist.js';
+import {prepare,remember} from './past-atlas.js';
 import * as St from './sets.js';
 import {TUNE as N,SAY,GOAL,HOW} from './opening-data.js';
 import {talker,touch,man,dismiss,run,live,watch,words,shot,skipHint,away,aloft,grounded,listen,FAST,D_} from './stage.js';
@@ -160,9 +161,13 @@ export function* play(){const hooks=Mi.hook(),b=P.buildings.find(b=>b.type==='ba
  try{away(-61,b.y+15,196);M.dim=0;/* the robbers and the street are fetched behind a dark screen */let t=0;Th.load();St.ask('bank');while(t<12&&(!Th.ready()||!St.ready('bank')||t<.4)){t+=tick();if(Th.ready())St.step(14);M.cine={p:[-71,b.y+3.4,199],l:[b.door[0],b.y+2.2,b.door[1]]};yield}hooks.swapIn?.(b);for(t=0;t<.3;t+=tick())yield;board(D);M.dim=null;
   yield* watch(robbery(D));
   {const s=N.docks+96;Object.assign(D.q,{s:0,v:N.run});let bd=1e9;const e=D.road.at(s);for(let k=0;k<D.lap.len;k+=2){const a=D.lap.at(k),d=Math.hypot(a.x-e.x,a.z-e.z);if(d<bd){bd=d;D.q.s=k}}const g=D.lap.at(D.q.s);Object.assign(D.q,{x:g.x,z:g.z,h:g.h});stand(D.car,D.q);const a=D.lap.at(D.q.s-N.start[0]);aloft(a.x,base(a.x,a.z)+N.start[1],a.z,Math.sin(a.h)*24,0,Math.cos(a.h)*24,Math.PI-a.h);pl.yaw=Math.PI-a.h;pl.pitch=-.14;D.cab.removeFromParent();chaseCar(D)}
-  yield* chase(D);yield* deliver(D);yield* watch(thanks(D));D.cops.forEach(m=>m.visible=true);D.car.visible=true;stand(D.car,{x:sx,z:sz+3,h:.4});
+  /* the rooms of his memory are built while he flies */prepare();yield* chase(D);yield* deliver(D);yield* watch(thanks(D));D.cops.forEach(m=>m.visible=true);D.car.visible=true;stand(D.car,{x:sx,z:sz+3,h:.4});
   {const w=P.OLD.b;aloft(sx-.6,base(sx,sz)+58,sz,0,0,0,Math.PI);pl.yaw=Math.PI-.12;pl.pitch=-.22}
-  yield* home(D);if(!pl.ground||pl.fly){pl.fly=false}yield* watch(threshold(D));grounded(P.OLD.b.door[0]-1.9,P.OLD.b.door[1]+.2,Math.PI/2);pl.yaw=Math.PI/2;pl.pitch=.05;enter('end');done()
+  yield* home(D);if(!pl.ground||pl.fly){pl.fly=false}yield* watch(function*(){for(const _ of threshold(D)){St.step(4);yield}}());/* he opens the door, and it all comes back */yield* remember(enter);outside();enter('end');done()
  }finally{H.st.tow=null;listen(false);H.st.still=false;arms.story=null;arms.call=0;pl.gone=false;M.dim=null;M.cine=null;M.how=null;M.slow=1;skipHint(false);if(H.st.hold&&D.made.includes(H.st.hold))H.press('tri');for(const w of D.made)w.gone=true;for(const f of[...D.men])dismiss(D,f);for(const m of D.crew||[]){m.removeFromParent();m.dispose()}cabin?.removeFromParent();for(const p of Pe.folk)if(p.act&&!p.crew&&p.act.free){p.act=null}Pe.focus();Pr.shutOff();if(day!=null)hooks.daylight(day)}}
-const done=()=>{story.opening={done:true};save()};
+const outside=()=>{grounded(P.OLD.b.door[0]-1.9,P.OLD.b.door[1]+.2,Math.PI/2);pl.yaw=Math.PI/2;pl.pitch=.05};
+const done=()=>{story.opening={...story.opening,done:true,memory:true};save()};
+/** the memory alone, from the door of the warehouse, for whoever has already been through the robbery */
+function* memory(){const hooks=Mi.hook(),D=S.D={men:[],made:[]};S.parts={};S.skips=0;listen(true);M.knock=()=>{M.hp=100};const day=hooks.daylight?.();try{outside();H.st.still=true;yield* remember(enter);outside();enter('end');done()}finally{listen(false);H.st.still=false;pl.gone=false;M.dim=null;M.cine=null;M.how=null;M.slow=1;skipHint(false);if(day!=null)hooks.daylight(day)}}
+Mi.PLAY.memory=memory;Mi.LIST.memory={title:'What He Remembers',brief:'Atlas, the beginning. The old warehouse on Tidewater Avenue, and the boy who used to hide there.',tip:'You walk with Marlon as a boy: one stick, no powers. Press Space or X twice to skip a scene.'};
 Mi.PLAY.opening=play;Mi.LIST.opening={title:'The Old Neighborhood',brief:'Atlas, the beginning. A bank on Beacon Avenue, a fast car, and four men who think they got away with it.',tip:'You take over as Atlas once he has found them. Press Space or X twice to skip a scene.'};

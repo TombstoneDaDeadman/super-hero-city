@@ -164,6 +164,7 @@ export function stepPeople(dt,time,pl,eye,hero,cam,rooms){if(!crowdM)return;if(f
   /* they look round at a hero who comes by */po=ease(p,po,dt,v,rate,p.fall>0||p.fear||p.look>.8||po===2?0:glance(p,dx,dz,d,hero.wow?26:9));
   M.compose(V.set(p.x,p.y,p.z),Q.setFromEuler(p.air?E.set(p.air.rx,-p.yaw,p.air.rz):E.set(0,-p.yaw,0)),SC.setScalar(p.h));
   p.near=crowdM.put(p.wear,M,p.ph,p.a,po,Math.hypot(p.x-eye.x,p.y+1-eye.y,p.z-eye.z)<reach+(p.near?1.5:0),p)}
- crowdM.end();group.visible=seen>0;return seen}
+ crowdM.end();group.visible=seen>0&&!gone;return seen}
+let gone=false;/** nobody in the streets at all, for a scene that has its own people */export const empty=v=>{gone=v;if(v)group.visible=false};
 /** for the trailer */export const hide=v=>{group.visible=v};
 export const clearAt=(x,z)=>K.clear(x,z,.05);

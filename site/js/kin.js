@@ -24,5 +24,6 @@ const KIN={marlon:marlon(.875,1),/* three years later */teen:marlon(.955,.45),
  father:{near:['head_pa','h_father','goatee','p_polo','arm_m','m_jeans','s_dress'],top:['#ffffff'],mask:0,bw:1.0,size:1.03,sd:seed(.66,q=>plain(q)&&q.shoe>.58&&q.shoe<.78),look:{top:C('#5c1822'),leg:C('#2c2c2e'),cloth:1,hair:INK,skin:C('#8a522c'),face:.35,age:.5}}};
 /** how large the head of a child is against the rest */const HEAD={marlon:1.10,teen:1.045,kidA:1.08,kidB:1.10,kidC:1.09,kidD:1.07};
 Object.assign(WHO,KIN);
-let job=null;export const load=()=>job||=(async()=>{await people();await adopt((await import('./kin-data.js')).default)})();
+export const has=n=>!!KIN[n];
+let job=null,here=false;export const ready=()=>here,load=()=>job||=(async()=>{await people();await adopt((await import('./kin-data.js')).default);here=true})();
 export const make=name=>{const m=person(name);const h=m.userData.J.head;h.scale.setScalar(HEAD[name]||1);/* and a shorter neck */h.position.y=HEAD[name]?.512:.54;return m};
